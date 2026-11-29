@@ -1,8 +1,8 @@
 # Status
 
-Last updated 2026-11-25, Tyler's time (`0.9.0.1` hotfix for `FB-067` released on `main`,
-2026-11-23; `gemini/0.9.1` active with `0.9.0.1` merged in, TSM 4.15.9 research logged, and
-CurseForge feedback `FB-071` and `FB-072` logged).
+Last updated 2026-11-29, Tyler's time (`0.9.0.1` hotfix for `FB-067` released on `main`,
+2026-11-23; `gemini/0.9.1` active with `0.9.0.1` merged in, Experiment E12 settled as Seen for
+`FB-065`, and CurseForge feedback through `FB-075` logged).
 
 Keep this file short: where things stand, the next step, open questions. When a version is
 released, move its notes to `docs/status-history.md` (everything before 2026-11-20 and 0.9's
@@ -34,7 +34,7 @@ Hotfix for `FB-067` multi-item gear posting on the Post tab; tested in game by T
 project page when convenient (updated for 0.9's Options > AddOns panel, Narrower Sniper, keybinds,
 and settings).
 
-**Next up (waiting on Tyler's picks):**
+**Next up (waiting on Tyler's picks for the next dev session):**
 1. **Urgent bug (`FB-065`, marcus4555, S1):** Root cause confirmed **`[Seen]`** (2026-11-25,
    Experiment **E12** settled in `docs/forever-auction-house.md`): `GetRealmName()` returns a blank
    string on live Forever, while `GetCurrentRegionName()`, `GetCVar("Portal")`, and
@@ -42,20 +42,33 @@ and settings).
    and `select(2, UnitName("player"))` returns Forever character surnames with a whitespace
    `CHARACTERNAME_SURNAME_SEPARATOR`. Ready to build; awaiting Tyler's call on shipping as a
    **0.9.0.2** hotfix vs **0.9.1 build 2**.
-2. **Waylaid Crate tooltip bug (`FB-072`, sarrathsilentstrider, S3, logged 2026-11-25):**
+2. **Blizzard UI distortion / 1% scale conflict (`FB-073`, user_dukecs8kvla8mj40 & marstech1, S2,
+   logged 2026-11-29):** clicking **Blizzard UI** shows a warped/overlapping window (and breaks UI
+   skins like EllesmereUI and TSM's tab) because `set_blizzard_frame_shown` in `aux-addon.lua`
+   shrinks `AuctionHouseFrame` to `0.01` scale while hidden. Ready to fix by keeping scale `1` and
+   parking off-screen with panel hooks (no per-frame `OnUpdate`). Candidate for `0.9.0.2` or
+   `0.9.1 build 2`.
+3. **Waylaid Crate tooltip bug (`FB-072`, sarrathsilentstrider, S3, logged 2026-11-25):**
    `Waylaid Crate: Apprentice Curiosities` missing `"Cheapest fill price"` in bag and AH tooltips.
    Two `[Code]` causes found in `tabs/search/crate.lua`: `plain(text)` does not strip named color
    tags (`|cnIQ1:`, seen in Forever item data `[Outside]`), and `bundles_of[item_id]` can lock in
    `false` for the whole session after a bag hover before spell text loads. Ready to fix in
    `0.9.1 build 2` (or `0.9.0.2`).
-3. **Post tab partial quantity & single-item listing (`FB-071`, user_xfnva6wai40ziruy, logged
+4. **Post tab partial quantity & single-item listing (`FB-071`, user_xfnva6wai40ziruy, logged
    2026-11-25):** after posting a partial quantity (e.g. `1` of `20`), `complete_post()` resets the
    box back to Max instead of keeping the typed quantity, and the stepper has `Max` but no `1`
    button (right-click sets `1`, unlabeled). Awaiting Tyler's decision on keeping partial quantity
    and/or adding a `1` button.
-4. **Waylaid Crate Merchant's Favor & reward silver (`FB-059`, `FB-042`, `FB-043`) + Craftsman's
+5. **Keybind to buy all units of a commodity tier (`FB-075`, larilille, logged 2026-11-29):**
+   wants a keybind to buy all units at the selected/cheapest commodity price tier (e.g. 325 Linen
+   Cloth at 26c) without typing the number. Small `Bindings.xml` + `gui/buy_bar.lua` addition;
+   awaiting Tyler's call on `0.9.1 build 2` vs `0.9.2` and exact tier rule.
+6. **Waylaid Crate Merchant's Favor & reward silver (`FB-059`, `FB-042`, `FB-043`) + Craftsman's
    Writs (`FB-020`):** web research (`[Outside]`, Forever guides) completed on 2026-11-22; awaiting
    Tyler's in-game confirmation (especially Artisan crate Favor/silver) before mocking up.
+7. **30+ day price history graph (`FB-074`, user_ocz0x8hzb0rkl7me, logged 2026-11-29):** graphic
+   chart of 30+ days of price movements (currently `MAX_POINTS = 14` in `core/history.lua`, related
+   to `FB-030`). Candidate for `0.9.2` / post-1.0 (mockup first, plus memory check).
 
 **TSM 4.15.9 & Desktop App research complete (2026-11-24, `docs/tsm-research-4.15.md`):**
 - Studied all 9 active public `TradeSkillMaster` GitHub repos AND TSM 4.15.9's Forever addon
@@ -118,23 +131,27 @@ Protection" tooltips (FB-045, not tried).
 
 **Open questions for Tyler:**
 1. **`FB-065` (urgent, E12 confirmed `[Seen]` 2026-11-25):** ship the `Region|Ruleset` + surname
-   SavedVariables fix as a **0.9.0.2** hotfix (with `FB-072`, `/reload` only) or fold it into
-   **0.9.1 build 2**?
-2. **`FB-071` & `FB-072` (CurseForge batch 2026-11-25):** whether to keep typed partial quantity on
+   SavedVariables fix as a **0.9.0.2** hotfix (with `FB-072` and `FB-073`, `/reload` only) or fold
+   them into **0.9.1 build 2**?
+2. **`FB-073`, `FB-074` & `FB-075` (CurseForge batch 2026-11-29):** include the `FB-073` Blizzard UI
+   off-screen parking fix in `0.9.0.2` or `0.9.1 build 2`; whether to build the `FB-075` "buy all in
+   tier" keybind in `0.9.1 build 2` or `0.9.2` (cheapest tier only vs up through clicked row); keep
+   `FB-074` (30+ day price graph) for `0.9.2` / post-1.0 after a mockup and memory check.
+3. **`FB-071` & `FB-072` (CurseForge batch 2026-11-25):** whether to keep typed partial quantity on
    the Post tab after posting (and whether to add a quick `1` button or Default post quantity
    setting for `FB-071`), and whether to fold the `FB-072` Waylaid Crate tooltip fix into `0.9.0.2`
    or `0.9.1 build 2`.
-3. **`FB-069` & `FB-070` (CurseForge batch 2026-11-23):** whether to plan the buy/sell ledger
+4. **`FB-069` & `FB-070` (CurseForge batch 2026-11-23):** whether to plan the buy/sell ledger
    (`FB-069`, draft reply in `docs/feedback.md`) for `0.9.2` or later, and whether to credit
    `deep_structure` (`FB-070`) alongside `Kortan` on the Alt Inventory changelog line for `0.9.1`.
-4. FB-054 (jebbush, "cannot sort by bag slots"): does he know which screen they meant? Likely the
+5. FB-054 (jebbush, "cannot sort by bag slots"): does he know which screen they meant? Likely the
    Post tab's bag list, sorted by name. FB-053: whether Forever's gamepad mode lets an addon use
    the triggers (an experiment before building). FB-052: a reply for joker2206 is in its entry.
-5. FB-046: does he use Bagnon? FB-042 / FB-059: a screenshot of a Waylaid Crate's turn-in reward and
+6. FB-046: does he use Bagnon? FB-042 / FB-059: a screenshot of a Waylaid Crate's turn-in reward and
    a Craftsman's Writ tooltip.
-6. R-27: one sale and a screenshot of its "Auction successful" mail (experiment E1) settles the 5%
+7. R-27: one sale and a screenshot of its "Auction successful" mail (experiment E1) settles the 5%
    cut aux shows as fact; one auction left to expire (E4) settles "kept if the auction expires".
-7. Replies to the players of the 2026-11-08 and 2026-11-16 feedback batches are not written; does
+8. Replies to the players of the 2026-11-08 and 2026-11-16 feedback batches are not written; does
    he want them?
 
 **Roles (Tyler, 2026-11-19):** Gemini Neon is the primary engineer; Claude Code gives second

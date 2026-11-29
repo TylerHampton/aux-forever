@@ -179,6 +179,9 @@ For whoever fixes or builds from it:
 | [FB-070](#fb-070-item-tracking-across-characters-in-the-tooltip-like-tsm) | 2026-11-23 | deep_structure | request | Other | n/a | Item tracking across characters in the tooltip (how many and which character) | built 0.9.1 build 1 (with FB-023; awaiting testing) |
 | [FB-071](#fb-071-single-item-listing-button-and-keeping-post-quantity-from-resetting-to-max) | 2026-11-25 | user_xfnva6wai40ziruy | request | Post | n/a | Button to list a single item and stop Post quantity resetting back to Max after posting | new (reply drafted; ask Tyler) |
 | [FB-072](#fb-072-waylaid-crate-apprentice-curiosities-missing-cheapest-fill-price-in-tooltip) | 2026-11-25 | sarrathsilentstrider | bug | Other | S3 | Waylaid Crate: Apprentice Curiosities missing "Cheapest fill price" in bag and AH tooltips | new (2 code causes found; ready to fix) |
+| [FB-073](#fb-073-blizzard-ui-button-shows-a-distorted-window-1-scale-conflict-with-skins-and-tsm) | 2026-11-29 | user_dukecs8kvla8mj40, marstech1 | bug | Window | S2 | Blizzard UI button shows a distorted/garbled window and warped tabs (1% scale conflict with UI skins and TSM) | new (root cause in aux-addon.lua confirmed; fix approach ready) |
+| [FB-074](#fb-074-30-day-price-history-graph-showing-price-movements) | 2026-11-29 | user_ocz0x8hzb0rkl7me | request | Other | n/a | A graphic price history graph showing 30+ days of price movements | new |
+| [FB-075](#fb-075-keybind-to-buy-all-units-of-the-selected-commodity-tier) | 2026-11-29 | larilille | request | Buy bar | n/a | A keybind to buy all units of the selected commodity price tier without typing the quantity | new |
 
 ## Players
 
@@ -268,6 +271,16 @@ Who gives feedback, so a reader can weigh it. Add a player the first time they a
 - **user_xfnva6wai40ziruy**: CurseForge commenter (a name CurseForge generated; in-game name
   unknown). Used original aux since 2017 on Elysium/Light's Hope. Asked for FB-071 (single-item
   listing and keeping post quantity from resetting back to Max).
+- **user_dukecs8kvla8mj40**: CurseForge commenter (a name CurseForge generated; in-game name
+  unknown). Reported FB-073 ("Super cool addon", Blizzard UI window distorted/warped).
+- **user_ocz0x8hzb0rkl7me**: CurseForge commenter (a name CurseForge generated; in-game name
+  unknown). Asked for FB-074 (30+ day graphic price history chart); praised aux ("the best
+  Auctioning Addon!").
+- **marstech1**: CurseForge commenter (CurseForge name; in-game name unknown). Reported FB-073 with
+  root-cause diagnosis and a local `aux-addon.lua` fix; uses aux alongside TSM and EllesmereUI
+  ("Love the addon, it's my favorite for buying and one-off sells").
+- **larilille**: CurseForge commenter (CurseForge name; in-game name unknown). Asked for FB-075
+  (keybind to buy all units of the selected commodity tier).
 - **Garsterson**: Tyler's brother. Found the gear posting error fixed in 0.1.1 (earlier docs call
   him "Tyler's brother"). His feedback so far reaches the log as Tyler's retelling, not his own
   words.
@@ -3545,6 +3558,117 @@ covers the cache race, named color tags, and `data.lines` fallback; checking one
 Curiosities` crate on the AH in game will also confirm the live tooltip text (`[Seen]`).
 
 Ask Tyler: fold this `crate.lua` fix into `0.9.1 build 2` (or `0.9.0.2` alongside `FB-065`)?
+
+### FB-073: Blizzard UI button shows a distorted window (1% scale conflict with skins and TSM)
+
+- Received: 2026-11-29 (posted 8 hours and 17 hours before Tyler's screenshot)
+- From: user_dukecs8kvla8mj40, marstech1 (2 reports; both also praised the addon)
+- Where: CurseForge comments on the auxForever project page
+- Source: [source](feedback/sources/2026-11-29-curseforge-comments.md)
+- Version: unknown (`0.9` or `0.9.0.1`)
+- Type: bug
+- Area: Window
+- Severity: S2 (auxForever works and no money is lost, but clicking Blizzard UI opens a warped/overlapping Blizzard Auction House window and breaks companion addons/skins like TSM and EllesmereUI)
+- Status: new (root cause confirmed in `aux-addon.lua`; ready to build tomorrow)
+- Proposed: `0.9.1 build 2` (or `0.9.0.2` hotfix alongside `FB-065` and `FB-072`)
+
+Said (user_dukecs8kvla8mj40):
+> Super cool addon. Unfortunately, the Blizzard UI feature doesn't work. The window is distorted, and elements of the bars are warped or overlapping.
+
+Said (marstech1):
+> Love the addon, it's my favorite for buying and one-off sells. I use it alongside TSM and EllesmereUI and ran into one conflict: clicking Blizzard UI brought up a garbled window, and TSM's tab was way too wide.
+>
+> The cause is aux hiding the Blizzard window by shrinking it to 1% scale. Skins and TSM's tab measure the window while it's shrunk, and the sizes stay wrong when it's restored.
+>
+> I fixed it locally in aux-addon.lua by leaving the window at full scale and parking it off screen instead (alpha 0, anchored to UIParent at x = -20000, re-parked in an OnUpdate since the game re-anchors it, anchors restored on show). Everything comes up clean now.
+
+Steps / setup: open the auction house with auxForever active (for `marstech1`, alongside TSM and EllesmereUI; `user_dukecs8kvla8mj40` did not list other addons), then click the **Blizzard UI** button in auxForever's top bar. Expected: Blizzard's Auction House window appears cleanly with normal layout and tabs. Got: the window is distorted/garbled, bar elements are warped or overlapping, and TSM's tab is far too wide.
+
+Tyler's notes: passed on 2026-11-29 for the next dev session.
+
+Recorder's notes:
+- Fact (`[Code]`, `auxForever/aux-addon.lua:352, 434-455`): `set_blizzard_frame_shown(false)` hides `AuctionHouseFrame` by setting `SetScale(0.01)` (`HIDDEN_SCALE`), `SetAlpha(0)`, and `EnableMouse(false)`. `set_blizzard_frame_shown(true)` restores `SetScale(1)`, calls `fix_blizzard_frame_position()` and `resize_blizzard_tabs()`, sets `SetClampedToScreen(true)`, `SetAlpha(1)`, `EnableMouse(true)`, and raises the frame.
+- Fact (`[Code]`, `auxForever/aux-addon.lua:354-381`): shrinking `AuctionHouseFrame` to 1% scale already required `fix_blizzard_frame_position()` (because `UIParentPanelManager` divides offsets by scale) and `resize_blizzard_tabs()` (because Blizzard's own tabs measured wrong while shrunk). That workaround only re-runs `OnShow` on Blizzard's own tabs, not on third-party UI skins (EllesmereUI, ElvUI, etc.) or companion addon tabs (TSM), which still measure the frame at 1% scale and stay warped when restored.
+- Proposed fix (following `marstech1`'s idea, adapted to `AGENTS.md`'s Performance rule so there is zero per-frame `OnUpdate` cost):
+  1. Leave `AuctionHouseFrame` at its normal scale (do not call `SetScale(0.01)`).
+  2. When hiding (`set_blizzard_frame_shown(false)`), save its current anchor points (if not already parked), set `SetAlpha(0)`, `EnableMouse(false)`, `SetClampedToScreen(false)`, and park it off-screen (`ClearAllPoints()`, `SetPoint('TOPLEFT', UIParent, 'TOPLEFT', -20000, 0)`).
+  3. Instead of an every-frame `OnUpdate`, re-park only on events/hooks when the game moves it: inside the existing `UpdateUIPanelPositions` hook (`hook_panel_layout`, line 431) and/or a guarded `hooksecurefunc(AuctionHouseFrame, 'SetPoint', ...)` while `not blizzard_visible`.
+  4. When showing (`set_blizzard_frame_shown(true)`), restore saved anchors (or call `UpdateUIPanelPositions(AuctionHouseFrame)` / default position if none), `SetClampedToScreen(true)`, `SetAlpha(1)`, `EnableMouse(true)`, `Raise()`.
+  5. Keep `settle_side_panel()` (`FB-034`, lines 401-425) working cleanly: since `AuctionHouseFrame` stays at scale `1`, verify in game that opening Professions or Character Sheet beside aux still stays in the left slot instead of shifting right.
+- Draft reply for Tyler on CurseForge (once decided whether to ship in `0.9.0.2` or `0.9.1`):
+  > Thanks both for reporting this, and huge thanks to @marstech1 for tracking down the 1% scale conflict! We're switching Blizzard UI hiding to keep Blizzard's window at full scale and park it off-screen (using panel hooks instead of a per-frame loop) in the next update so Blizzard UI, UI skins, and TSM tabs all open cleanly.
+
+Unknowns: whether `user_dukecs8kvla8mj40` also uses a UI skin or hits this on the stock Blizzard UI (for example, scroll bars or commodity panels measuring at 1% scale). Leaving `AuctionHouseFrame` at full scale fixes both stock Blizzard UI widgets and third-party skins/TSM.
+
+Ask Tyler: include this fix in `0.9.1 build 2` (or `0.9.0.2` alongside `FB-065` and `FB-072`)?
+
+### FB-074: 30+ day price history graph showing price movements
+
+- Received: 2026-11-29 (posted 16 hours before Tyler's screenshot)
+- From: user_ocz0x8hzb0rkl7me (1 request; also praise: "Bro this is superb work - the best Auctioning Addon!", "I just wanna use aux so bad I love it.")
+- Where: CurseForge comment on the auxForever project page
+- Source: [source](feedback/sources/2026-11-29-curseforge-comments.md)
+- Version: unknown
+- Type: request
+- Area: Other (Price history / UI)
+- Severity: n/a
+- Status: new
+- Proposed: later (`0.9.2` or post-1.0, mockup first; pair with `FB-030` history depth and `0.10` memory benchmarking)
+
+Said:
+> Hi there, Bro this is superb work - the best Auctioning Addon! Only thing that´s missing is a graphic graph that shows the price movements over let´s say 30 days or more. Then it would be 100/100.
+>
+> There are plugins for other Auctioning addons that offer this but I just wanna use aux so bad I love it.
+>
+> Please consider adding such a feature!
+
+Steps / setup: wants an in-addon price history graph showing how an item's price has moved over 30+ days, similar to price-chart plugins for other AH addons.
+
+Tyler's notes: passed on 2026-11-29 for the next dev session.
+
+Recorder's notes:
+- Fact (`[Code]`, `auxForever/core/history.lua:16-30, 51`): `core/history.lua` currently keeps at most `MAX_POINTS = 14` past daily points (`day@value@units`) per item (plus today's `low`, `market`, `units`), with `HALF_LIFE = 7` for the weighted usual price and `FORGET_DAYS = 90` before unseen items are trimmed. auxForever has no chart/graph widget yet.
+- Related (`FB-030`, `user_yt0k9lezehn1ukm993387`): also requested storing more than 14 days of price history.
+- Performance and storage note (`AGENTS.md`, "Performance"): raising `MAX_POINTS` from 14 to 30+ roughly doubles the length of each saved price string in `SavedVariables` across every scanned item (including per-suffix gear keys since 0.8), which affects login load time and memory. Worth measuring against a real Full Scan `SavedVariables` file before deciding whether 30 days should be default, opt-in, or backed by a separate optional companion/desktop history source (`docs/tsm-research-4.15.md`).
+- Visual note: any graph UI (e.g. a small expandable chart pane or tooltip/detail sparkline drawn with `Frame:CreateLine()`, verifying API support on Forever first) needs a mockup approved by Tyler before building.
+
+Unknowns: whether the player wants the chart inside the Search/Post tab when an item is selected, in a hover tooltip, or in a popup detail panel; a mockup can explore the cleanest spot.
+
+Ask Tyler: keep this for `0.9.2` / post-1.0 (mockup first), and do you want to raise `MAX_POINTS` from 14 to 30 once we check the memory cost?
+
+### FB-075: Keybind to buy all units of the selected commodity tier
+
+- Received: 2026-11-29 (posted 1 day before Tyler's screenshot)
+- From: larilille (1 request)
+- Where: CurseForge comment on the auxForever project page
+- Source: [source](feedback/sources/2026-11-29-curseforge-comments.md)
+- Version: unknown (`0.9` or `0.9.0.1`)
+- Type: request
+- Area: Buy bar
+- Severity: n/a
+- Status: new
+- Proposed: `0.9.1 build 2` or `0.9.2` (small addition to `Bindings.xml` and `gui/buy_bar.lua`)
+
+Said:
+> Could we get a keybind for buying all of the commodity selected - e.g. if there's 325 linen cloth at 26c then buy all 325 of them without having to type 325 in the box.
+
+Steps / setup: when a commodity row is selected (for example 325 Linen Cloth listed at 26c), wants a single keybind that buys all 325 units at that price without manually typing `325` into the Quantity box.
+
+Tyler's notes: passed on 2026-11-29 for the next dev session.
+
+Recorder's notes:
+- Fact (`[Code]`, `auxForever/Bindings.xml` and `auxForever/gui/buy_bar.lua:683-744`): `0.9` (`FB-063`) added four keybinds (`Buy`, `Confirm purchase`, `Cancel / decline purchase`, `Buy or confirm`). All of them act on the quantity currently in the Quantity box, whose quick buttons (`quantities` in `gui/buy_bar.lua:141-155`) top out at `max_stack` (e.g. `20` for Linen Cloth). Buying a whole cheap price tier of 325 units currently requires typing `325` by hand.
+- Fact (`[Code]`, `auxForever/tabs/search/results.lua:1285-1297` and `auxForever/gui/buy_bar.lua:510-555`): `buy_bar.show_commodity` receives `tiers()` (all buyable price tiers sorted cheapest first, where `tier_list[1]` is the cheapest tier, e.g. 325 units at 26c), and does not currently record which specific row's price tier the user clicked (since Forever always sells cheapest units first).
+- Design choices to settle with Tyler:
+  1. Target quantity: buy all units in the cheapest price tier (`tier_list[1].count`), or if the player selected a higher price tier row, buy all units up through that selected tier's unit price (capped by what the player can afford, or showing "Not enough gold" if unaffordable). Notice `larilille`'s example (`325 linen cloth at 26c`) matches buying all units at the cheapest/selected tier.
+  2. Safety (`FB-050`, `FB-051`, `AGENTS.md`): in Forever, `StartCommoditiesPurchase(itemID, qty)` returns a server quote first, and `buy_bar` cancels automatically if `quote_total` exceeds the shown estimate (and pauses for Confirm when **Confirm before buying** is on, plus respects `HOLD_SECONDS`). A "Buy all at cheapest price" (or "Buy all in tier") keybind can set the quantity to that tier's count, refresh `shown`, and trigger the exact same guarded quote/confirm path (and do nothing when no commodity is selected or when typing in an edit box).
+  3. Optional UI companion: whether to also offer a small clickable way on the Buy bar (or keep it strictly a keybind in `Options > Keybindings > auxForever`).
+
+Unknowns: whether the player wants "all units in the selected/cheapest price tier" (325 at 26c) or "every unit of the commodity across all prices"; their example ("if there's 325 linen cloth at 26c then buy all 325 of them") clearly points to the single price tier (or up through the selected tier's price), which is also much safer than accidentally sweeping overpriced tiers.
+
+Ask Tyler:
+1. Build a `Buy all at cheapest price` (or `Buy all in selected tier`) keybind into `0.9.1 build 2` or `0.9.2`?
+2. If a player clicks a higher-priced commodity row (say row 2), should the keybind buy only tier 1 or all units up through the clicked row's price?
 
 ## Before this log
 
