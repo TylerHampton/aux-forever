@@ -175,12 +175,12 @@ For whoever fixes or builds from it:
 | [FB-066](#fb-066-setting-to-pick-default-buy-quantity-1-vs-full-stack) | 2026-11-22 | user_ivpyccljovcjne72 | request | Buy bar | n/a | Setting to pick default buy quantity (1 vs full stack) | built 0.9 (released 2026-11-22) |
 | [FB-067](#fb-067-posting-2-gear-items-lists-both-but-aux-reports-posted-1-of-2-and-leaves-1-in-the-post-tab) | 2026-11-23 | Tyler | bug | Post | S2 | Posting 2+ gear items lists all of them but aux reports "Posted (N-1) of N" and leaves 1 in the Post tab | fixed 0.9.0.1 (released 2026-11-23) |
 | [FB-068](#fb-068-is-one-button-buy-compatible-with-point-blank-sniper) | 2026-11-23 | potado_guy_99 | question | Sniper | n/a | Is the "one-button-buy" feature compatible with Point Blank Sniper? | new (reply drafted; Sniper research logged) |
-| [FB-069](#fb-069-a-buy-and-sell-ledger-for-tracking-investments) | 2026-11-23 | slobbylimulator6900 | request | Other | n/a | A buy and sell ledger (transaction history) for tracking investments | new (reply drafted) |
+| [FB-069](#fb-069-a-buy-and-sell-ledger-for-tracking-investments) | 2026-11-23 | slobbylimulator6900 | request | Other | n/a | A buy and sell ledger (transaction history) for tracking investments | planned 0.9.2 (History pop-out Option A approved 2026-11-29) |
 | [FB-070](#fb-070-item-tracking-across-characters-in-the-tooltip-like-tsm) | 2026-11-23 | deep_structure | request | Other | n/a | Item tracking across characters in the tooltip (how many and which character) | built 0.9.1 build 1 (with FB-023; awaiting testing) |
 | [FB-071](#fb-071-single-item-listing-button-and-keeping-post-quantity-from-resetting-to-max) | 2026-11-25 | user_xfnva6wai40ziruy | request | Post | n/a | Button to list a single item and stop Post quantity resetting back to Max after posting | new (reply drafted; ask Tyler) |
 | [FB-072](#fb-072-waylaid-crate-apprentice-curiosities-missing-cheapest-fill-price-in-tooltip) | 2026-11-25 | sarrathsilentstrider | bug | Other | S3 | Waylaid Crate: Apprentice Curiosities missing "Cheapest fill price" in bag and AH tooltips | new (2 code causes found; ready to fix) |
 | [FB-073](#fb-073-blizzard-ui-button-shows-a-distorted-window-1-scale-conflict-with-skins-and-tsm) | 2026-11-29 | user_dukecs8kvla8mj40, marstech1 | bug | Window | S2 | Blizzard UI button shows a distorted/garbled window and warped tabs (1% scale conflict with UI skins and TSM) | new (root cause in aux-addon.lua confirmed; fix approach ready) |
-| [FB-074](#fb-074-30-day-price-history-graph-showing-price-movements) | 2026-11-29 | user_ocz0x8hzb0rkl7me | request | Other | n/a | A graphic price history graph showing 30+ days of price movements | new |
+| [FB-074](#fb-074-30-day-price-history-graph-showing-price-movements) | 2026-11-29 | user_ocz0x8hzb0rkl7me | request | Other | n/a | A graphic price history graph showing 30+ days of price movements | planned 0.9.2 (History pop-out Option A approved 2026-11-29) |
 | [FB-075](#fb-075-keybind-to-buy-all-units-of-the-selected-commodity-tier) | 2026-11-29 | larilille | request | Buy bar | n/a | A keybind to buy all units of the selected commodity price tier without typing the quantity | new |
 
 ## Players
@@ -3369,8 +3369,8 @@ Ask Tyler: none (reply drafted above if you want to post it on CurseForge).
 - Type: request
 - Area: Other (Ledger / transaction history)
 - Severity: n/a
-- Status: new (reply drafted; candidate for `0.9.2` or `0.10`+)
-- Proposed: later (`0.9.2` or post-beta, mockup first)
+- Status: planned 0.9.2 (Option A History pop-out mockup approved by Tyler 2026-11-29: `docs/mockups/history-popout-2026-11-29.html`)
+- Proposed: `0.9.2` (approved by Tyler 2026-11-29)
 
 Said:
 > Can we get a ledger/buy and sell history, as in a full on ledger? That would go a long way to helping the add function better for investments. Apologies if I've missed this feature and it is already there.
@@ -3378,7 +3378,12 @@ Said:
 Steps / setup: player wants a full buy and sell ledger / transaction history inside auxForever to
 track investments (cost basis, sales, net profit).
 
-Tyler's notes: none yet.
+Tyler's notes (2026-11-29): approved Option A (`docs/mockups/history-popout-2026-11-29.html`) for
+`0.9.2` combined with `FB-074` in a floating **History** pop-out window (top-right button next to
+Settings gear + `/aux history`). Always opens to **Ledger** first; keep it clean (3 summary cards +
+Trades / By Item table, no Ledger chart); record auction buys and sales automatically (on by
+default, 180-day auto-trim) plus expired/cancelled counts per item; add an opt-in **Your Avg Buy**
+switch under Settings > Tooltip Lines (off by default).
 
 Recorder's notes:
 - Fact (`[Code]`): auxForever currently tracks market price history (`core/history.lua`) and saved
@@ -3612,8 +3617,8 @@ Ask Tyler: include this fix in `0.9.1 build 2` (or `0.9.0.2` alongside `FB-065` 
 - Type: request
 - Area: Other (Price history / UI)
 - Severity: n/a
-- Status: new
-- Proposed: later (`0.9.2` or post-1.0, mockup first; pair with `FB-030` history depth and `0.10` memory benchmarking)
+- Status: planned 0.9.2 (Option A History pop-out mockup approved by Tyler 2026-11-29: `docs/mockups/history-popout-2026-11-29.html`)
+- Proposed: `0.9.2` (approved by Tyler 2026-11-29, paired with `FB-069` in the History pop-out)
 
 Said:
 > Hi there, Bro this is superb work - the best Auctioning Addon! Only thing that´s missing is a graphic graph that shows the price movements over let´s say 30 days or more. Then it would be 100/100.
@@ -3624,7 +3629,11 @@ Said:
 
 Steps / setup: wants an in-addon price history graph showing how an item's price has moved over 30+ days, similar to price-chart plugins for other AH addons.
 
-Tyler's notes: passed on 2026-11-29 for the next dev session.
+Tyler's notes (2026-11-29): approved Option A (`docs/mockups/history-popout-2026-11-29.html`) for
+`0.9.2` as the second tab (**Price History**) inside the floating **History** pop-out window. Raise
+default history to 30 days once we check Full Scan SavedVariables memory impact, include a **Follow
+selection** toggle so players can lock an item while comparing, and overlay Usual, Your Avg Buy, and
+Supply bars.
 
 Recorder's notes:
 - Fact (`[Code]`, `auxForever/core/history.lua:16-30, 51`): `core/history.lua` currently keeps at most `MAX_POINTS = 14` past daily points (`day@value@units`) per item (plus today's `low`, `market`, `units`), with `HALF_LIFE = 7` for the weighted usual price and `FORGET_DAYS = 90` before unseen items are trimmed. auxForever has no chart/graph widget yet.
@@ -3632,9 +3641,9 @@ Recorder's notes:
 - Performance and storage note (`AGENTS.md`, "Performance"): raising `MAX_POINTS` from 14 to 30+ roughly doubles the length of each saved price string in `SavedVariables` across every scanned item (including per-suffix gear keys since 0.8), which affects login load time and memory. Worth measuring against a real Full Scan `SavedVariables` file before deciding whether 30 days should be default, opt-in, or backed by a separate optional companion/desktop history source (`docs/tsm-research-4.15.md`).
 - Visual note: any graph UI (e.g. a small expandable chart pane or tooltip/detail sparkline drawn with `Frame:CreateLine()`, verifying API support on Forever first) needs a mockup approved by Tyler before building.
 
-Unknowns: whether the player wants the chart inside the Search/Post tab when an item is selected, in a hover tooltip, or in a popup detail panel; a mockup can explore the cleanest spot.
+Unknowns: whether Forever's client supports `Frame:CreateLine()` (verify before building; plain vertical texture bars are the guaranteed fallback) and the exact SavedVariables size impact of 30 days on a full Forever AH scan.
 
-Ask Tyler: keep this for `0.9.2` / post-1.0 (mockup first), and do you want to raise `MAX_POINTS` from 14 to 30 once we check the memory cost?
+Ask Tyler: decided (0.9.2, Option A mockup approved 2026-11-29).
 
 ### FB-075: Keybind to buy all units of the selected commodity tier
 

@@ -66,9 +66,6 @@ and settings).
 6. **Waylaid Crate Merchant's Favor & reward silver (`FB-059`, `FB-042`, `FB-043`) + Craftsman's
    Writs (`FB-020`):** web research (`[Outside]`, Forever guides) completed on 2026-11-22; awaiting
    Tyler's in-game confirmation (especially Artisan crate Favor/silver) before mocking up.
-7. **30+ day price history graph (`FB-074`, user_ocz0x8hzb0rkl7me, logged 2026-11-29):** graphic
-   chart of 30+ days of price movements (currently `MAX_POINTS = 14` in `core/history.lua`, related
-   to `FB-030`). Candidate for `0.9.2` / post-1.0 (mockup first, plus memory check).
 
 **TSM 4.15.9 & Desktop App research complete (2026-11-24, `docs/tsm-research-4.15.md`):**
 - Studied all 9 active public `TradeSkillMaster` GitHub repos AND TSM 4.15.9's Forever addon
@@ -91,12 +88,18 @@ and settings).
     `auxForever_AppData` Desktop App via Blizzard Forever Game Data API + `C_EncodingUtil` pending
     **E13**).
 
-**Planned for 0.9.2 (Tyler, 2026-11-23):**
+**Planned for 0.9.2 (Tyler, 2026-11-23 and 2026-11-29):**
 - **Posting rules based on usual price (`FB-031`, user_yt0k9lezehn1ukm993387):** held back from
   0.9.1 so we can design a sleeker UX for floor/normal/ceiling posting rules before building
   (mockup first; TSM 4.15 visual price ladder notes in `docs/tsm-research-4.15.md`).
-- **Candidate (`FB-069`, slobbylimulator6900):** Buy and sell ledger / investment history (mockup
-  first; mailbox invoice & `SmartAvgBuy` notes in `docs/tsm-research-4.15.md`).
+- **History pop-out window: Ledger + 30-day Price History graphs (`FB-069`, `FB-074`, `FB-030`):**
+  Option A floating pop-out approved by Tyler on 2026-11-29
+  (`docs/mockups/history-popout-2026-11-29.html`). Top-right **History** button next to Settings
+  gear + `/aux history`, always opens to **Ledger** first (clean 3 summary cards + Trades/By Item
+  table, no Ledger chart; buys/sales + expired/cancelled counts per item; on by default with 180d
+  trim; opt-in Your Avg Buy tooltip switch off by default), **Price History** second (30d daily
+  history pending Full Scan memory check, Supply bars, Usual & Your Avg Buy overlays, Follow
+  selection toggle).
 
 **Planned for 0.10 (final beta):** granular scan-age timestamps & cleaner tooltip presentation
 (Tyler, 2026-11-21), neutral auction house support (Tyler, 2026-11-23, pending E2), Full scan
@@ -133,17 +136,16 @@ Protection" tooltips (FB-045, not tried).
 1. **`FB-065` (urgent, E12 confirmed `[Seen]` 2026-11-25):** ship the `Region|Ruleset` + surname
    SavedVariables fix as a **0.9.0.2** hotfix (with `FB-072` and `FB-073`, `/reload` only) or fold
    them into **0.9.1 build 2**?
-2. **`FB-073`, `FB-074` & `FB-075` (CurseForge batch 2026-11-29):** include the `FB-073` Blizzard UI
+2. **`FB-073` & `FB-075` (CurseForge batch 2026-11-29):** include the `FB-073` Blizzard UI
    off-screen parking fix in `0.9.0.2` or `0.9.1 build 2`; whether to build the `FB-075` "buy all in
-   tier" keybind in `0.9.1 build 2` or `0.9.2` (cheapest tier only vs up through clicked row); keep
-   `FB-074` (30+ day price graph) for `0.9.2` / post-1.0 after a mockup and memory check.
+   tier" keybind in `0.9.1 build 2` or `0.9.2` (cheapest tier only vs up through clicked row).
+   (`FB-074` + `FB-069` History pop-out approved for `0.9.2`.)
 3. **`FB-071` & `FB-072` (CurseForge batch 2026-11-25):** whether to keep typed partial quantity on
    the Post tab after posting (and whether to add a quick `1` button or Default post quantity
    setting for `FB-071`), and whether to fold the `FB-072` Waylaid Crate tooltip fix into `0.9.0.2`
    or `0.9.1 build 2`.
-4. **`FB-069` & `FB-070` (CurseForge batch 2026-11-23):** whether to plan the buy/sell ledger
-   (`FB-069`, draft reply in `docs/feedback.md`) for `0.9.2` or later, and whether to credit
-   `deep_structure` (`FB-070`) alongside `Kortan` on the Alt Inventory changelog line for `0.9.1`.
+4. **`FB-070` (CurseForge batch 2026-11-23):** credit `deep_structure` alongside `Kortan` on the
+   Alt Inventory changelog line for `0.9.1`?
 5. FB-054 (jebbush, "cannot sort by bag slots"): does he know which screen they meant? Likely the
    Post tab's bag list, sorted by name. FB-053: whether Forever's gamepad mode lets an addon use
    the triggers (an experiment before building). FB-052: a reply for joker2206 is in its entry.

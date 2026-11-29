@@ -42,8 +42,10 @@ From the player feedback logged on 2026-11-08 (FB-024 to FB-034, `docs/feedback.
 - **0.9.1 (active, pushed from 0.9 by Tyler 2026-11-22):** crafting shopping list and opt-in alt
   inventory tracking (FB-023, built in build 1), plus Waylaid Crate Merchant's Favor and
   Craftsman's Writs (FB-059, FB-042, FB-020), mockup first for each.
-- **0.9.2 (planned by Tyler 2026-11-23):** sleeker Posting Rules based on usual price (FB-031,
-  floor/normal/ceiling), mockup first.
+- **0.9.2 (planned by Tyler 2026-11-23 and 2026-11-29):** sleeker Posting Rules based on usual
+  price (FB-031, floor/normal/ceiling, mockup first) and the History pop-out window combining
+  Ledger (FB-069) + 30-day Price History graphs (FB-074, FB-030; Option A mockup approved
+  2026-11-29).
 - Not placed yet: showing how many days a usual price rests on, and keeping more days (FB-030).
 
 ## 0.8: released 2026-11-08 (planned by Tyler, 2026-10-17)
@@ -133,7 +135,7 @@ Only these three (Tyler, 2026-10-20): gamepad support, Waylaid crates, gear vers
 - **Candidate (not decided by Tyler):** a controller button to search (FB-053; first an experiment:
   can an addon bind the triggers).
 
-## 0.9.2: planned (Tyler, 2026-11-23)
+## 0.9.2: planned (Tyler, 2026-11-23 and 2026-11-29)
 
 - **Posting rules based on usual price, like TSM** (FB-031, user_yt0k9lezehn1ukm993387): design a
   sleeker way to handle floor, normal, and ceiling posting rules on the Post tab (mockup first;
@@ -141,11 +143,23 @@ Only these three (Tyler, 2026-10-20): gamepad support, Waylaid crates, gear vers
   (`docs/tsm-research-4.15.md`): render a live price ladder inside the Post tab's existing listings
   table (highlighted "Your post" row + inline `Floor`, `Normal`, and `Ceiling` markers, click any
   listing to override) plus an optional Bag Post Scan queue, with zero Groups or formula syntax.
-- **Candidate (not decided by Tyler):** **Buy and sell ledger / transaction history (`FB-069`,
-  slobbylimulator6900):** track purchases, sales, cancels, expires, and net profit per item and
-  overall, plus `Smart Avg Buy` (average cost of the units you currently own) and 180-day
-  auto-trimming (mockup first; depends on `FB-065` and Experiment E1/E4 mail formats; mailbox edge
-  cases documented in `docs/tsm-research-4.15.md` Section 7.4).
+- **History pop-out window: Ledger + 30-day Price History graphs** (`FB-069`, slobbylimulator6900;
+  `FB-074`, user_ocz0x8hzb0rkl7me; `FB-030`, user_yt0k9lezehn1ukm993387; approved Option A mockup
+  `docs/mockups/history-popout-2026-11-29.html`, Tyler 2026-11-29):
+  - Movable floating pop-out opened from a **History** button next to the top-right Settings gear
+    and via `/aux history` anywhere in the world. Always opens to **Ledger** first, with **Price
+    History** as the second sub-tab.
+  - **Ledger (`FB-069`):** clean layout (3 summary cards for Earned, Spent, Net Cash Flow + Trades /
+    By Item table; no Ledger chart). Records auction buys and sales automatically (on by default,
+    180-day auto-trim) plus an expired/cancelled count per item and `Smart Avg Buy`, with an opt-in
+    **Your Avg Buy** switch under Settings > Tooltip Lines (off by default). Clicking any row jumps
+    to that item's Price History chart. Depends on `FB-065` and Experiment E1/E4 mail formats
+    (mailbox edge cases documented in `docs/tsm-research-4.15.md` Section 7.4).
+  - **Price History (`FB-074`, `FB-030`):** 30 days of daily price history by default (once Full
+    Scan SavedVariables memory impact is checked), daily Market Price chart (verify
+    `Frame:CreateLine()` on Forever with bar-texture fallback), toggleable Usual and Your Avg Buy
+    reference lines, bottom Supply bars from existing daily `units`, and a **Follow selection**
+    toggle so players can pin an item when comparing.
 - **Auctions tab polish (from TSM 4.15 research):** flag your lowest auctions that can be cancelled
   and reposted significantly higher ("Underpriced"), plus an optional guard against cancelling
   auctions that already have bids.
