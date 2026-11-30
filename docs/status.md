@@ -2,7 +2,7 @@
 
 Last updated 2026-11-29, Tyler's time (`0.9.0.1` hotfix for `FB-067` released on `main`,
 2026-11-23; `gemini/0.9.1` active with `0.9.0.1` merged in, Experiment E12 settled as Seen for
-`FB-065`, and CurseForge feedback through `FB-075` logged).
+`FB-065`, 0.9.2 History pop-out mockup approved, and CurseForge feedback through `FB-079` logged).
 
 Keep this file short: where things stand, the next step, open questions. When a version is
 released, move its notes to `docs/status-history.md` (everything before 2026-11-20 and 0.9's
@@ -42,28 +42,38 @@ and settings).
    and `select(2, UnitName("player"))` returns Forever character surnames with a whitespace
    `CHARACTERNAME_SURNAME_SEPARATOR`. Ready to build; awaiting Tyler's call on shipping as a
    **0.9.0.2** hotfix vs **0.9.1 build 2**.
-2. **Blizzard UI distortion / 1% scale conflict (`FB-073`, user_dukecs8kvla8mj40 & marstech1, S2,
+2. **Recipe tooltip pricing bug (`FB-076`, reebs071, S2, logged 2026-11-29):** hovering any recipe
+   item shows the crafted item's Value/Vendor/Owned instead of the recipe itself because
+   `tooltip_link` in `core/tooltip.lua` reads `data.hyperlink` (which Forever populates with the
+   nested crafted item `[Outside]`) before `data.guid` and never validates against `data.id`.
+   Ready to fix in `0.9.0.2` or `0.9.1 build 2`.
+3. **Blizzard UI distortion / 1% scale conflict (`FB-073`, user_dukecs8kvla8mj40 & marstech1, S2,
    logged 2026-11-29):** clicking **Blizzard UI** shows a warped/overlapping window (and breaks UI
    skins like EllesmereUI and TSM's tab) because `set_blizzard_frame_shown` in `aux-addon.lua`
    shrinks `AuctionHouseFrame` to `0.01` scale while hidden. Ready to fix by keeping scale `1` and
    parking off-screen with panel hooks (no per-frame `OnUpdate`). Candidate for `0.9.0.2` or
    `0.9.1 build 2`.
-3. **Waylaid Crate tooltip bug (`FB-072`, sarrathsilentstrider, S3, logged 2026-11-25):**
+4. **Waylaid Crate tooltip bug (`FB-072`, sarrathsilentstrider, S3, logged 2026-11-25):**
    `Waylaid Crate: Apprentice Curiosities` missing `"Cheapest fill price"` in bag and AH tooltips.
    Two `[Code]` causes found in `tabs/search/crate.lua`: `plain(text)` does not strip named color
    tags (`|cnIQ1:`, seen in Forever item data `[Outside]`), and `bundles_of[item_id]` can lock in
    `false` for the whole session after a bag hover before spell text loads. Ready to fix in
    `0.9.1 build 2` (or `0.9.0.2`).
-4. **Post tab partial quantity & single-item listing (`FB-071`, user_xfnva6wai40ziruy, logged
-   2026-11-25):** after posting a partial quantity (e.g. `1` of `20`), `complete_post()` resets the
-   box back to Max instead of keeping the typed quantity, and the stepper has `Max` but no `1`
-   button (right-click sets `1`, unlabeled). Awaiting Tyler's decision on keeping partial quantity
-   and/or adding a `1` button.
-5. **Keybind to buy all units of a commodity tier (`FB-075`, larilille, logged 2026-11-29):**
-   wants a keybind to buy all units at the selected/cheapest commodity price tier (e.g. 325 Linen
-   Cloth at 26c) without typing the number. Small `Bindings.xml` + `gui/buy_bar.lua` addition;
-   awaiting Tyler's call on `0.9.1 build 2` vs `0.9.2` and exact tier rule.
-6. **Waylaid Crate Merchant's Favor & reward silver (`FB-059`, `FB-042`, `FB-043`) + Craftsman's
+5. **Small QoL additions awaiting Tyler's call (`0.9.1 build 2` candidates):**
+   - **Auctions tab Total column (`FB-077`, ThePurplePhoenixx):** `record.buyout_price` already has
+     `qty * unit_price`, and Auctions column widths only sum to `0.91`.
+   - **Post tab partial quantity & single-item listing (`FB-071`, user_xfnva6wai40ziruy):** keep
+     typed quantity after partial post instead of resetting to Max; optional `1` button.
+   - **Buy-all-in-tier commodity keybind (`FB-075`, larilille):** small `Bindings.xml` +
+     `gui/buy_bar.lua` addition.
+6. **BagPad / Forever ecosystem API compatibility (`FB-078`, user_jl76jdehc3cd9mqn, logged
+   2026-11-29):** BagPad Forever (30.5K downloads) reads `Auctionator.API.v1` instead of
+   `GameTooltip` (`[Outside]`). Awaiting Tyler's call on `AuxForeverAPI` outreach to BagPad's
+   author vs an opt-in `Auctionator.API.v1` compatibility shim when Auctionator isn't loaded.
+7. **Recipe profit list window (`FB-079`, user_8x4058mi6z7xu8yp, logged 2026-11-29):** sortable
+   list of crafting profits across known recipes (like AuctionMaster's Recipe Overview). Awaiting
+   Tyler's scope call (`0.9.2` / `0.10` mockup vs keeping auxForever focused).
+8. **Waylaid Crate Merchant's Favor & reward silver (`FB-059`, `FB-042`, `FB-043`) + Craftsman's
    Writs (`FB-020`):** web research (`[Outside]`, Forever guides) completed on 2026-11-22; awaiting
    Tyler's in-game confirmation (especially Artisan crate Favor/silver) before mocking up.
 
@@ -133,17 +143,17 @@ Protection" tooltips (FB-045, not tried).
   one part each of R-16 and R-20 (review file).
 
 **Open questions for Tyler:**
-1. **`FB-065` (urgent, E12 confirmed `[Seen]` 2026-11-25):** ship the `Region|Ruleset` + surname
-   SavedVariables fix as a **0.9.0.2** hotfix (with `FB-072` and `FB-073`, `/reload` only) or fold
-   them into **0.9.1 build 2**?
-2. **`FB-073` & `FB-075` (CurseForge batch 2026-11-29):** include the `FB-073` Blizzard UI
-   off-screen parking fix in `0.9.0.2` or `0.9.1 build 2`; whether to build the `FB-075` "buy all in
-   tier" keybind in `0.9.1 build 2` or `0.9.2` (cheapest tier only vs up through clicked row).
-   (`FB-074` + `FB-069` History pop-out approved for `0.9.2`.)
-3. **`FB-071` & `FB-072` (CurseForge batch 2026-11-25):** whether to keep typed partial quantity on
-   the Post tab after posting (and whether to add a quick `1` button or Default post quantity
-   setting for `FB-071`), and whether to fold the `FB-072` Waylaid Crate tooltip fix into `0.9.0.2`
-   or `0.9.1 build 2`.
+1. **Bug-fix hotfix vs `0.9.1 build 2`:** ship the four ready bug fixes (`FB-065` SavedVariables
+   ruleset/surname key, `FB-076` recipe tooltip crafted-item bug, `FB-073` Blizzard UI 1% scale
+   distortion, `FB-072` Waylaid Crate tooltip) as a fast **0.9.0.2** hotfix (`/reload` only) or
+   fold them into **0.9.1 build 2**?
+2. **2026-11-29 batch 2 (`FB-077`, `FB-078`, `FB-079`):** add the Auctions `Total` column
+   (`FB-077`) in `0.9.1 build 2`; how to handle BagPad / third-party price API (`FB-078`: outreach
+   for `AuxForeverAPI` vs opt-in `Auctionator.API.v1` bridge); and whether a sortable Recipe Profit
+   list (`FB-079`) belongs in `0.9.2`/`0.10` or outside auxForever.
+3. **`FB-071` & `FB-075`:** whether to keep typed partial quantity on the Post tab (and add a `1`
+   button) for `FB-071`, and whether to build the `FB-075` "buy all in tier" keybind in `0.9.1
+   build 2` or `0.9.2`.
 4. **`FB-070` (CurseForge batch 2026-11-23):** credit `deep_structure` alongside `Kortan` on the
    Alt Inventory changelog line for `0.9.1`?
 5. FB-054 (jebbush, "cannot sort by bag slots"): does he know which screen they meant? Likely the

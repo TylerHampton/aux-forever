@@ -182,6 +182,10 @@ For whoever fixes or builds from it:
 | [FB-073](#fb-073-blizzard-ui-button-shows-a-distorted-window-1-scale-conflict-with-skins-and-tsm) | 2026-11-29 | user_dukecs8kvla8mj40, marstech1 | bug | Window | S2 | Blizzard UI button shows a distorted/garbled window and warped tabs (1% scale conflict with UI skins and TSM) | new (root cause in aux-addon.lua confirmed; fix approach ready) |
 | [FB-074](#fb-074-30-day-price-history-graph-showing-price-movements) | 2026-11-29 | user_ocz0x8hzb0rkl7me | request | Other | n/a | A graphic price history graph showing 30+ days of price movements | planned 0.9.2 (History pop-out Option A approved 2026-11-29) |
 | [FB-075](#fb-075-keybind-to-buy-all-units-of-the-selected-commodity-tier) | 2026-11-29 | larilille | request | Buy bar | n/a | A keybind to buy all units of the selected commodity price tier without typing the quantity | new |
+| [FB-076](#fb-076-recipe-item-tooltips-show-the-crafted-items-value-instead-of-the-recipe-itself) | 2026-11-29 | reebs071 | bug | Other | S2 | Recipe item tooltips show the crafted item's Value/Vendor/Owned instead of the recipe itself | new (root cause in core/tooltip.lua found; ready to fix) |
+| [FB-077](#fb-077-total-column-in-the-auctions-tab-qty-x-price-per-item) | 2026-11-29 | ThePurplePhoenixx | request | Auctions | n/a | Add a Total column (qty x price per item) in the Auctions tab | new |
+| [FB-078](#fb-078-bagpad-addon-integration-for-ah-prices-in-backpack-detail-panel) | 2026-11-29 | user_jl76jdehc3cd9mqn | request | Other | n/a | Work with BagPad Forever addon so AH prices show on backpack items | new (researched; BagPad reads Auctionator.API.v1) |
+| [FB-079](#fb-079-recipe-profit-list-window-across-all-known-recipes-like-auctionmaster) | 2026-11-29 | user_8x4058mi6z7xu8yp | request | Recipe search | n/a | A window viewing a sortable list of crafting profits across all known recipes (like AuctionMaster) | new |
 
 ## Players
 
@@ -281,6 +285,15 @@ Who gives feedback, so a reader can weigh it. Add a player the first time they a
   ("Love the addon, it's my favorite for buying and one-off sells").
 - **larilille**: CurseForge commenter (CurseForge name; in-game name unknown). Asked for FB-075
   (keybind to buy all units of the selected commodity tier).
+- **reebs071**: CurseForge commenter (CurseForge name; in-game name unknown). Reported FB-076
+  (recipe tooltips showing the crafted item's value instead of the recipe's own value).
+- **ThePurplePhoenixx**: CurseForge commenter (CurseForge name; in-game name unknown). Asked for
+  FB-077 (Total column in the Auctions tab); opened with "Love this addon."
+- **user_jl76jdehc3cd9mqn**: CurseForge commenter (a name CurseForge generated; in-game name
+  unknown). Switched from Auctionator to auxForever and uses BagPad Forever; asked for FB-078.
+- **user_8x4058mi6z7xu8yp**: CurseForge commenter (a name CurseForge generated; in-game name
+  unknown). Prefers auxForever's interface over AuctionMaster and misses AuctionMaster's recipe
+  profit window (FB-079).
 - **Garsterson**: Tyler's brother. Found the gear posting error fixed in 0.1.1 (earlier docs call
   him "Tyler's brother"). His feedback so far reaches the log as Tyler's retelling, not his own
   words.
@@ -3678,6 +3691,144 @@ Unknowns: whether the player wants "all units in the selected/cheapest price tie
 Ask Tyler:
 1. Build a `Buy all at cheapest price` (or `Buy all in selected tier`) keybind into `0.9.1 build 2` or `0.9.2`?
 2. If a player clicks a higher-priced commodity row (say row 2), should the keybind buy only tier 1 or all units up through the clicked row's price?
+
+### FB-076: Recipe item tooltips show the crafted item's value instead of the recipe itself
+
+- Received: 2026-11-29 (posted 3 hours before Tyler's screenshot)
+- From: reebs071 (1 report; also praise: "thanks for making this forever")
+- Where: CurseForge comment on the auxForever project page
+- Source: [source](feedback/sources/2026-11-29-curseforge-comments-2.md)
+- Version: unknown (`0.9` or `0.9.0.1`)
+- Type: bug
+- Area: Other (Tooltips)
+- Severity: S2 (misleading AH price, Vendor price, and Owned counts on every recipe item tooltip; can trick players into underpricing or overpaying for recipes)
+- Status: new (root cause confirmed in `core/tooltip.lua`; ready to fix with tests)
+- Proposed: `0.9.0.2` hotfix (with `FB-065`, `FB-072`, `FB-073`) or `0.9.1 build 2`
+
+Said:
+> not sure if this has been addressed or if im the only 1 with this problem but the tooltip for recipes shows the value of the item crafted by the recipe not the recipe itself. aside from that thanks for making this forever
+
+Steps / setup: hover any profession recipe item (Plans, Pattern, Recipe, Schematic, Formula). Expected: auxForever's `Value:` (and `Vendor:` / `Owned:`) lines reflect the **recipe item** itself. Got: auxForever shows the value of the **crafted item** the recipe teaches.
+
+Tyler's notes: passed on 2026-11-29 for research and triage.
+
+Recorder's notes:
+- Fact (`[Code]`, `auxForever/core/tooltip.lua:79-109`): `tooltip_link(tooltip, data)` checks `data.hyperlink` **first**, then `data.guid`, then `tooltip:GetItem()`, and **never checks `data.id`**.
+- Fact (`[Code]`, `Gethe/wow-ui-source` `TooltipUtil.lua`, branch `forever`): Blizzard's own `TooltipUtil.GetDisplayedItem(tooltip)` checks `tooltipData.guid` before `tooltipData.hyperlink`, and returns `tooltipData.id` as the third return.
+- Fact (`[Outside]`, ForeverPlusPlus `CraftedCompare.lua` live Forever probe 2026-11-05, and Forever Profiteer 0.5 changelog 2026-11-28): on WoW Forever, a recipe item's `TooltipData` sets `data.id` to the **recipe's** item ID (for example `3609` for `Plans: Copper Chain Vest`), while `data.hyperlink` holds the **crafted item's** hyperlink (`[Copper Chain Vest]`) because the recipe tooltip nests the crafted item block inside it.
+- Why this hits every recipe tooltip:
+  1. In bags, `data.guid` is the recipe, `data.id` is the recipe, and `data.hyperlink` is the crafted item. Checking `data.hyperlink` first picks the crafted item every time.
+  2. On the AH, at vendors, in loot, or in chat links, there is no `data.guid`; `data.id` is the recipe and `data.hyperlink` is the crafted item, so checking `data.hyperlink` (or `tooltip:GetItem()`) picks the crafted item there too.
+- Clean defensive fix in `auxForever/core/tooltip.lua`:
+  1. Prefer `data.guid` (`C_Item.GetItemLinkByGUID`) before `data.hyperlink` (matching Blizzard's `TooltipUtil.GetDisplayedItem`).
+  2. When `data.id` is a valid non-secret number, verify the item ID parsed from `link` matches `data.id`. If `data.hyperlink` (or `tooltip:GetItem()`) points to a different item ID (the crafted product), reject it and resolve the real recipe link from `tooltip.processingInfo.getterArgs[1]` (when `getterName == 'GetHyperlink'` and matches `data.id`), else `info.item(data.id)` / `'item:' .. data.id`.
+  3. Confirm in game on a live recipe item in bags and on the AH so the Forever `data.id` vs `data.hyperlink` fact can be recorded as `[Seen]`.
+
+Unknowns: whether any other nested-block items (besides recipes) also put a child item in `data.hyperlink`; checking `parsed_id == data.id` automatically protects against all of them.
+
+Ask Tyler: include this fix in `0.9.0.2` (alongside `FB-065`, `FB-072`, `FB-073`) or `0.9.1 build 2`?
+
+### FB-077: Total column in the Auctions tab (qty x price per item)
+
+- Received: 2026-11-29 (posted 6 hours before Tyler's screenshot)
+- From: ThePurplePhoenixx (1 request; also praise: "Love this addon.")
+- Where: CurseForge comment on the auxForever project page
+- Source: [source](feedback/sources/2026-11-29-curseforge-comments-2.md)
+- Version: unknown (`0.9` or `0.9.0.1`)
+- Type: request
+- Area: Auctions
+- Severity: n/a
+- Status: new
+- Proposed: `0.9.1 build 2` (small, low-risk table column addition; `record.buyout_price` already computes `qty * unit_price`)
+
+Said:
+> Love this addon. Is it possible to add in a total column in the "Auctions" tab? I don't want to keep doing rough math on qty sold x price per.
+
+Steps / setup: viewing the Auctions tab with multi-unit commodity listings (active or sold); the table shows `Qty` and `Your price (per item)` but no `Total` column, forcing mental math.
+
+Tyler's notes: passed on 2026-11-29 for research and triage.
+
+Recorder's notes:
+- Fact (`[Code]`, `auxForever/util/info.lua:394-417`): `info.owned_record` already computes `buyout = owned.buyoutAmount * quantity` and stores it in `record.buyout_price` (and `bid * quantity` in `record.bid_price` for bid-only auctions).
+- Fact (`[Code]`, `auxForever/tabs/auctions/frame.lua:47-122` and `gui/auction_listing.lua:147-177`): current Auctions column widths sum to `0.91` (`Req 0.03`, `iLvl 0.03`, `Item 0.28`, `Qty 0.06`, `Time Left 0.05`, `Your price (per item) 0.13`, `Lowest other (per item) 0.13`, `Status 0.20`). There is already `0.09` unused width, so adding a sortable `Total` column (width `0.12`, trimming `Item` to `0.25` or `Status` to `0.18`) fits cleanly even at `MIN_WIDTH = 1000` without cramping any column.
+- Note on gross vs net: `ThePurplePhoenixx` specifically mentions `qty sold x price per` (gross total, matching Blizzard's own Auctions display). Worth checking with Tyler whether `Total` should show gross (`record.buyout_price`), and whether the top summary line should also optionally show total gold pending from sold auctions (or total value listed).
+
+Unknowns: whether `C_AuctionHouse.GetOwnedAuctionInfo` for a sold commodity (`status == Enum.AuctionStatus.Sold`) always reports `buyoutAmount` per unit and `quantity` as units sold (Blizzard's Forever `owned_record` treats `buyoutAmount` as per unit `[Code]`; confirm in game on one sold stack).
+
+Ask Tyler:
+1. Add a `Total` column (`Your total` or `Total`, gross `qty x price per item`, sortable) to the Auctions tab in `0.9.1 build 2`?
+2. Also show a small total of active / sold gold in the Auctions tab header summary, or just the per-row Total column?
+
+### FB-078: BagPad addon integration for AH prices in backpack detail panel
+
+- Received: 2026-11-29 (posted 15 hours before Tyler's screenshot)
+- From: user_jl76jdehc3cd9mqn (1 request; also praise: "I removed Auctionator for this and I like it much more this one you made")
+- Where: CurseForge comment on the auxForever project page
+- Source: [source](feedback/sources/2026-11-29-curseforge-comments-2.md)
+- Version: unknown (`0.9` or `0.9.0.1`)
+- Type: request
+- Area: Other (API / third-party addon compatibility)
+- Severity: n/a
+- Status: new (researched; two paths ready for Tyler's call)
+- Proposed: outreach to BagPad author (`AuxForeverAPI`) and/or optional `Auctionator.API.v1` compatibility bridge (Tyler to decide trade-offs)
+
+Said:
+> I wish it worked with BagPad addon. I removed Auctionator for this and I like it much more this one you made, but the downside is there is no AH prices on items in my backpack, so idk what they are worth compared to selling to vendor vs ah. AuxForever does scan AH and prices so hopefully it can be added to items in inventory
+
+Steps / setup: plays on WoW Forever in Gamepad mode with **BagPad Forever** (`BagPad`, CurseForge project `1755460`, 30.5K+ downloads, by `TheFerdinandGamer`). Uninstalled Auctionator to use auxForever; BagPad's side Detail Panel no longer shows an Auction price line for backpack items.
+
+Tyler's notes: passed on 2026-11-29 for research and triage.
+
+Recorder's notes:
+- Fact (`[Outside]`, BagPad `1.3.4` release notes on CurseForge, Nov 7 2026): BagPad's controller Detail Panel does **not** read `GameTooltip` lines; instead, it explicitly queries Auctionator through its public API (`Auctionator.API.v1.GetAuctionPriceByItemLink` / `GetAuctionPriceByItemID`). Quote from BagPad's changelog: *"Auctionator adds its price to the game's tooltip window, which the detail panel doesn't read, so BagPad asks Auctionator for the price through its public API."*
+- Fact (`[Outside]`, Forever ecosystem survey 2026-11-29): `BagPad Forever` (30.5K downloads), `PrettyTooltip`, `SkillUp Forever`, `Dwarf Explorer's Bible`, `CraftProfit`, `Recipe Registry`, and several other Forever addons all query `Auctionator.API.v1` for AH prices, while almost none check `AuxForeverAPI` yet.
+- Fact (`[Code]`, `auxForever/core/api.lua` and `docs/api.md`): auxForever already exposes `AuxForeverAPI.IsReady()`, `AuxForeverAPI.GetLatestPrice(item)`, and `AuxForeverAPI.GetUsualPrice(item)` (built in 0.7 for `FB-012`), specifically so other addons can read auxForever's prices cleanly.
+- Two complementary options (with honest trade-offs for Tyler):
+  1. **Reach out to BagPad's author (`TheFerdinandGamer`)** (and other popular Forever addon authors) with our 5-line `docs/api.md` snippet so BagPad checks `AuxForeverAPI.GetLatestPrice(itemLink)` natively alongside Auctionator. Zero risk of namespace collisions; cleanest long-term fix.
+  2. **Optional `Auctionator.API.v1` compatibility shim in auxForever (only when Auctionator is not loaded):** expose a minimal `_G.Auctionator.API.v1` (`GetAuctionPriceByItemID`, `GetAuctionPriceByItemLink`, `GetVendorPriceByItemID`/`Link`, `GetDisenchantPriceByItemID`/`Link`) backed by `AuxForeverAPI`, **only** if real Auctionator is not installed/enabled.
+     - *Upside:* works immediately for BagPad (30.5K users) and many other Forever addons without waiting on every author.
+     - *Pushback / real risk:* some third-party addons check `if Auctionator then ...` and assume full Auctionator internals exist (`Auctionator.Config.Get`, `Auctionator.API.v1.CreateShoppingList`, `MultiSearch`), which can cause Lua errors in those addons if `_G.Auctionator` is only a partial stub (observed in `SkillUp Forever` issue `#284` `[Outside]`). Making any shim **opt-in** in Settings (off by default, clearly labeled) or testing carefully against top Forever addons mitigates that risk, whereas native `AuxForeverAPI` support in BagPad has zero risk.
+
+Unknowns: the exact method names BagPad calls on `Auctionator.API.v1` (almost certainly `GetAuctionPriceByItemLink` and/or `GetAuctionPriceByItemID`, possibly `RegisterForDBUpdate`); BagPad's CurseForge page is All Rights Reserved so its Lua wasn't inspected directly.
+
+Ask Tyler:
+1. Do you want to message `TheFerdinandGamer` on BagPad's CurseForge page with our `AuxForeverAPI` snippet?
+2. Should auxForever also offer an opt-in "Auctionator API compatibility" bridge (only when Auctionator isn't installed) so BagPad and other Forever addons work right away, or stick to native `AuxForeverAPI` outreach?
+
+### FB-079: Recipe profit list window across all known recipes (like AuctionMaster)
+
+- Received: 2026-11-29 (posted 17 hours before Tyler's screenshot)
+- From: user_8x4058mi6z7xu8yp (1 request; also praise: "I like the interface of this addon more than auctionmaster")
+- Where: CurseForge comment on the auxForever project page
+- Source: [source](feedback/sources/2026-11-29-curseforge-comments-2.md)
+- Version: unknown (`0.9` or `0.9.0.1`)
+- Type: request
+- Area: Recipe search (Crafting)
+- Severity: n/a
+- Status: new (researched against AuctionMaster and existing 0.9.1 Shopping List; awaiting Tyler's scope call)
+- Proposed: later (`0.9.2` or `0.10`, mockup first; or keep auxForever focused and let companion addons use `AuxForeverAPI`)
+
+Said:
+> is there any way to put in a window for viewing a list of profits across all your recipes? I like the interface of this addon more than auctionmaster, but I miss the recipe window from AM
+
+Steps / setup: wants one sortable list showing crafting cost, sale price, and expected profit across all recipes their characters know (similar to AuctionMaster's Recipe Overview & Profit Analyzer), rather than clicking recipes one by one in Blizzard's Professions window.
+
+Tyler's notes: passed on 2026-11-29 for research and triage.
+
+Recorder's notes:
+- Fact (`[Outside]`, AuctionMaster CurseForge page, project `5762` by Udorn): AuctionMaster's **Recipe Overview & Profit Analyzer** lists all recipes known across your characters, filterable by profession and crafter, sorted by expected profit using scanned market prices, with toggles to hide losses / missing prices, one-click live AH price refresh for a recipe and its reagents, and one-click send to Shopping List.
+- Fact (`[Code]`, `auxForever/tabs/search/recipe.lua` and `auxForever/tabs/search/shopping.lua`): auxForever already has single-recipe cost & profit math (`recipe_parts`, `recipe_costs` using `history.latest` + vendor prices + 5% cut) in the Professions window (`0.5` / `0.8.1`), plus the new **Shopping List** sub-tab + opt-in **Alt Inventory** built in `0.9.1 build 1`.
+- Earlier project note (`docs/mockups/auctions-recipes-0.4-2026-10-05/Recipes.dc.html`): in 0.4, a Recipes sub-tab was deferred as "not recommended" because it merely duplicated Blizzard's profession window for searching one recipe. A **profit-ranked overview** solves a different problem Blizzard's profession window cannot do: finding your most profitable crafts across all known recipes at a glance.
+- How it could fit cleanly if Tyler wants it (mockup first):
+  - **Option 1 (Lightweight, zero new main tabs):** Add a **Craft Profits** view inside the `0.9.1` **Shopping List** sub-tab (or a **Profits** pop-out button right beside "Search in aux" on the Professions window). When you open a profession, aux reads `C_TradeSkillUI.GetAllRecipeIDs()` (and caches known recipe IDs + schematics per character if Alt Inventory is on), computes `Cost`, `Sells (net)`, and `Profit` from `history.latest` + vendor prices, sorts highest profit first, hides losses/unknowns with a toggle, and clicking a recipe loads it straight into the **Shopping List** to buy its materials!
+  - **Option 2 (Keep auxForever lean):** Skip building a full crafting-profit browser inside auxForever and let dedicated profession addons (like `CraftProfit`, `Dwarf Explorer's Bible`, `Recipe Registry`) read auxForever's prices via `AuxForeverAPI` (or an API bridge from `FB-078`).
+- Performance note: `C_TradeSkillUI.GetRecipeSchematic` is fast for the ~50 to 300 recipes a character knows, and computing profits only when the window is opened (and chunked with `coro_slice` if >100 recipes) keeps zero idle frame-rate cost.
+
+Unknowns: whether the player mainly wants profit ranking for the currently open profession or across all alts' professions when at the AH; caching learned recipes when a profession window opens covers both cleanly without bloating SavedVariables.
+
+Ask Tyler:
+1. Does a **Craft Profits** recipe list fit auxForever's vision (for `0.9.2` or `0.10`, mockup first), or would you rather keep auxForever focused on AH tasks and let profession addons read our prices?
+2. If you want it, would you prefer it as a button/view tied to the **Shopping List** & Professions window, or as a third tab inside the **History** pop-out?
 
 ## Before this log
 
