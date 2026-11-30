@@ -7759,14 +7759,14 @@ try('0.9 build 3: Option B tooltips, aligned crafting hover, and T1-T6 wording',
   local sniper_src = io.open('tabs/sniper/frame.lua'):read('*a')
   check('0.9b3: T6 Sniper empty message trimmed', sniper_src:find('No deals yet. Watching ', 1, true) ~= nil and sniper_src:find('the auction house (gray items skipped)', 1, true) ~= nil)
 
-  -- Settings gear popup height: 446 normal, 474 when Theme reload is waiting (0.9 build 4 adds Default quantity row)
+  -- Settings gear popup height: 474 normal, 502 when Theme reload is waiting (adds Companion App prices row)
   local other = THEME == 'new' and 'classic' or 'new'
   local popup_h
   rawset(a.settings_popup, 'SetHeight', function(_, v) popup_h = v end)
   a.refresh_settings()
-  check('0.9b3: AH Settings popup height is 446 normally', popup_h == 446)
+  check('0.9b3: AH Settings popup height is 474 normally', popup_h == 474)
   a.look_buttons[other].__scripts.OnClick(a.look_buttons[other])
-  check('0.9b3: AH Settings popup height is 474 with Theme reload waiting', popup_h == 474)
+  check('0.9b3: AH Settings popup height is 502 with Theme reload waiting', popup_h == 502)
   a.look_buttons[THEME].__scripts.OnClick(a.look_buttons[THEME])
   rawset(a.settings_popup, 'SetHeight', nil)
 end)
@@ -9002,6 +9002,112 @@ try('0.9.1 FB-077: Auctions tab Total column displays and sorts qty x price per 
   local sort_util = loadstring("select(2, ...) 'aux.util.sort'; return _M")('auxForever', addon)
   check('FB-077: Total column sorts by total buyout rather than unit price',
     total_col.cmp(rec_small, rec_big, false) == sort_util.LT and total_col.cmp(rec_big, rec_small, false) == sort_util.GT)
+end)
+
+-- Companion App integration: read-only AUX_COMPANION_DATA (auxForever_AppData\prices.lua)
+try('Companion App prices: matching, safety, suffix isolation, local override, Settings & Auto Full scan', function()
+  local a = loadstring("select(2, ...) 'aux'; return _M")('auxForever', addon)
+  local history = loadstring("select(2, ...) 'aux.core.history'; return _M")('auxForever', addon)
+  local money = loadstring("select(2, ...) 'aux.util.money'; return _M")('auxForever', addon)
+  local saved = {}
+  local function set(t, k, v) saved[#saved + 1] = {t, k, rawget(t, k)}; rawset(t, k, v) end
+
+  local now = os.time()
+  set(G, 'GetCurrentRegionName', function() return 'US' end)
+  set(G, 'UnitFactionGroup', function() return 'Alliance' end)
+  set(G.C_GameRules, 'IsGameRuleActive', function() return false end) -- US-Normal
+  set(G, 'AUX_COMPANION_DATA', {
+    version = 1,
+    region = 'us',
+    updated = now - 600, -- 10 minutes ago (fresh)
+    markets = {
+      ['normal-alliance'] = {
+        house = 111,
+        updated = now - 600,
+        count = 2,
+        items = {
+          [992589] = { 23, 21, 26, 14820, 14 },
+          [994575] = { 9000, 8500, 9500, 12, 10 },
+        },
+      },
+      ['normal-horde'] = {
+        house = 114,
+        updated = now - 600,
+        count = 1,
+        items = { [992589] = { 999, 999, 999, 1, 14 } },
+      },
+    },
+  })
+  history.invalidate_cache()
+
+  -- 1. Matches US-Normal Alliance and ignores Horde market
+  local st = history.companion_status(now)
+  check('Companion: resolves us/normal-alliance for US Normal Alliance character',
+    st ~= nil and st.enabled and st.fresh and st.region == 'us' and st.market == 'normal-alliance' and st.count == 2)
+  local lat, age = history.latest('992589:0')
+  local usual, complete = history.value_and_complete_days('992589:0')
+  check('Companion: plain item uses companion market (23c), lowest (21c), usual (26c) and 14 complete days with zero local scans',
+    lat == 23 and age == 0 and history.market_value('992589:0') == 21 and usual == 26 and complete == 14)
+
+  -- 2. Random-suffix gear ("994575:of the wolf") does NOT accidentally read base item 994575 companion price
+  check('Companion: suffixed gear price key ignores plain base item ID from API',
+    history.latest('994575:of the wolf') == nil and history.value('994575:of the wolf') == nil)
+
+  -- 3. /aux price report prints Companion App details even with zero local scans
+  local rep = table.concat(history.report('992589:0', function(c) return money.to_string(c, nil, true) end), '\n')
+  check('Companion: /aux price report includes Companion App summary',
+    rep:find('Companion App (us/normal-alliance', 1, true) ~= nil and rep:find('14820 listed', 1, true) ~= nil)
+
+  -- 4. Newer in-game scan overrides companion latest while keeping 14-day companion usual
+  history.record_view('992589:0', { 35, 100 })
+  local lat_after = history.latest('992589:0')
+  local usual_after, days_after = history.value_and_complete_days('992589:0')
+  check('Companion: newer in-game scan (35c) overrides companion latest (23c) while keeping 14-day usual (26c)',
+    lat_after == 35 and usual_after == 26 and days_after == 14)
+
+  -- 5. Login message replaces Full scan nag when Companion is enabled
+  local login_msg = a.full_scan_reminder(0, now)
+  check('Companion: login message reports Companion prices instead of Full scan tip',
+    login_msg:find('Companion prices loaded (us/normal-alliance, 2 items, updated 10m ago).', 1, true) ~= nil)
+
+  -- 6. Auto Full scan is skipped when Companion data is fresh (<3h), and runs when stale (>3h)
+  local full_scan_started = 0
+  local prev_auto = a.account_data.auto_full_scan
+  local prev_start = rawget(a, 'start_full_scan')
+  rawset(a, 'start_full_scan', function() full_scan_started = full_scan_started + 1 end)
+  a.set_auto_full_scan(true)
+  a.AUCTION_HOUSE_SHOW()
+  check('Companion: skips Auto Full scan on AH open when companion snapshot is fresh', full_scan_started == 0)
+
+  -- Make companion stale (4 hours old) -> Auto Full scan runs again
+  G.AUX_COMPANION_DATA.markets['normal-alliance'].updated = now - (4 * 3600)
+  history.invalidate_cache()
+  a.AUCTION_HOUSE_SHOW()
+  check('Companion: runs Auto Full scan when companion snapshot is stale (>3h)', full_scan_started == 1)
+
+  -- 7. Mismatched region (EU data on US character) is ignored safely
+  G.AUX_COMPANION_DATA.region = 'eu'
+  G.AUX_COMPANION_DATA.markets['normal-alliance'].updated = now - 600
+  history.invalidate_cache()
+  check('Companion: rejects EU data on a US character', history.companion_status(now) == nil)
+  G.AUX_COMPANION_DATA.region = 'us'
+  history.invalidate_cache()
+
+  -- 8. Settings toggle and /aux companion off disable companion prices cleanly
+  SlashCmdList.AUX('companion off')
+  check('Companion: /aux companion off disables companion prices and syncs Settings',
+    a.account_data.companion_prices == false and history.latest('994575:0') == nil)
+  local nag_off = a.full_scan_reminder(0, now)
+  check('Companion: login message restores Full scan tip when turned off', nag_off:find('Full scan', 1, true) ~= nil)
+  a.set_companion_prices(true)
+  check('Companion: re-enabling restores companion prices immediately', history.latest('994575:0') == 9000)
+
+  -- Clean up test state cleanly
+  rawset(a, 'start_full_scan', prev_start)
+  a.set_auto_full_scan(prev_auto)
+  a.faction_data.history['992589:0'] = nil
+  for i = #saved, 1, -1 do rawset(saved[i][1], saved[i][2], saved[i][3]) end
+  history.invalidate_cache()
 end)
 
 -- what players do while the auction house is still answering: a slow auction house that answers

@@ -4,6 +4,7 @@
 ## Version: forever-0.9.1
 ## Notes: aux by shirsig, re-imagined by a fan
 ## SavedVariables: aux
+## OptionalDeps: auxForever_AppData
 
 libs\package.lua
 compat.lua

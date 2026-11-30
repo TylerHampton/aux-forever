@@ -446,6 +446,14 @@ do
         account_data.auto_full_scan = on and true or false
         refresh()
     end
+    function M.set_companion_prices(on)
+        account_data.companion_prices = on and true or false
+        local history = require 'aux.core.history'
+        if history and history.invalidate_cache then
+            history.invalidate_cache()
+        end
+        refresh()
+    end
     function M.set_crafting_cost(on)
         account_data.crafting_cost = on and true or false
         if search.refresh_cost_line then
@@ -622,7 +630,7 @@ do
 
         -- left column: Posting, Buying and General. Moves up when no reload is waiting (see refresh).
         local posting = CreateFrame('Frame', nil, parent)
-        gui.set_size(posting, column, 276)
+        gui.set_size(posting, column, 312)
         section(posting, 0, 0, 'POSTING')
         local length_row = row(posting, 0, -16, 30, 'Default duration',
             nil, {'How long new auctions last unless you pick another length on the Post tab.', '/aux post duration'})
@@ -666,10 +674,10 @@ do
             end)
         end
 
-        -- 0.9: General (FB-032 Auto Full scan, FB-061 Professions cost line)
+        -- 0.9: General (FB-032 Auto Full scan, FB-061 Professions cost line, Companion App prices)
         section(posting, 0, -184, 'GENERAL')
         local auto_scan_row = row(posting, 0, -200, 36, 'Auto Full scan', 'When auction house opens',
-            {'Starts a Full scan automatically when you open the auction house, if the 15-minute cooldown is over. Starting your own search or Post scan takes priority.', '/aux auto scan'})
+            {'Starts a Full scan automatically when you open the auction house, if the 15-minute cooldown is over. Automatically skipped when fresh Companion App prices are loaded.', '/aux auto scan'})
         local auto_scan_switch = gui.switch(auto_scan_row)
         auto_scan_switch:SetPoint('RIGHT', 0, 0)
         auto_scan_switch.on_click = function()
@@ -682,6 +690,14 @@ do
         crafting_switch:SetPoint('RIGHT', 0, 0)
         crafting_switch.on_click = function()
             set_crafting_cost(not account_data.crafting_cost)
+        end
+
+        local companion_row = row(posting, 0, -272, 36, 'Companion App prices', 'Hourly prices when installed',
+            {'Uses hourly prices and 14-day history from auxForever_AppData when installed. Any newer in-game scan still takes priority, and manual Full scan stays available anytime.', '/aux companion'})
+        local companion_switch = gui.switch(companion_row)
+        companion_switch:SetPoint('RIGHT', 0, 0)
+        companion_switch.on_click = function()
+            set_companion_prices(account_data.companion_prices == false)
         end
 
         -- right column: tooltip lines (per character; ANCHOR_LEFT keeps hover tooltips inside the window)
@@ -743,7 +759,7 @@ do
             end
             if pending then reload_button:Show() else reload_button:Hide() end
             if resize_popup then
-                parent:SetHeight(pending and 474 or 446)
+                parent:SetHeight(pending and 502 or 474)
             end
             posting:ClearAllPoints()
             posting:SetPoint('TOPLEFT', left_x, pending and (top_y - 142) or (top_y - 114))
@@ -754,6 +770,17 @@ do
             right_click_switch:SetChecked(account_data.right_click_post and true or false)
             auto_scan_switch:SetChecked(account_data.auto_full_scan and true or false)
             crafting_switch:SetChecked(account_data.crafting_cost ~= false)
+            local comp_on = account_data.companion_prices ~= false
+            companion_switch:SetChecked(comp_on)
+            local history = require 'aux.core.history'
+            local st = history and history.companion_status and history.companion_status()
+            if st and comp_on then
+                companion_row.hint:SetText(st.region .. '/' .. st.market .. ' (' .. history.companion_age_text(st.age_seconds) .. ')')
+            elseif st then
+                companion_row.hint:SetText('Installed (turned off)')
+            else
+                companion_row.hint:SetText('Not installed (optional app)')
+            end
         end
         tinsert(refresh_views, refresh_one)
 
@@ -769,6 +796,7 @@ do
             right_click_post_switch = right_click_switch,
             auto_full_scan_switch = auto_scan_switch,
             crafting_cost_switch = crafting_switch,
+            companion_prices_switch = companion_switch,
             tooltip_boxes = tooltip_switches,
         }
     end
@@ -778,8 +806,8 @@ do
     local popup = CreateFrame('Frame', nil, frame, 'BackdropTemplate')
     gui.set_panel_style(popup)
     popup:SetFrameStrata('DIALOG')
-    -- 446 normally (474 when Theme reload is waiting): clean bottom margin inside MIN_HEIGHT = 549
-    gui.set_size(popup, WIDTH, 446)
+    -- 474 normally (502 when Theme reload is waiting): clean bottom margin inside MIN_HEIGHT = 549
+    gui.set_size(popup, WIDTH, 474)
     popup:SetPoint('TOPRIGHT', btn, 'BOTTOMRIGHT', 0, -4)
     popup:EnableMouse(true)
     popup:Hide()
@@ -808,6 +836,7 @@ do
     M.right_click_post_switch = ah_view.right_click_post_switch
     M.auto_full_scan_switch = ah_view.auto_full_scan_switch
     M.crafting_cost_switch = ah_view.crafting_cost_switch
+    M.companion_prices_switch = ah_view.companion_prices_switch
     M.tooltip_boxes = ah_view.tooltip_boxes
 
     popup:SetScript('OnShow', function()
@@ -896,7 +925,7 @@ do
 
     local opt_divider = options_panel:CreateTexture(nil, 'ARTWORK')
     opt_divider:SetWidth(1)
-    opt_divider:SetHeight(430)
+    opt_divider:SetHeight(458)
     opt_divider:SetPoint('TOPLEFT', OPT_WIDTH / 2, -56)
     gui.texture_color(opt_divider, color.window.border)
 
@@ -905,17 +934,17 @@ do
     local bottom_rule = options_panel:CreateTexture(nil, 'ARTWORK')
     bottom_rule:SetHeight(1)
     bottom_rule:SetWidth(OPT_WIDTH - OPT_PAD * 2)
-    bottom_rule:SetPoint('TOPLEFT', OPT_PAD, -496)
+    bottom_rule:SetPoint('TOPLEFT', OPT_PAD, -524)
     gui.texture_color(bottom_rule, color.window.border)
 
     local keybind_note = gui.label(options_panel, gui.font_size.small)
-    keybind_note:SetPoint('TOPLEFT', OPT_PAD, -514)
+    keybind_note:SetPoint('TOPLEFT', OPT_PAD, -542)
     keybind_note:SetText('Keybinds: Options > Keybindings > auxForever')
     gui.text_color(keybind_note, color.label.enabled)
 
     local clear_cache_btn = gui.button(options_panel, gui.font_size.small)
     gui.set_size(clear_cache_btn, 108, 24)
-    clear_cache_btn:SetPoint('TOPRIGHT', options_panel, 'TOPLEFT', OPT_WIDTH - OPT_PAD, -506)
+    clear_cache_btn:SetPoint('TOPRIGHT', options_panel, 'TOPLEFT', OPT_WIDTH - OPT_PAD, -534)
     clear_cache_btn:SetText('Clear item cache')
     clear_cache_btn:SetScript('OnClick', function()
         (show_popup or StaticPopup_Show)('AUX_CLEAR_CACHE_CONFIRM')

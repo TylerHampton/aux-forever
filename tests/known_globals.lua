@@ -36,6 +36,6 @@ return {
   -- (GetItemCount is tried only as a fallback, tabs/search/crate.lua)
   'GetCoinTextureString', 'GetItemInfo', 'GetItemQualityColor', 'GetMerchantItemInfo', 'GetItemCount',
   'NumberFont_Normal_Med', 'compat_load_auction_house_ui',
-  -- aux's own: its saved variables table and its hidden tooltip
-  'aux', 'AuxTooltip',
+  -- aux's own: its saved variables table, its hidden tooltip, and the optional companion data table
+  'aux', 'AuxTooltip', 'AUX_COMPANION_DATA',
 }

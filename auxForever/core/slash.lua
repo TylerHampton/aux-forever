@@ -5,6 +5,7 @@ local post = require 'aux.tabs.post'
 local info = require 'aux.util.info'
 local scan = require 'aux.core.scan'
 local money = require 'aux.util.money'
+local history = require 'aux.core.history'
 
 function status(enabled)
 	return (enabled and aux.color.green'on' or aux.color.red'off')
@@ -162,6 +163,24 @@ function SlashCmdList.AUX(command)
             aux.set_auto_full_scan(not aux.account_data.auto_full_scan)
         end
         aux.print('auto scan ' .. status(aux.account_data.auto_full_scan) .. (aux.account_data.auto_full_scan and ': starts a Full scan when the auction house opens (if ready)' or ''))
+    elseif arguments[1] == 'companion' then
+        local word = strlower(arguments[2] or '')
+        if word == 'on' or word == 'off' then
+            aux.set_companion_prices(word == 'on')
+        else
+            aux.set_companion_prices(aux.account_data.companion_prices == false)
+        end
+        local on = aux.account_data.companion_prices ~= false
+        local st = history.companion_status and history.companion_status()
+        local detail = ''
+        if st and on then
+            detail = format(': active (%s/%s, %d items, updated %s)', st.region, st.market, st.count, history.companion_age_text(st.age_seconds))
+        elseif st then
+            detail = ': installed but turned off (using local scans)'
+        else
+            detail = ': auxForever_AppData not detected yet'
+        end
+        aux.print('companion prices ' .. status(on) .. detail)
     elseif arguments[1] == 'crafting' and arguments[2] == 'cost' then
         -- 0.9 (FB-061, LLanwrst): show or hide the Professions Materials / profit line
         local word = strlower(arguments[3] or '')
@@ -271,6 +290,7 @@ function SlashCmdList.AUX(command)
         aux.print('- buy quantity [' .. aux.color.blue(aux.account_data.buy_default == 'stack' and 'stack' or '1') .. '] (1 or stack)')
         aux.print('- right click post [' .. status(aux.account_data.right_click_post) .. ']')
         aux.print('- auto scan [' .. status(aux.account_data.auto_full_scan) .. ']')
+        aux.print('- companion [' .. status(aux.account_data.companion_prices ~= false) .. '] (hourly Companion App prices)')
         aux.print('- crafting cost [' .. status(aux.account_data.crafting_cost) .. ']')
         aux.print('- inventory [' .. status(aux.account_data.alt_inventory) .. '] (opt-in cross-character inventory tracking)')
         aux.print('- post duration [' .. aux.color.blue(info.duration_hours(aux.account_data.post_duration) .. 'h') .. ']')

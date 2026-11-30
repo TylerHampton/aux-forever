@@ -69,7 +69,15 @@ end
 -- auxForever (0.5): the second line at login and after /reload. Tooltip prices and recipe costs come
 -- from scans, and a Full scan records every price at once, so it says when the last one was and
 -- asks for one (Tyler, 2026-10-07: players should get the value out of auxForever).
+-- When auxForever Companion App data is installed and enabled, replace the Full scan nag cleanly.
 function M.full_scan_reminder(last, now)
+    local history = require 'aux.core.history'
+    local comp = history and history.companion_status and history.companion_status(now)
+    if comp and comp.enabled then
+        local age = history.companion_age_text(comp.age_seconds)
+        local tail = comp.age_seconds > 86400 and ' Run auxForever Companion or Full scan to refresh.' or ''
+        return format('Companion prices loaded (%s/%s, %d items, updated %s).%s', comp.region, comp.market, comp.count, age, tail)
+    end
     local scan = color.accent.background('Full scan')
     if not last or last <= 0 then
         return 'Tip: at the auction house, click ' .. scan .. ' (top right of aux). It records every price, so your tooltips and recipe costs are right anywhere in the world.'
@@ -541,6 +549,8 @@ function event.AUX_LOADED()
         crafting_cost = true,
         right_click_post = true,
         auto_full_scan = false,
+        -- Companion App integration: auto-uses auxForever_AppData hourly prices when installed
+        companion_prices = true,
         -- 0.9.1 (FB-023, Kortan; Tyler 2026-11-22): opt-in cross-character inventory tracking (starts off)
         alt_inventory = false,
         shopping_count_alts = false,
@@ -984,8 +994,9 @@ function AUCTION_HOUSE_SHOW()
     query_owned_auctions()
     query_bids()
     -- 0.9 (FB-032, Chawitsch): optional automatic Full scan when the auction house opens.
-    -- Quietly skipped if the 15-minute cooldown or another scan is already active.
-    if account_data.auto_full_scan and start_full_scan then
+    -- Quietly skipped if Companion App prices are fresh (<3h), or if the 15-minute cooldown or another scan is active.
+    local history = require 'aux.core.history'
+    if account_data.auto_full_scan and start_full_scan and not (history and history.companion_fresh and history.companion_fresh()) then
         start_full_scan(true)
     end
 end
