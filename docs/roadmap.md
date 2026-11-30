@@ -39,13 +39,16 @@ From the player feedback logged on 2026-11-08 (FB-024 to FB-034, `docs/feedback.
   toggle (FB-061), right-click bag to sell default on (FB-062), default buy quantity 1 / Stack
   (FB-066), Fast green random-suffix search fix (FB-064), dungeon/tooltip hardening (FB-056), and
   the 2026-11-21 reliability foundation.
-- **0.9.1 (active, pushed from 0.9 by Tyler 2026-11-22):** crafting shopping list and opt-in alt
-  inventory tracking (FB-023, built in build 1), plus Waylaid Crate Merchant's Favor and
-  Craftsman's Writs (FB-059, FB-042, FB-020), mockup first for each.
+- **0.9.1 (active, build 2 built 2026-11-29):** crafting shopping list and opt-in alt inventory
+  tracking including active AH listings (FB-023, FB-070), four bug fixes (FB-065 Forever parent
+  realm/ruleset SavedVariables & surnames, FB-076 recipe tooltip crafted-item bug, FB-073 Blizzard
+  UI 1% scale distortion, FB-072 Waylaid Crate Apprentice Curiosities tooltip), Auctions tab Total
+  column (FB-077), and keeping typed partial quantity after posting on the Post tab (FB-071).
 - **0.9.2 (planned by Tyler 2026-11-23 and 2026-11-29):** sleeker Posting Rules based on usual
-  price (FB-031, floor/normal/ceiling, mockup first) and the History pop-out window combining
-  Ledger (FB-069) + 30-day Price History graphs (FB-074, FB-030; Option A mockup approved
-  2026-11-29).
+  price (FB-031, floor/normal/ceiling, mockup first), the History pop-out window combining Ledger
+  (FB-069) + 30-day Price History graphs (FB-074, FB-030; Option A mockup approved 2026-11-29),
+  buy-all-in-tier commodity keybind (FB-075), and Waylaid Crate Merchant's Favor / Craftsman's
+  Writs (FB-059, FB-042, FB-020, pending in-game screenshots + mockup).
 - Not placed yet: showing how many days a usual price rests on, and keeping more days (FB-030).
 
 ## 0.8: released 2026-11-08 (planned by Tyler, 2026-10-17)
@@ -107,33 +110,38 @@ Only these three (Tyler, 2026-10-20): gamepad support, Waylaid crates, gear vers
     priority coordinator, unified Post state machine, S-09 trade-good receipt cleanup, crate
     Equip/proc caching fix, and 7 missing tooltip stack-count getters.
 
-## 0.9.1: planned (pushed from 0.9 by Tyler, 2026-11-22)
+## 0.9.1: active (builds 1 and 2 built; awaiting in-game testing)
 
-- **Waylaid Crate Merchant's Favor & silver reward** (FB-059, sarrathsilentstrider; FB-042,
-  user_tdsvrjvpe8rufw54; FB-043): show how much Merchant's Favor and reward silver each crate pays
-  and optional cost per Favor in its tooltip (mockup first; needs a crate turn-in reward screenshot
-  in game first).
-- **Craftsman's Writs** (from FB-020, Harro22): a writ asks for one crafted item; show whether
-  buying it or crafting it is cheaper (needs a writ tooltip screenshot in game first; pairs with
-  the shopping list).
-- **Shopping list for crafting** (FB-023, Kortan): pick a recipe, type how many to craft, see
-  what is still needed (bags counted, the bank once opened) and where each material is cheaper,
-  auction house or vendor, then buy down the list. One recipe at a time (mockup first).
-- **What your other characters hold** (from FB-023, Kortan, built in 0.9.1 build 1): opt-in
-  per-character tracking (off by default) recording bags, bank (once opened), and mail (once
-  opened); the shopping list and tooltips count them when enabled. Small follow-up from TSM 4.15
-  research: also record each character's active AH listings on `OWNED_AUCTIONS_UPDATED` (`bags,
-  bank, AH, mail`).
-- **Parent realm / ruleset SavedVariables key fix (`FB-065`, marcus4555; urgent):** Forever
-  changed `GetRealmName()` to return `""` in build `1.60.1.71037` (Nov 20) and previously exposed
-  changing backend subrealms under the same region + ruleset. Key saved data by `Region|Ruleset`
-  (`GetCurrentRegionName()` / `GetCVar("Portal")` + `C_GameRules.IsGameRuleActive(...)`) instead of
-  `GetRealmName()`, with safe one-time migration from existing subrealm tables (and check Forever
-  character surnames via `select(2, UnitName("player"))` plus RP/RP-PvP overlap, learned from TSM
-  4.15.9 `[Outside]`, once expanded Experiment E12 confirms values in game; candidate for a
-  `0.9.0.2` hotfix or `0.9.1`).
-- **Candidate (not decided by Tyler):** a controller button to search (FB-053; first an experiment:
-  can an addon bind the triggers).
+- **Shopping list for crafting** (FB-023, Kortan, built in build 1): pick a recipe, type how many to
+  craft, see what is still needed (bags counted, bank/AH/mail once opened) and where each material
+  is cheaper, auction house or vendor, then buy down the list. One recipe at a time.
+- **What your other characters hold** (FB-023, Kortan; FB-070, deep_structure; built in build 1, AH
+  listings added in build 2): opt-in per-character tracking (off by default) recording bags, bank
+  (once opened), active AH listings (`OWNED_AUCTIONS_UPDATED`), and mail (once opened); the shopping
+  list and tooltips count them when enabled (`bags, bank, AH, mail`).
+- **Parent realm / ruleset SavedVariables key & Forever surnames fix (`FB-065`, marcus4555, build 2):**
+  Forever returns `""` from `GetRealmName()` (E12 `[Seen]`, 2026-11-25) and previously rotated
+  backend subrealms under one shared region + ruleset auction house. Saved data is now keyed by
+  `Region-Ruleset` (`US-Normal`, `US-PvP`, `US-RP`, `US-RPPvP`, `US-Hardcore`) using
+  `GetCurrentRegionName()` / `C_CVar.GetCVar("Portal")` + `C_GameRules.IsGameRuleActive(...)`,
+  character keys include Forever surnames (`CHARACTERNAME_SURNAME_SEPARATOR`), and a safe one-time
+  migration merges prior subrealm + blank-realm history points, post prices, searches, settings, and
+  inventory without touching other rulesets.
+- **Recipe item tooltip fix (`FB-076`, reebs071, build 2):** `tooltip_link` in `core/tooltip.lua`
+  now prefers `data.guid` before `data.hyperlink` and validates any resolved link against `data.id`,
+  so recipe tooltips price the recipe item itself instead of its nested crafted item.
+- **Blizzard UI full-scale off-screen parking (`FB-073`, user_dukecs8kvla8mj40 & marstech1,
+  build 2):** leaves `AuctionHouseFrame` at full scale and parks it off-screen (`x = -20000`) via
+  panel and `SetPoint` hooks (zero per-frame `OnUpdate` cost) instead of shrinking to 1% scale,
+  fixing warped Blizzard UI tabs, UI skins (EllesmereUI), and TSM's AH tab.
+- **Waylaid Crate tooltip fix (`FB-072`, sarrathsilentstrider, build 2):** strips Forever's named
+  color tags (`|cnIQ1:`), stops early bag hovers from locking a Waylaid Crate to non-crate for the
+  session, and falls back to rendered tooltip lines when `data.lines` omits the Use description.
+- **Auctions tab `Total` column (`FB-077`, ThePurplePhoenixx, build 2):** sortable `Total` column
+  (`qty x price per item`) right next to `Your price (per item)`.
+- **Post tab partial quantity persistence (`FB-071`, user_xfnva6wai40ziruy, build 2):** posting part
+  of a stack keeps the player's typed quantity (clamped to remaining stock) instead of resetting
+  back to Max after every post.
 
 ## 0.9.2: planned (Tyler, 2026-11-23 and 2026-11-29)
 
@@ -163,6 +171,13 @@ Only these three (Tyler, 2026-10-20): gamepad support, Waylaid crates, gear vers
 - **Auctions tab polish (from TSM 4.15 research):** flag your lowest auctions that can be cancelled
   and reposted significantly higher ("Underpriced"), plus an optional guard against cancelling
   auctions that already have bids.
+- **Buy-all-in-tier commodity keybind (`FB-075`, larilille):** optional keybind to buy all units at
+  the selected/cheapest commodity price tier without typing the quantity.
+- **Waylaid Crate Merchant's Favor & silver reward + Craftsman's Writs** (`FB-059`,
+  sarrathsilentstrider; `FB-042`, user_tdsvrjvpe8rufw54; `FB-020`, Harro22): deferred from 0.9.1
+  until in-game turn-in screenshots and tooltip mockups are ready.
+- **Candidate (not decided by Tyler):** a controller button to search (`FB-053`; first an
+  experiment: can an addon bind the triggers), and a sortable Recipe Profit list (`FB-079`).
 
 ## 0.10: final beta (deep performance, polish, and 1.0 readiness; agreed with Tyler 2026-11-21)
 
