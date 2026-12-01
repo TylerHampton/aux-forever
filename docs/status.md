@@ -67,14 +67,24 @@ Companion App milestone; `auxForever.toc` at `forever-0.10`).
 - **Post tab partial quantity persistence (`FB-071`, user_xfnva6wai40ziruy):** keeps the player's
   typed partial quantity (clamped to remaining stock) after posting instead of resetting to Max.
 
-**Next step:** **12 of 15 steps passed on `0.10 build 2` with 0 failures** (2026-11-30, all 5
-Companion App steps + `FB-065`, `FB-073`, `FB-072`, `FB-071`, `FB-077`, and `FB-023` Shopping List
-passed in game; `TESTING.md`). Only Steps 8 (`FB-076` recipe tooltip), 12, and 15 (`FB-070` opt-in
-Alt Inventory toggle + tooltip) remain untested. Once Tyler finishes those (or decides to ship as
-is), merge `gemini/0.10` into `main` and release **`0.10`** to GitHub and CurseForge (and tag
-`v1.0.0` on `TylerHampton/aux-forever-companion` if shipping the companion app alongside it). Note:
-monitor GitHub Actions `schedule` cron cadence on `aux-forever-companion` over 24 hours; if GitHub
-continues skipping hourly slots, add a free external hourly trigger (e.g. Cloudflare Worker).
+**Next step (wrap-up 2026-11-30):**
+- **Hold `0.10` release for more live playtesting:** **12 of 15 steps passed on `0.10 build 2`
+  with 0 failures** (`TESTING.md`: all 5 Companion App steps + `FB-065`, `FB-073`, `FB-072`,
+  `FB-071`, `FB-077`, and `FB-023` Shopping List passed; only Steps 8, 12, and 15 untested). Tyler
+  wants to play with `0.10 build 2` more before shipping `0.10` and announcing the companion app.
+- **Companion App changes before launch (`TylerHampton/aux-forever-companion`):**
+  1. **Fix hourly data freshness (priority before shipping):** GitHub Actions `schedule` cron
+     dropped hourly slots, leaving live data `6h` old. Check the 24-hour `publish-prices.yml` run
+     history at the start of next session; if GitHub keeps skipping hours, wire a reliable $0
+     external hourly trigger (for example a Cloudflare Worker cron trigger calling
+     `workflow_dispatch` on the hour) so snapshots stay strictly hourly.
+  2. **Do not install a Windows Scheduled Task by default (Tyler, 2026-11-30):** change the default
+     automatic mode in `auxForeverCompanion.exe` to **stay open in the background (System Tray) and
+     update every hour while running** (zero Windows Task Scheduler registration unless opted in,
+     or confirm with Tyler whether to keep Task Scheduler as an opt-in option or drop it).
+- Once those two Companion App updates are tested and Tyler is happy after live playtesting (plus
+  optional Steps 8, 12, and 15), ship **`0.10`** to GitHub and CurseForge and tag `v1.0.0` on
+  `TylerHampton/aux-forever-companion`.
 
 **After `0.10` ships (`0.10.1` and side items):**
 - **History pop-out (`FB-069`, `FB-074`, `FB-030`):** Option A floating pop-out already approved
