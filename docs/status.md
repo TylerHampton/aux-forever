@@ -67,8 +67,14 @@ Companion App milestone; `auxForever.toc` at `forever-0.10`).
 - **Post tab partial quantity persistence (`FB-071`, user_xfnva6wai40ziruy):** keeps the player's
   typed partial quantity (clamped to remaining stock) after posting instead of resetting to Max.
 
-**Next step:** Tyler runs the `0.10 build 1` checklist (Companion App + in-game checks in
-`TESTING.md`), we fix any issue found, and ship **`0.10`** to CurseForge.
+**Next step:** **12 of 15 steps passed on `0.10 build 2` with 0 failures** (2026-11-30, all 5
+Companion App steps + `FB-065`, `FB-073`, `FB-072`, `FB-071`, `FB-077`, and `FB-023` Shopping List
+passed in game; `TESTING.md`). Only Steps 8 (`FB-076` recipe tooltip), 12, and 15 (`FB-070` opt-in
+Alt Inventory toggle + tooltip) remain untested. Once Tyler finishes those (or decides to ship as
+is), merge `gemini/0.10` into `main` and release **`0.10`** to GitHub and CurseForge (and tag
+`v1.0.0` on `TylerHampton/aux-forever-companion` if shipping the companion app alongside it). Note:
+monitor GitHub Actions `schedule` cron cadence on `aux-forever-companion` over 24 hours; if GitHub
+continues skipping hourly slots, add a free external hourly trigger (e.g. Cloudflare Worker).
 
 **After `0.10` ships (`0.10.1` and side items):**
 - **History pop-out (`FB-069`, `FB-074`, `FB-030`):** Option A floating pop-out already approved
