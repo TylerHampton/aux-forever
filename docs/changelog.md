@@ -6,10 +6,28 @@ CurseForge file's changelog box.
 A change that comes from a player's feedback credits them by in-game name at the end of its line:
 "(suggested by Darkhorse)" or "(reported by Darkhorse)". Who to credit is in `docs/feedback.md`.
 
-## 0.9.1 (unreleased)
+## 0.10 (unreleased)
 
 **Full game restart required** when updating from 0.9 or 0.9.0.1 so the game loads the new Shopping
-List and opt-in Alt Inventory Lua files.
+List and opt-in Alt Inventory Lua files (and the optional `auxForever_AppData` companion folder).
+
+### Companion App integration (optional)
+
+- **Hourly prices without running a Full Scan:** auxForever now reads `auxForever_AppData\prices.lua`
+  written by the optional open-source **auxForever Companion** app (`TylerHampton/aux-forever-companion`,
+  MIT license, download-only zero-background Windows Task Scheduler mode plus a plain-text PowerShell
+  script option). Covers US, EU, KR, and TW across active rulesets and factions.
+- **Smart automatic blending:** Matches your current Region, Ruleset, and Faction automatically to
+  populate tooltip **Value**, 14-day usual prices (for Sniper, `%` columns, and filters), and listed
+  counts right after logging in. Newer in-game scans stay prioritized for the session, and
+  random-suffix gear (`of the ...`) stays on local in-game scans.
+- **Full Scan stays available as a fallback:** Built-in Full Scan is untouched if you do not use the
+  companion app or want a live snapshot. When companion prices are loaded and fresh (under 3 hours
+  old), auxForever replaces the login Full Scan tip with a loaded-status line and skips Auto Full
+  scan when opening the auction house.
+- **Settings and slash commands:** Added **Settings > General > Companion App prices** (on by
+  default, showing your matched market and price age), `/aux companion [on|off]`, and a
+  **Companion App** breakdown line in `/aux price <item>`.
 
 ### Crafting Shopping List and opt-in Alt Inventory
 

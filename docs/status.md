@@ -1,8 +1,7 @@
 # Status
 
-Last updated 2026-11-29, Tyler's time (`0.9.0.1` hotfix for `FB-067` released on `main`,
-2026-11-23; `gemini/0.9.1` active with **`0.9.1 build 2`** built and awaiting Tyler's in-game
-test).
+Last updated 2026-11-30, Tyler's time (`0.9.0.1` hotfix for `FB-067` released on `main`,
+2026-11-23; `gemini/0.10` active with **`0.10 build 1`** built and awaiting Tyler's in-game test).
 
 Keep this file short: where things stand, the next step, open questions. When a version is
 released, move its notes to `docs/status-history.md` (everything before 2026-11-20 and 0.9's
@@ -18,43 +17,56 @@ Hotfix for `FB-067` multi-item gear posting on the Post tab; tested in game by T
 **Earlier release:** **0.9** on 2026-11-22 on `main` (PR #44 squash-merged at `4c4d3a9`, tag
 `v0.9`, GitHub pre-release, CurseForge Beta file `9747981`).
 
-**Active branch:** `gemini/0.9.1` (`main` merged in with `0.9.0.1`; `auxForever.toc` at
-`forever-0.9.1`).
+**Active branch:** `gemini/0.10` (promoted from `gemini/0.9.1` on 2026-11-30 per Tyler to mark the
+Companion App milestone; `auxForever.toc` at `forever-0.10`).
 
-**Built, awaiting Tyler's in-game test (`0.9.1 build 2`, 2026-11-29):**
-Requires a **full game restart** when updating from `0.9` or `0.9.0.1` (`core/inventory.lua` and
-`tabs/search/shopping.lua` are new files). In-game steps are under "Current build: 0.9.1 build 2"
-in `TESTING.md`.
-- **Crafting Shopping List + opt-in Alt Inventory (`FB-023`, `FB-070`, build 1 + build 2):**
-  4th Search sub-tab with Craft count stepper, Vendor vs. AH check, 1-click buy loop with
-  auto-advance; opt-in per-character tracking (off by default) recording `bags, bank, AH, mail`
-  (active AH listings added in build 2 on `OWNED_AUCTIONS_UPDATED`).
-- **Parent realm / ruleset SavedVariables & Forever surnames fix (`FB-065`, marcus4555, S1, build 2):**
+**Companion App repo live (`TylerHampton/aux-forever-companion`, 2026-11-30):**
+- Merged to `main` with hourly GitHub Actions publisher (`publish-prices.yml`, cron `17 * * * *`)
+  publishing 36 live markets across US, EU, KR, and TW on the orphan `data` branch (Hardcore
+  houses auto-detected when Blizzard opens them).
+- Compiled zero-dependency 87 KB Windows `.NET Framework 4.8` app (`auxForeverCompanion.exe`,
+  default zero-background Windows Task Scheduler mode, no Admin prompt, Glass Box request inspector
+  + SHA-256 self-verifier + Resource Monitor button) plus a ~30-line plain-text PowerShell option
+  (`scripts/update-prices.ps1`).
+
+**Built, awaiting Tyler's in-game test (`0.10 build 1`, 2026-11-30):**
+Requires a **full game restart** when updating from `0.9` or `0.9.0.1` (`core/inventory.lua`,
+`tabs/search/shopping.lua`, and optional `auxForever_AppData` folder are new). In-game steps are
+under "Current build: 0.10 build 1" in `TESTING.md`.
+- **Companion App integration (optional, 2026-11-30):** auto-detects `auxForever_AppData\prices.lua`
+  (`AUX_COMPANION_DATA`) matched to `Region-Ruleset` + Faction; blends hourly market and 14-day
+  usual prices for plain items (`id:0`) while keeping random-suffix gear and newer in-game scans
+  prioritized; replaces the login Full Scan tip and skips Auto Full scan when fresh (< 3 hours);
+  keeps Full Scan available as a fallback; adds **Settings > General > Companion App prices** and
+  `/aux companion [on|off]`.
+- **Crafting Shopping List + opt-in Alt Inventory (`FB-023`, `FB-070`):** 4th Search sub-tab with
+  Craft count stepper, Vendor vs. AH check, 1-click buy loop with auto-advance; opt-in per-character
+  tracking (off by default) recording `bags, bank, AH, mail` (`OWNED_AUCTIONS_UPDATED`).
+- **Parent realm / ruleset SavedVariables & Forever surnames fix (`FB-065`, marcus4555, S1):**
   Keys saved data by `Region-Ruleset` (`US-Normal`, `US-PvP`, `US-RP`, `US-RPPvP`, `US-Hardcore`)
   using `GetCurrentRegionName()` / `C_CVar.GetCVar("Portal")` + `C_GameRules.IsGameRuleActive`
   (E12 `[Seen]` 2026-11-25), supports Forever character surnames (`CHARACTERNAME_SURNAME_SEPARATOR`),
   and runs a safe one-time migration merging prior subrealm + blank-realm history days without
   touching other rulesets.
-- **Recipe item tooltip fix (`FB-076`, reebs071, S2, build 2):** `tooltip_link` in
-  `core/tooltip.lua` prefers `data.guid` before `data.hyperlink` and validates resolved links
-  against `data.id` so recipe tooltips price the recipe item itself instead of the crafted item.
-- **Blizzard UI full-scale off-screen parking (`FB-073`, user_dukecs8kvla8mj40 & marstech1, S2,
-  build 2):** leaves `AuctionHouseFrame` at full scale and parks it off-screen (`x = -20000`) via
+- **Recipe item tooltip fix (`FB-076`, reebs071, S2):** `tooltip_link` in `core/tooltip.lua`
+  prefers `data.guid` before `data.hyperlink` and validates resolved links against `data.id` so
+  recipe tooltips price the recipe item itself instead of the crafted item.
+- **Blizzard UI full-scale off-screen parking (`FB-073`, user_dukecs8kvla8mj40 & marstech1, S2):**
+  leaves `AuctionHouseFrame` at full scale and parks it off-screen (`x = -20000`) via
   `UpdateUIPanelPositions` and `SetPoint` hooks (zero per-frame `OnUpdate` cost), fixing warped
   tabs, UI skins (EllesmereUI), and TSM's AH tab.
-- **Waylaid Crate tooltip fix (`FB-072`, sarrathsilentstrider, S3, build 2):** strips Forever named
-  color tags (`|cnIQ1:`), stops early bag hovers from locking a Waylaid Crate to non-crate for the
+- **Waylaid Crate tooltip fix (`FB-072`, sarrathsilentstrider, S3):** strips Forever named color
+  tags (`|cnIQ1:`), stops early bag hovers from locking a Waylaid Crate to non-crate for the
   session, and falls back to rendered tooltip lines when `data.lines` omits the Use block.
-- **Auctions tab `Total` column (`FB-077`, ThePurplePhoenixx, build 2):** sortable `Total` column
+- **Auctions tab `Total` column (`FB-077`, ThePurplePhoenixx):** sortable `Total` column
   (`qty x price per item`) right next to `Your price (per item)`.
-- **Post tab partial quantity persistence (`FB-071`, user_xfnva6wai40ziruy, build 2):** keeps the
-  player's typed partial quantity (clamped to remaining stock) after posting instead of resetting
-  to Max.
+- **Post tab partial quantity persistence (`FB-071`, user_xfnva6wai40ziruy):** keeps the player's
+  typed partial quantity (clamped to remaining stock) after posting instead of resetting to Max.
 
-**Next step:** Tyler runs the 10-step `0.9.1 build 2` in-game checklist (`TESTING.md`), we fix any
-issue found, and ship **`0.9.1`** to CurseForge.
+**Next step:** Tyler runs the `0.10 build 1` checklist (Companion App + in-game checks in
+`TESTING.md`), we fix any issue found, and ship **`0.10`** to CurseForge.
 
-**After `0.9.1` ships (0.9.2 and side items):**
+**After `0.10` ships (`0.10.1` and side items):**
 - **History pop-out (`FB-069`, `FB-074`, `FB-030`):** Option A floating pop-out already approved
   by Tyler on 2026-11-29 (`docs/mockups/history-popout-2026-11-29.html`). Top-right **History**
   button + `/aux history`, **Ledger** first (clean 3 summary cards + Trades/By Item table, no
@@ -67,12 +79,12 @@ issue found, and ship **`0.9.1`** to CurseForge.
   (`FB-059`, `FB-042`, `FB-020`, pending in-game turn-in screenshots + mockup).**
 - **BagPad Forever outreach (`FB-078`, zero code):** short message to `TheFerdinandGamer` with our
   `docs/api.md` `AuxForeverAPI` snippet.
-- **Parked for `0.10` / later:** Recipe profit list (`FB-079`), granular scan-age timestamps &
-  cleaner tooltips, Neutral AH (pending E2), Full scan / Sniper speed pass, 1.0 readiness
-  (`docs/roadmap.md`).
+- **Parked for `0.11` (final beta before `1.0`):** Recipe profit list (`FB-079`), granular scan-age
+  timestamps & cleaner tooltips, Neutral AH (pending E2), Full scan / Sniper speed pass, 1.0
+  readiness (`docs/roadmap.md`).
 
 **Tyler, when convenient:** paste `docs/curseforge-description.md` into the CurseForge project page
-(or update it together with the `0.9.1` release).
+(or update it together with the `0.10` release).
 
 **TSM 4.15.9 & Desktop App research complete (2026-11-24, `docs/tsm-research-4.15.md`):**
 - Studied all 9 active public `TradeSkillMaster` GitHub repos AND TSM 4.15.9's Forever addon
@@ -101,11 +113,11 @@ Protection" tooltips (FB-045, not tried).
 - Not built from the outside review: R-27 (needs a sale in game), R-28 (structure), R-23, R-25, and
   one part each of R-16 and R-20 (review file).
 
-**Open questions for Tyler (low priority, none blocking `0.9.1`):**
+**Open questions for Tyler (low priority, none blocking `0.10`):**
 1. When ready to message BagPad's author (`FB-078`), want a short copy-paste note with our
    `AuxForeverAPI` snippet?
 2. `FB-054` (jebbush, "cannot sort by bag slots"), `FB-053` (gamepad triggers), `FB-046` (Bagnon),
-   and `E1` / `E4` sale & expiry mail screenshots (useful before building `0.9.2` Ledger).
+   and `E1` / `E4` sale & expiry mail screenshots (useful before building `0.10.1` Ledger).
 3. Replies to the players of the 2026-11-08 and 2026-11-16 feedback batches are not written; does
    he want them?
 

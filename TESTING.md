@@ -8,68 +8,97 @@ saved is exported in `docs/test-results/test-page-results.md`.
 
 If BugSack shows an error at any point, copy its full text into that step's note.
 
-## Current build: 0.9.1 build 2 (testing)
+## Current build: 0.10 build 1 (testing)
 
-Built 2026-11-29 (Gemini Neon): builds on 0.9.1 build 1 (**Crafting Shopping List** `FB-023` and
-**opt-in Alt Inventory** `FB-023`/`FB-070`) and adds active **AH listings** to Alt Inventory
-(`bags, bank, AH, mail`), four bug fixes (**Region-Ruleset SavedVariables & Forever surnames**
-`FB-065`, **recipe tooltips pricing the recipe itself** `FB-076`, **Blizzard UI full-scale
-off-screen parking** `FB-073`, and **Waylaid Crate: Apprentice Curiosities tooltip** `FB-072`), the
-sortable **Auctions tab `Total` column** (`FB-077`), and **Post tab keeping typed partial
-quantity** (`FB-071`).
-Zip `auxForever-0.9.1-build2.zip`; **full game restart required** when updating from `0.9` or
-`0.9.0.1` (`core/inventory.lua` and `tabs/search/shopping.lua` are new Lua files; `/reload` is
-enough only if you already installed `0.9.1 build 1`).
+Built 2026-11-30 (Gemini Neon): promotes the milestone release to **0.10** combining **Companion App
+integration** (`auxForever_AppData\prices.lua`, optional hourly prices via
+`TylerHampton/aux-forever-companion`), **Crafting Shopping List** (`FB-023`), **opt-in Alt
+Inventory** (`FB-023`/`FB-070`, `bags, bank, AH, mail`), four bug fixes (**Region-Ruleset
+SavedVariables & Forever surnames** `FB-065`, **recipe tooltips pricing the recipe itself**
+`FB-076`, **Blizzard UI full-scale off-screen parking** `FB-073`, and **Waylaid Crate: Apprentice
+Curiosities tooltip** `FB-072`), the sortable **Auctions tab `Total` column** (`FB-077`), and
+**Post tab keeping typed partial quantity** (`FB-071`).
+Zip `auxForever-0.10-build1.zip`; **full game restart required** so the game loads the new
+`core/inventory.lua`, `tabs/search/shopping.lua`, and optional `auxForever_AppData` folder.
 
-- [ ] 1. Saved data migration and Region-Ruleset key (`FB-065`). After a full game restart and
-      logging in, check that BugSack shows no errors. Paste this line into chat and copy the printed
-      text into this step's note:
+### Part A: Companion App and in-game Companion prices
+
+- [ ] 1. Run `auxForeverCompanion.exe` (no Admin prompt) and update live prices. Unzip
+      `auxForeverCompanion.exe` from the companion Actions download anywhere on your PC and
+      double-click it (if Windows SmartScreen appears, click **More info** then **Run anyway**).
+      Confirm it opens with no Administrator prompt, finds your `_forever_` folder (or pick it with
+      **Browse...**), select your Region and Auction House(s), keep **Zero-Background Hourly**
+      selected, and click **Update Prices Now**. Confirm it finishes in about 1 second and updates
+      ~7,000+ items.
+- [ ] 2. Glass Box transparency and zero-background exit. In `auxForeverCompanion.exe`, click
+      **Inspect last request** (confirm plain `GET` request headers only), click **Open
+      prices.lua** (confirm Notepad opens plain numeric price data), click **Verify build SHA-256**
+      (confirm hash starts with `7caec5d3`), and click **Open Windows Resource Monitor**. Close
+      `auxForeverCompanion.exe` and confirm it disappears completely from Resource Monitor (0% CPU,
+      0 MB RAM).
+- [ ] 3. Login status with `auxForever 0.10 build 1`. Extract `auxForever-0.10-build1.zip` into
+      `World of Warcraft\_forever_\Interface\AddOns`, do a **full game restart**, and log in.
+      Confirm BugSack shows no errors and chat prints
+      `Companion prices loaded (us/..., ... items, updated ... ago).` instead of the Full scan tip.
+- [ ] 4. Bag tooltip prices and `/aux price`. Point the mouse at Linen Cloth or Copper Ore in your
+      bags (without clicking) and confirm `Value:` appears. Paste `/aux price Linen Cloth` into chat
+      and confirm a `Companion App (...)` line appears with the market price, listed count, and
+      usual price.
+- [ ] 5. Settings toggle and `/aux companion`. Type `/aux settings` and look under **GENERAL** for
+      **Companion App prices**: confirm your matched region/market and age appear cleanly with no
+      overlapping rows. Run `/aux companion off`, confirm the switch turns off, then run
+      `/aux companion on` and confirm it turns back on.
+
+### Part B: Core 0.10 fixes and features
+
+- [ ] 6. Saved data migration and Region-Ruleset key (`FB-065`). Paste this line into chat and copy
+      the printed text into this step's note:
       `/run local k={} for r in pairs(aux.faction) do k[#k+1]=r end print('FB065:', table.concat(k, ', '))`
       Confirm chat prints your new `Region-Ruleset|Faction` key (for example `US-Normal|Horde` or
       `US-PvP|Alliance`), and confirm your existing price history, favorite searches, and Sniper
       data are still intact (not wiped empty).
-- [ ] 2. Blizzard UI button and side panel (`FB-073`, `FB-034`). At the auction house, click
+- [ ] 7. Blizzard UI button and side panel (`FB-073`, `FB-034`). At the auction house, click
       **Blizzard UI** in the top right of auxForever. Confirm Blizzard's Auction House window opens
       cleanly at full size with normal, unwarped tabs (and clean UI skin / TSM tab if you use any).
       Click **Blizzard UI** again to hide it, then open your **Professions** window (or Character
       Sheet) and confirm the side window stays in its normal left position and Blizzard's auction
       house window does not reappear over aux.
-- [ ] 3. Recipe tooltip pricing (`FB-076`). Search `plans:` or `recipe:` on the Search tab (or
+- [ ] 8. Recipe tooltip pricing (`FB-076`). Search `plans:` or `recipe:` on the Search tab (or
       point the mouse at a recipe item in your bags without clicking). Confirm `Value:` and
       `Vendor:` at the bottom of the tooltip reflect the **recipe item** itself (matching the
       recipe's auction house price), NOT the crafted gear or potion shown inside the recipe tooltip.
-- [ ] 4. Waylaid Crate: Apprentice Curiosities tooltip (`FB-072`). Search
+- [ ] 9. Waylaid Crate: Apprentice Curiosities tooltip (`FB-072`). Search
       `waylaid crate: apprentice curiosities` on the Search tab and point the mouse at the result
       (without clicking). Confirm the **Cheapest fill price** block appears at the bottom listing
       Strange Dust, Greater Magic Essence, Small Glimmering Shard, and Large Glimmering Shard. (If
       you have one in your bags, point at it in your bags too.)
-- [ ] 5. Post tab keeps typed partial quantity (`FB-071`). On the **Post** tab, click a trade good
+- [ ] 10. Post tab keeps typed partial quantity (`FB-071`). On the **Post** tab, click a trade good
       stack of 3 or more items in your bags (for example Rough Stone or Linen Cloth), type `1` into
       the **Quantity** box, and click **Post**. Confirm it posts 1 unit and leaves `1` in the
       **Quantity** box (instead of snapping back to Max). Then click a different item in the left
       list and confirm the new item still starts at Max.
-- [ ] 6. Auctions tab `Total` column (`FB-077`). Open the **Auctions** tab (with at least one
+- [ ] 11. Auctions tab `Total` column (`FB-077`). Open the **Auctions** tab (with at least one
       multi-unit listing if you have one, such as posting 2 cheap items). Confirm there is a new
       **Total** column right next to **Your price (per item)** showing `Qty x Your price` cleanly
       with no clipped headers, and click the **Total** column header to confirm it sorts by total
       gold.
-- [ ] 7. Opt-in Alt Inventory starts off (`FB-023`, `FB-070`). Before turning tracking on, point
+- [ ] 12. Opt-in Alt Inventory starts off (`FB-023`, `FB-070`). Before turning tracking on, point
       the mouse at any item in your bags (without clicking) and confirm there is **no** `Owned:`
       block in the tooltip yet. Type `/aux settings`, look under **TOOLTIP LINES**, and confirm
       **Inventory counts** is present and switched **off**.
-- [ ] 8. Shopping List from Professions (`FB-023`). At the auction house, open your **Professions**
+- [ ] 13. Shopping List from Professions (`FB-023`). At the auction house, open your **Professions**
       window, pick a craftable recipe with at least 2 materials, and click **Search in aux**.
       Confirm aux switches to the new 4th **Shopping List** sub-tab showing the recipe title,
       profit line, and materials cleanly. Click **+** next to **Craft** to change it to `2` or `3`,
       confirm **Need** updates and pre-fills the buy bar, then right-click a material to inspect
       **Search Results** and click **Shopping List** again to confirm your recipe and Craft count
       are still intact.
-- [ ] 9. Shopping List 1-click buy and auto-advance (`FB-023`). Pick a cheap recipe where you need
+- [ ] 14. Shopping List 1-click buy and auto-advance (`FB-023`). Pick a cheap recipe where you need
       at least 2 auction house materials (for example a Linen or Copper craft), select the first
       material row, and click **Buy**. Confirm the purchase succeeds, the row turns green **Done**,
       the `"Bought ..."` message stays visible, and selection automatically moves to the next
       needed auction house material with its exact **Need** pre-filled.
-- [ ] 10. Alt Inventory on: bags, bank, AH, mail (`FB-070`). Turn on **Settings > Tooltip Lines >
+- [ ] 15. Alt Inventory on: bags, bank, AH, mail (`FB-070`). Turn on **Settings > Tooltip Lines >
       Inventory counts** (or **Count alts** on the Shopping List). Open the **Auctions** tab once
       (if you have an active listing) and point the mouse at that item in your bags or search
       results: confirm the `Owned:` block shows your character name (with surname if you have one)
