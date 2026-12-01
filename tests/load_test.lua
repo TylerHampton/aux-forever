@@ -159,7 +159,41 @@ G.GetRealmName = function() return '' end; G.GetCurrentRegionName = function() r
 G.UnitName = function() return 'P' end; G.UnitFactionGroup = function() return 'Horde' end; G.UnitGUID = function() return 'g' end; G.UnitLevel = function() return 60 end
 G.GetMoney = function() return 100000 end; G.GetItemInfo = function() end
 local clock = 0; G.GetTime = function() return clock end; G.time = os.time; G.date = os.date
-G.strmatch = string.match; G.strfind = string.find; G.strsub = string.sub; G.strlower = string.lower; G.strupper=string.upper; G.strlen=string.len; G.format=string.format; G.gsub=string.gsub; G.tinsert=table.insert; G.tremove=table.remove; G.sort=table.sort; G.floor=math.floor; G.ceil=math.ceil; G.max=math.max; G.min=math.min; G.abs=math.abs; G.mod=math.fmod; G.sin=math.sin
+-- WoW's Windows Lua 5.1 VM throws "integer overflow attempting to store X" when %d/%i receives
+-- a number outside 32-bit signed int range (unlike 64-bit Linux lua5.1). Mirror that limit here
+-- so huge copper prices (e.g. 9,999,999g = 99999992200c) fail tests before reaching players.
+local real_string_format = string.format
+local function wow_format(fmt, ...)
+  if type(fmt) == 'string' then
+    local arg_i, pos = 0, 1
+    local args = {...}
+    while true do
+      local p = string.find(fmt, '%', pos, true)
+      if not p then break end
+      if string.sub(fmt, p + 1, p + 1) == '%' then
+        pos = p + 2
+      else
+        local _, e, spec = string.find(fmt, '^%%[-+ #0]*%d*%.?%d*([cdiouxXeEfgGqsa])', p)
+        if not e then break end
+        arg_i = arg_i + 1
+        if spec == 'd' or spec == 'i' then
+          local v = tonumber(args[arg_i])
+          if v and (v > 2147483647 or v < -2147483648) then
+            error('integer overflow attempting to store ' .. tostring(args[arg_i]), 2)
+          end
+        elseif spec == 'u' or spec == 'x' or spec == 'X' or spec == 'o' then
+          local v = tonumber(args[arg_i])
+          if v and (v > 4294967295 or v < 0) then
+            error('integer overflow attempting to store ' .. tostring(args[arg_i]), 2)
+          end
+        end
+        pos = e + 1
+      end
+    end
+  end
+  return real_string_format(fmt, ...)
+end
+G.strmatch = string.match; G.strfind = string.find; G.strsub = string.sub; G.strlower = string.lower; G.strupper=string.upper; G.strlen=string.len; G.format=wow_format; G.gsub=string.gsub; G.tinsert=table.insert; G.tremove=table.remove; G.sort=table.sort; G.floor=math.floor; G.ceil=math.ceil; G.max=math.max; G.min=math.min; G.abs=math.abs; G.mod=math.fmod; G.sin=math.sin
 G.hooksecurefunc = function() end; G.FauxScrollFrame_Update = function() end; G.FauxScrollFrame_GetOffset = function() return 0 end; G.FauxScrollFrame_SetOffset=function() end; G.FauxScrollFrame_OnVerticalScroll=function() end
 G.IsShiftKeyDown = function() return false end; G.IsAltKeyDown = G.IsShiftKeyDown; G.IsControlKeyDown = G.IsShiftKeyDown
 G.PlaySound = function() end; G.ClearCursor = function() end; G.StaticPopup_Show = function() end; G.StaticPopup_Hide = function() end
@@ -8766,6 +8800,32 @@ try('0.9.1 FB-065: Region-Ruleset realm key, Forever surnames, and SavedVariable
     and #sv.character['US-Normal|Alder Stone'].bid_auction_ids == 3
     and sv.character['CAMWOW US1 Realm 1 PvE|Alder'] == nil and sv.character['|Alder'] == nil
     and sv.character['CAMWOW US1 Realm 1 PvP|Alder'] ~= nil)
+
+  -- 4. Regression (0.10 build 1 live bug, Tyler 2026-11-30): troll listings over 214,748g
+  -- (e.g. 99999992200 copper > 32-bit INT_MAX) crashed merge_history_line with %d integer overflow.
+  local sv_big = {
+    realm = {},
+    character = {},
+    faction = {
+      ['CAMWOW US1 Realm 1 PvE|Horde'] = {
+        history_version = 3,
+        history = {
+          ['99901:0'] = '20777#470000#470000#9#20774@527700@13;20767@99999992200@1',
+        },
+      },
+      ['|Horde'] = {
+        history_version = 3,
+        history = {
+          ['99901:0'] = '20786#689889#689889#11#20782@580000@;20777@640000@18',
+        },
+      },
+    },
+  }
+  local did_big = a.migrate_saved_data(sv_big, 'US-Normal', 'Horde', 'Alder Stone', 'Alder')
+  local merged_big = sv_big.faction['US-Normal|Horde'] and sv_big.faction['US-Normal|Horde'].history['99901:0']
+  check('FB-065 migrate: merges >32-bit copper prices without integer overflow and preserves blank units',
+    did_big == true
+    and merged_big == '20786#689889#689889#11#20782@580000@;20777@640000@18;20774@527700@13;20767@99999992200@1')
 
   for i = #saved, 1, -1 do rawset(saved[i][1], saved[i][2], saved[i][3]) end
 end)

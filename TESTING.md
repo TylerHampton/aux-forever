@@ -8,18 +8,19 @@ saved is exported in `docs/test-results/test-page-results.md`.
 
 If BugSack shows an error at any point, copy its full text into that step's note.
 
-## Current build: 0.10 build 1 (testing)
+## Current build: 0.10 build 2 (testing)
 
-Built 2026-11-30 (Gemini Neon): promotes the milestone release to **0.10** combining **Companion App
-integration** (`auxForever_AppData\prices.lua`, optional hourly prices via
-`TylerHampton/aux-forever-companion`), **Crafting Shopping List** (`FB-023`), **opt-in Alt
-Inventory** (`FB-023`/`FB-070`, `bags, bank, AH, mail`), four bug fixes (**Region-Ruleset
-SavedVariables & Forever surnames** `FB-065`, **recipe tooltips pricing the recipe itself**
-`FB-076`, **Blizzard UI full-scale off-screen parking** `FB-073`, and **Waylaid Crate: Apprentice
-Curiosities tooltip** `FB-072`), the sortable **Auctions tab `Total` column** (`FB-077`), and
-**Post tab keeping typed partial quantity** (`FB-071`).
-Zip `auxForever-0.10-build1.zip`; **full game restart required** so the game loads the new
-`core/inventory.lua`, `tabs/search/shopping.lua`, and optional `auxForever_AppData` folder.
+Built 2026-11-30 (Gemini Neon): fixes a login crash in `0.10 build 1` (`integer overflow attempting
+to store 99999992200` in `aux-addon.lua` when migrating saved history containing listings above
+214,748g on Windows WoW, which cascaded into `faction_data` / `favorite_searches` nil errors and
+unthemed overlapping frames). Includes everything from `0.10 build 1`: **Companion App
+integration** (`auxForever_AppData\prices.lua`), **Crafting Shopping List** (`FB-023`), **opt-in
+Alt Inventory** (`FB-023`/`FB-070`, `bags, bank, AH, mail`), four bug fixes (`FB-065`, `FB-076`,
+`FB-073`, `FB-072`), sortable **Auctions tab `Total` column** (`FB-077`), and **Post tab keeping
+typed partial quantity** (`FB-071`).
+Zip `auxForever-0.10-build2.zip`; **`/reload` is enough** if you already installed `0.10 build 1`
+(full game restart required only if updating from `0.9` or `0.9.0.1` or installing
+`auxForever_AppData` for the first time).
 
 ### Part A: Companion App and in-game Companion prices
 
@@ -36,9 +37,10 @@ Zip `auxForever-0.10-build1.zip`; **full game restart required** so the game loa
       (confirm hash starts with `7caec5d3`), and click **Open Windows Resource Monitor**. Close
       `auxForeverCompanion.exe` and confirm it disappears completely from Resource Monitor (0% CPU,
       0 MB RAM).
-- [ ] 3. Login status with `auxForever 0.10 build 1`. Extract `auxForever-0.10-build1.zip` into
-      `World of Warcraft\_forever_\Interface\AddOns`, do a **full game restart**, and log in.
-      Confirm BugSack shows no errors and chat prints
+- [ ] 3. Login status with `auxForever 0.10 build 2`. Extract `auxForever-0.10-build2.zip` into
+      `World of Warcraft\_forever_\Interface\AddOns`, do a `/reload` (or **full game restart** if
+      you have not restarted since installing `0.10 build 1` or `auxForever_AppData`), and check
+      chat. Confirm BugSack shows no errors and chat prints
       `Companion prices loaded (us/..., ... items, updated ... ago).` instead of the Full scan tip.
 - [ ] 4. Bag tooltip prices and `/aux price`. Point the mouse at Linen Cloth or Copper Ore in your
       bags (without clicking) and confirm `Value:` appears. Paste `/aux price Linen Cloth` into chat

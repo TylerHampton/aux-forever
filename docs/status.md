@@ -1,7 +1,7 @@
 # Status
 
 Last updated 2026-11-30, Tyler's time (`0.9.0.1` hotfix for `FB-067` released on `main`,
-2026-11-23; `gemini/0.10` active with **`0.10 build 1`** built and awaiting Tyler's in-game test).
+2026-11-23; `gemini/0.10` active with **`0.10 build 2`** built and awaiting Tyler's in-game test).
 
 Keep this file short: where things stand, the next step, open questions. When a version is
 released, move its notes to `docs/status-history.md` (everything before 2026-11-20 and 0.9's
@@ -29,10 +29,14 @@ Companion App milestone; `auxForever.toc` at `forever-0.10`).
   + SHA-256 self-verifier + Resource Monitor button) plus a ~30-line plain-text PowerShell option
   (`scripts/update-prices.ps1`).
 
-**Built, awaiting Tyler's in-game test (`0.10 build 1`, 2026-11-30):**
-Requires a **full game restart** when updating from `0.9` or `0.9.0.1` (`core/inventory.lua`,
-`tabs/search/shopping.lua`, and optional `auxForever_AppData` folder are new). In-game steps are
-under "Current build: 0.10 build 1" in `TESTING.md`.
+**Built, awaiting Tyler's in-game test (`0.10 build 2`, 2026-11-30):**
+`/reload` is enough if already on `0.10 build 1`; full game restart required if updating from
+`0.9` / `0.9.0.1` or installing `auxForever_AppData` for the first time. In-game steps are under
+"Current build: 0.10 build 2" in `TESTING.md`.
+- **Build 2 fix (`aux-addon.lua` migration 32-bit overflow, seen by Tyler in build 1):** replaced
+  `%d` with `%.0f` in `merge_history_line` so saved auction prices above 214,748g (32-bit `INT_MAX`,
+  for example 9,999,999g = `99999992200` copper) no longer crash `ADDON_LOADED` on Windows WoW, and
+  added a 32-bit `%d` overflow guard to `tests/load_test.lua`.
 - **Companion App integration (optional, 2026-11-30):** auto-detects `auxForever_AppData\prices.lua`
   (`AUX_COMPANION_DATA`) matched to `Region-Ruleset` + Faction; blends hourly market and 14-day
   usual prices for plain items (`id:0`) while keeping random-suffix gear and newer in-game scans

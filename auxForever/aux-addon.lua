@@ -253,10 +253,10 @@ do
         if not day or day > 1e7 then return nil end
         local points = {}
         for part in string.gmatch(pts, '[^;]+') do
-            local pd, pv, pu = strmatch(part, '^(%d+)@(%d+)@?(%d*)$')
+            local pd, pv, pu = strmatch(part, '^([^@]+)@([^@]+)@?([^@]*)$')
             pd, pv = tonumber(pd), tonumber(pv)
             if pd and pv then
-                points[pd] = {value = pv, units = tonumber(pu) or 0}
+                points[pd] = {value = pv, units = tonumber(pu)}
             end
         end
         return {
@@ -292,7 +292,7 @@ do
         if tail.day < head.day then
             local tv = tail.market or tail.low
             if tv and not merged_pts[tail.day] then
-                merged_pts[tail.day] = {value = tv, units = tail.market and (tail.units or 0) or 0}
+                merged_pts[tail.day] = {value = tv, units = tail.market and tail.units or nil}
             end
         end
         for d, p in pairs(head.points) do
@@ -309,13 +309,14 @@ do
         for i = 1, min(#days, HISTORY_MAX_POINTS) do
             local d = days[i]
             local p = merged_pts[d]
-            tinsert(out, format('%d@%d@%d', d, p.value, p.units or 0))
+            -- Use %.0f instead of %d: WoW's Windows Lua 5.1 throws integer overflow on %d above 2^31-1 (~214,748g).
+            tinsert(out, format('%.0f@%.0f@%s', d, p.value, p.units and format('%.0f', p.units) or ''))
         end
-        return format('%d#%s#%s#%s#%s',
+        return format('%.0f#%s#%s#%s#%s',
             head.day,
-            head.low and tostring(head.low) or '',
-            head.market and tostring(head.market) or '',
-            head.units and tostring(head.units) or '',
+            head.low and format('%.0f', head.low) or '',
+            head.market and format('%.0f', head.market) or '',
+            head.units and format('%.0f', head.units) or '',
             table.concat(out, ';')
         )
     end
