@@ -252,7 +252,7 @@ do
 
     local function parse_v3_history(str)
         if type(str) ~= 'string' then return nil end
-        local d, low, mkt, u, pts = strmatch(str, '^([^#]*)#([^#]*)#([^#]*)#([^#]*)#(.*)$')
+        local d, low, mkt, u, pts, seen = strmatch(str, '^([^#]*)#([^#]*)#([^#]*)#([^#]*)#([^#]*)#?(.*)$')
         local day = tonumber(d)
         if not day or day > 1e7 then return nil end
         local points = {}
@@ -269,6 +269,7 @@ do
             market = tonumber(mkt),
             units = tonumber(u),
             points = points,
+            seen = tonumber(seen),
         }
     end
 
@@ -288,6 +289,12 @@ do
                 head.market = tail.market
                 head.units = tail.units
             end
+        end
+        local merged_seen
+        if head.seen and tail.seen then
+            merged_seen = max(head.seen, tail.seen)
+        else
+            merged_seen = head.seen or tail.seen
         end
         local merged_pts = {}
         for d, p in pairs(tail.points) do
@@ -315,6 +322,16 @@ do
             local p = merged_pts[d]
             -- Use %.0f instead of %d: WoW's Windows Lua 5.1 throws integer overflow on %d above 2^31-1 (~214,748g).
             tinsert(out, format('%.0f@%.0f@%s', d, p.value, p.units and format('%.0f', p.units) or ''))
+        end
+        if merged_seen then
+            return format('%.0f#%s#%s#%s#%s#%.0f',
+                head.day,
+                head.low and format('%.0f', head.low) or '',
+                head.market and format('%.0f', head.market) or '',
+                head.units and format('%.0f', head.units) or '',
+                table.concat(out, ';'),
+                merged_seen
+            )
         end
         return format('%.0f#%s#%s#%s#%s',
             head.day,

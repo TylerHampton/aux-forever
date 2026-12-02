@@ -6,6 +6,27 @@ CurseForge file's changelog box.
 A change that comes from a player's feedback credits them by in-game name at the end of its line:
 "(suggested by Darkhorse)" or "(reported by Darkhorse)". Who to credit is in `docs/feedback.md`.
 
+## 0.10.0.1 (unreleased)
+
+**`/reload` is enough** when updating from 0.10 (no new files added).
+
+### Granular scan-age timestamps and freshness colors
+
+- **Exact scan age in tooltips:** Replaced `"today"` and day-only labels with minutes, hours, and
+  days on item tooltip `Value:` lines and the Professions **Materials** hover tooltip (`<1m`,
+  `1m` to `59m`, `1h` to `23h`, `1d`, `14d 3h`, capped at `>30d`), and updated `/aux price <item>`
+  to match (`seen 42m ago`, `seen 14d 3h ago`).
+- **5-tier freshness colors:** Scan ages now use the same 5-tier color scale as `% of usual` in
+  both New and Classic themes: **blue** (`< 3h`), **green** (`3h` to `< 9h`), **yellow** (`9h` to
+  `< 24h`), **orange** (`24h` to `< 48h`), and **red** (`>= 48h`). Vendor material prices in the
+  Professions tooltip stay neutral gray.
+- **Persisted local scan timestamps:** Local in-game scans (Full Scan, searches, and random-suffix
+  gear) now save their exact timestamp in SavedVariables (backward compatible with existing
+  history). Exact ages survive `/reload` and midnight rollovers, and a newer in-game scan stays
+  ahead of an older Companion snapshot after `/reload`. Old pre-0.10.0.1 local records without a
+  timestamp yet fall back cleanly (`today` yellow, `1d` orange, `2d+` red) until their next scan.
+  `AuxForeverAPI` continues returning age in days for compatibility with other addons.
+
 ## 0.10 (2026-12-01)
 
 **Full game restart required** when updating from 0.9 or 0.9.0.1 so the game loads the new Shopping

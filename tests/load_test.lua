@@ -3284,7 +3284,8 @@ try('price data 0.5: tooltip age', function()
   local h = loadstring("select(2, ...) 'aux.core.history'; return _M")('auxForever', addon)
   local tooltip = loadstring("select(2, ...) 'aux.core.tooltip'; return _M")('auxForever', addon)
   local today = h.today()
-  h.write_record('9301:0', {day = today, points = {{day = today - 3, value = 1000}}})
+  -- 0.10.0.1 replaced the 7d gray/dim split with the 5-tier color scale (1d orange, >=2d red)
+  h.write_record('9301:0', {day = today, points = {{day = today - 1, value = 1000}}})
   h.write_record('9302:0', {day = today, points = {{day = today - 9, value = 1000}}})
   local function value_line(id)
     local lines = {}
@@ -3296,8 +3297,8 @@ try('price data 0.5: tooltip age', function()
   rawset(AuxTooltip, 'NumLines', function() return 0 end)
   local fresh, old = value_line(9301) or '', value_line(9302) or ''
   rawset(AuxTooltip, 'NumLines', nil)
-  check('tooltip: Value says when it was seen', fresh:find('3d', 1, true) ~= nil and fresh:find('seen ', 1, true) == nil)
-  check('tooltip: an old price is dimmed', old:find('9d', 1, true) ~= nil and old ~= fresh:gsub('3d', '9d'))
+  check('tooltip: Value says when it was seen', fresh:find('1d', 1, true) ~= nil and fresh:find('seen ', 1, true) == nil)
+  check('tooltip: older age uses a different freshness color', old:find('9d', 1, true) ~= nil and old ~= fresh:gsub('1d', '9d'))
 end)
 
 
@@ -7734,9 +7735,9 @@ try('0.9 build 3: Option B tooltips, aligned crafting hover, and T1-T6 wording',
   check('0.9b3: short_age_text returns today and Nd', h.short_age_text(0) == 'today' and h.short_age_text(1) == '1d' and h.short_age_text(3) == '3d' and h.short_age_text(9) == '9d')
   check('0.9b3: full age_text unchanged for /aux price', h.age_text(0) == 'today' and h.age_text(1) == '1 day ago' and h.age_text(3) == '3 days ago')
 
-  -- Option B tooltip: no "for N", compact age, old dimmed
+  -- Option B tooltip: no "for N", compact age, freshness color (0.10.0.1: 1d orange vs 9d red)
   local d = h.today()
-  h.write_record('7901:0', {day = d, points = {{day = d - 3, value = 1000}}})
+  h.write_record('7901:0', {day = d, points = {{day = d - 1, value = 1000}}})
   h.write_record('7902:0', {day = d, points = {{day = d - 9, value = 1000}}})
   local function run_tip(id, qty)
     local lines = {}
@@ -7750,10 +7751,10 @@ try('0.9 build 3: Option B tooltips, aligned crafting hover, and T1-T6 wording',
   end
   local fresh_raw, old_raw = run_tip(7901, 5), run_tip(7902, 5)
   local fresh_plain, old_plain = plain(fresh_raw), plain(old_raw)
-  check('0.9b3: Option B shows multiplied stack price with compact 3d and no for 5',
-    fresh_plain:find('Value: 50', 1, true) ~= nil and fresh_plain:find('  3d', 1, true) ~= nil and fresh_plain:find('for 5', 1, true) == nil)
-  check('0.9b3: old compact 9d is dimmed differently from 3d',
-    old_plain:find('  9d', 1, true) ~= nil and old_raw ~= fresh_raw:gsub('3d', '9d'))
+  check('0.9b3: Option B shows multiplied stack price with compact 1d and no for 5',
+    fresh_plain:find('Value: 50', 1, true) ~= nil and fresh_plain:find('  1d', 1, true) ~= nil and fresh_plain:find('for 5', 1, true) == nil)
+  check('0.9b3: compact 9d (red) uses a different freshness color from 1d (orange)',
+    old_plain:find('  9d', 1, true) ~= nil and old_raw ~= fresh_raw:gsub('1d', '9d'))
 
   -- Aligned crafting tooltip: source/age and (%) BEFORE price, plus T5 labels
   h.write_record('7903:0', {day = d, low = 50, market = 50, units = 20, points = {{day = d - 2, value = 100}, {day = d - 3, value = 100}}})
@@ -9220,6 +9221,189 @@ try('Companion App prices: matching, safety, suffix isolation, local override, S
   a.faction_data.history['992589:0'] = nil
   for i = #saved, 1, -1 do rawset(saved[i][1], saved[i][2], saved[i][3]) end
   history.invalidate_cache()
+end)
+
+-- 0.10.0.1 (Tyler, 2026-12-02): granular scan-age format (<1m, 1m-59m, 1h-23h, Xd / Xd Yh, >30d cap)
+-- and 5-tier freshness colors (<3h blue, 3-9h green, 9-24h yellow, 24-48h orange, >=48h red).
+try('0.10.0.1: granular scan-age format and freshness colors', function()
+  local function M(name) return loadstring("select(2, ...) '" .. name .. "'; return _M")('auxForever', addon) end
+  local a, h, tooltip, search, money = M 'aux', M 'aux.core.history', M 'aux.core.tooltip', M 'aux.tabs.search', M 'aux.util.money'
+  local saved = {}
+  local function set(t, k, v) tinsert(saved, {t, k, rawget(t, k)}); rawset(t, k, v) end
+  local function plain(t) return ((t or ''):gsub('|c%x%x%x%x%x%x%x%x', ''):gsub('|r', ''):gsub('FONT_COLOR_CODE_CLOSE', '')) end
+
+  -- 1. short_age_text formatting across every range plus 30d cap and legacy day-only fallback
+  check('0.10.0.1: <1m under 60s and clamps negative skew',
+    h.short_age_text(0, -120) == '<1m' and h.short_age_text(0, 0) == '<1m' and h.short_age_text(0, 59) == '<1m')
+  check('0.10.0.1: minutes from 1m to 59m',
+    h.short_age_text(0, 60) == '1m' and h.short_age_text(0, 2700) == '45m' and h.short_age_text(0, 3599) == '59m')
+  check('0.10.0.1: hours from 1h to 23h',
+    h.short_age_text(0, 3600) == '1h' and h.short_age_text(0, 10799) == '2h' and h.short_age_text(0, 86399) == '23h')
+  check('0.10.0.1: days and hours from 1d to 30d, dropping 0h',
+    h.short_age_text(1, 86400) == '1d'
+    and h.short_age_text(1, 86400 + 3600) == '1d 1h'
+    and h.short_age_text(14, 14 * 86400 + 3 * 3600) == '14d 3h'
+    and h.short_age_text(30, 30 * 86400) == '30d'
+    and h.short_age_text(30, 30 * 86400 + 3599) == '30d')
+  check('0.10.0.1: caps above 30d at >30d (both timestamp and legacy day-only)',
+    h.short_age_text(30, 30 * 86400 + 3600) == '>30d'
+    and h.short_age_text(65, 65 * 86400) == '>30d'
+    and h.short_age_text(30) == '30d'
+    and h.short_age_text(31) == '>30d')
+
+  -- 2. Exact 5-tier color boundaries (<3h blue, 3-9h green, 9-24h yellow, 24-48h orange, >=48h red)
+  check('0.10.0.1: <3h is blue and 3h switches to green',
+    h.age_color(0, 0) == a.color.blue
+    and h.age_color(0, 3 * 3600 - 1) == a.color.blue
+    and h.age_color(0, 3 * 3600) == a.color.green)
+  check('0.10.0.1: 3-9h is green and 9h switches to yellow',
+    h.age_color(0, 9 * 3600 - 1) == a.color.green
+    and h.age_color(0, 9 * 3600) == a.color.yellow)
+  check('0.10.0.1: 9-24h is yellow and 24h switches to orange',
+    h.age_color(0, 24 * 3600 - 1) == a.color.yellow
+    and h.age_color(1, 24 * 3600) == a.color.orange)
+  check('0.10.0.1: 24-48h is orange and 48h switches to red',
+    h.age_color(1, 48 * 3600 - 1) == a.color.orange
+    and h.age_color(2, 48 * 3600) == a.color.red
+    and h.age_color(45, 45 * 86400) == a.color.red)
+  check('0.10.0.1: legacy day-only fallback maps today=yellow, 1d=orange, >=2d=red',
+    h.age_color(0) == a.color.yellow and h.age_color(1) == a.color.orange and h.age_color(2) == a.color.red)
+
+  -- 3. Tooltip Value line renders exact text and active theme color code for all 5 tiers
+  local now = time()
+  local d = h.today()
+  local function value_line_for(id)
+    local lines = {}
+    local tip = new_frame()
+    rawset(tip, 'AddLine', function(_, t) tinsert(lines, t) end)
+    rawset(AuxTooltip, 'NumLines', function() return 0 end)
+    tooltip.extend_tooltip(tip, '|cffffffff|Hitem:' .. id .. '::::::0:0|h[AgeTest]|h|r', 1)
+    rawset(AuxTooltip, 'NumLines', nil)
+    for _, l in ipairs(lines) do if plain(l):find('^Value') then return l end end
+    return ''
+  end
+  h.write_record('998101:0', {day = d, low = 500, market = 500, units = 10, seen = now - 42 * 60, points = {}})
+  h.write_record('998102:0', {day = d, low = 500, market = 500, units = 10, seen = now - 5 * 3600, points = {}})
+  h.write_record('998103:0', {day = d, low = 500, market = 500, units = 10, seen = now - 12 * 3600, points = {}})
+  h.write_record('998104:0', {day = d, low = 500, market = 500, units = 10, seen = now - (24 + 5) * 3600, points = {}})
+  h.write_record('998105:0', {day = d, low = 500, market = 500, units = 10, seen = now - (14 * 86400 + 3 * 3600), points = {}})
+  h.write_record('998106:0', {day = d, low = 500, market = 500, units = 10, seen = now - 45 * 86400, points = {}})
+  check('0.10.0.1: tooltip shows blue 42m and green 5h',
+    value_line_for(998101):find('  ' .. a.color.blue('42m'), 1, true) ~= nil
+    and value_line_for(998102):find('  ' .. a.color.green('5h'), 1, true) ~= nil)
+  check('0.10.0.1: tooltip shows yellow 12h and orange 1d 5h',
+    value_line_for(998103):find('  ' .. a.color.yellow('12h'), 1, true) ~= nil
+    and value_line_for(998104):find('  ' .. a.color.orange('1d 5h'), 1, true) ~= nil)
+  check('0.10.0.1: tooltip shows red 14d 3h and capped red >30d',
+    value_line_for(998105):find('  ' .. a.color.red('14d 3h'), 1, true) ~= nil
+    and value_line_for(998106):find('  ' .. a.color.red('>30d'), 1, true) ~= nil)
+
+  -- 4. Local record_view persists #seen across /reload, survives midnight rollover, and process_price respects market
+  h.record_view('998107:0', { 750, 20 })
+  local saved_str = a.faction_data.history['998107:0']
+  h.invalidate_cache()
+  local p7, d7, s7 = h.latest('998107:0')
+  check('0.10.0.1: record_view persists #seen timestamp in SavedVariables across reload',
+    saved_str ~= nil and p7 == 750 and d7 == 0 and type(s7) == 'number' and s7 <= 5)
+
+  -- Midnight rollover: a scan 1 hour ago on yesterday's calendar day keeps its seen timestamp (1h blue, not 1d orange)
+  h.write_record('998108:0', {day = d - 1, low = 600, market = 600, units = 15, seen = now - 3600, points = {}})
+  h.invalidate_cache()
+  local p8, d8, s8 = h.latest('998108:0')
+  check('0.10.0.1: midnight rollover keeps seen timestamp (1h blue) while AuxForeverAPI stays in days',
+    p8 == 600 and d8 == 1 and type(s8) == 'number' and s8 >= 3595 and s8 <= 3605
+    and value_line_for(998108):find('  ' .. a.color.blue('1h'), 1, true) ~= nil
+    and select(2, G.AuxForeverAPI.GetLatestPrice(998108)) == 1)
+
+  -- process_price sets seen when no market exists yet, but does not overwrite an older market's seen timestamp
+  h.write_record('998109:0', {day = d, low = 900, market = 1000, units = 20, seen = now - 5 * 3600, points = {}})
+  h.process_price('998109:0', 800, 1)
+  h.invalidate_cache()
+  local p9, _, s9 = h.latest('998109:0')
+  check('0.10.0.1: process_price preserves existing market seen timestamp when market is already set',
+    p9 == 1000 and type(s9) == 'number' and s9 >= 5 * 3600 - 5)
+  h.process_price('998110:0', 400, 1)
+  h.invalidate_cache()
+  local p10, _, s10 = h.latest('998110:0')
+  check('0.10.0.1: process_price records seen timestamp when no market exists yet',
+    p10 == 400 and type(s10) == 'number' and s10 <= 5)
+
+  -- 5. Companion App prices use meta.updated for age & color, and newer local scan still beats Companion after /reload
+  set(G, 'GetCurrentRegionName', function() return 'US' end)
+  set(G, 'UnitFactionGroup', function() return 'Alliance' end)
+  set(G, 'C_GameRules', { IsGameRuleActive = function() return false end })
+  set(G, 'AUX_COMPANION_DATA', {
+    version = 1,
+    region = 'us',
+    updated = now - 5 * 3600,
+    markets = {
+      ['normal-alliance'] = {
+        house = 111,
+        updated = now - 5 * 3600,
+        count = 2,
+        items = {
+          [998111] = { 300, 280, 320, 40, 14 },
+          [998107] = { 999, 900, 950, 10, 14 },
+        },
+      },
+    },
+  })
+  h.invalidate_cache()
+  check('0.10.0.1: Companion item tooltip shows green 5h from snapshot timestamp',
+    value_line_for(998111):find('  ' .. a.color.green('5h'), 1, true) ~= nil)
+  local p7_comp, _, s7_comp = h.latest('998107:0')
+  check('0.10.0.1: newer local scan beats older Companion snapshot even after reload/cache clear',
+    p7_comp == 750 and type(s7_comp) == 'number' and s7_comp <= 5)
+  local rep_comp = table.concat(h.report('998111:0', function(c) return money.to_string(c, nil, true) end), '\n')
+  check('0.10.0.1: /aux price report uses granular age (seen 5h ago)',
+    rep_comp:find('Value in tooltips (latest look, seen 5h ago):', 1, true) ~= nil)
+
+  -- 6. Professions Materials hover tooltip uses granular colored ages for reagents and output, gray for vendor
+  a.account_data.merchant_buy[998112] = '10#0'
+  local rlines = {}
+  local rtip = new_frame()
+  rawset(rtip, 'AddLine', function(_, t) tinsert(rlines, t) end)
+  rawset(rtip, 'AddDoubleLine', function(_, l, r) tinsert(rlines, l .. ' | ' .. r) end)
+  search.recipe_cost_tooltip(rtip, {
+    reagents = {
+      {item_id = 998101, count = 1}, -- 42m blue
+      {item_id = 998111, count = 1}, -- 5h green (Companion)
+      {item_id = 998112, count = 1}, -- vendor gray
+    },
+    output = {item_id = 998105, count = 1}, -- 14d 3h red
+  })
+  local rall = table.concat(rlines, '\n')
+  check('0.10.0.1: Professions hover tooltip colors reagent and output ages and keeps vendor gray',
+    rall:find(a.color.blue('42m'), 1, true) ~= nil
+    and rall:find(a.color.green('5h'), 1, true) ~= nil
+    and rall:find(a.color.label.enabled('vendor'), 1, true) ~= nil
+    and rall:find(a.color.red('14d 3h'), 1, true) ~= nil)
+
+  -- 7. SavedVariables migration preserves newest #seen timestamp when merging 6-field history lines
+  local sv_seen = {
+    realm = {},
+    character = {},
+    faction = {
+      ['CAMWOW US1 Realm 1|Alliance'] = {
+        history_version = 3,
+        history = { ['998199:0'] = format('%d#100#120#10#%d@110@8#%d', d, d - 1, now - 7200) },
+      },
+      ['CAMWOW US1 Realm 2|Alliance'] = {
+        history_version = 3,
+        history = { ['998199:0'] = format('%d#90#130#12#%d@115@5#%d', d, d - 2, now - 1800) },
+      },
+    },
+  }
+  local did_seen = a.migrate_saved_data(sv_seen, 'US-Normal', 'Alliance', 'Test', 'Test')
+  local merged_seen = sv_seen.faction['US-Normal|Alliance'] and sv_seen.faction['US-Normal|Alliance'].history['998199:0']
+  check('0.10.0.1: migration keeps newest #seen timestamp when merging 6-field v3 lines',
+    did_seen == true and merged_seen ~= nil and merged_seen:find('#' .. tostring(now - 1800) .. '$') ~= nil)
+
+  -- Clean up
+  a.account_data.merchant_buy[998112] = nil
+  for id = 998101, 998111 do a.faction_data.history[id .. ':0'] = nil end
+  for i = #saved, 1, -1 do rawset(saved[i][1], saved[i][2], saved[i][3]) end
+  h.invalidate_cache()
 end)
 
 -- what players do while the auction house is still answering: a slow auction house that answers

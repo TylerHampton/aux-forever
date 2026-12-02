@@ -8,7 +8,36 @@ saved is exported in `docs/test-results/test-page-results.md`.
 
 If BugSack shows an error at any point, copy its full text into that step's note.
 
-## Current build: 0.10 build 3 (tested 2026-12-01, 15/15 pass)
+## Current build: 0.10.0.1 build 1 (waiting for Tyler)
+
+Built 2026-12-02 (Gemini Neon): hotfix for granular scan ages (`<1m`, `1m` to `59m`, `1h` to `23h`,
+`1d` / `14d 3h`, capped at `>30d`) with 5-tier freshness colors (`<3h` blue, `3-9h` green, `9-24h`
+yellow, `24-48h` orange, `48h+` red) in item tooltips, the Professions **Materials** hover tooltip,
+and `/aux price`, plus saved timestamps on local scans so exact hours survive `/reload` and midnight.
+Zip `auxForever-0.10.0.1-build1.zip`; **`/reload` is enough** if you already have `0.10` installed.
+
+- [ ] 1. Fresh Companion or local scan age (blue, minutes/hours). Extract
+      `auxForever-0.10.0.1-build1.zip` over `Interface\AddOns\auxForever` and type `/reload`.
+      Point the mouse at Linen Cloth or Copper Ore in your bags (without clicking) and confirm
+      BugSack shows no errors and the `Value:` line ends with a **blue** minute or hour age (for
+      example `18m` or `1h`) instead of gray `today`.
+- [ ] 2. Professions **Materials** hover tooltip. Open your **Professions** window, select any
+      craftable recipe, and point the mouse at the **Materials** line under the reagents (without
+      clicking). Confirm AH-priced materials and the crafted item show colored ages matching your
+      tooltips (for example blue `18m`), while any **vendor** material stays neutral gray.
+- [ ] 3. `/aux price` report matches tooltip age. Type `/aux price Linen Cloth` in chat and confirm
+      the first line shows the exact age (for example `seen 18m ago` or `seen 1h ago`) instead of
+      `seen today`.
+- [ ] 4. Local scan persists exact age across `/reload`. At the auction house, search one exact item
+      (or any green random-suffix gear you own), wait a moment, hover it to confirm `<1m` in blue,
+      then type `/reload` and hover it again. Confirm it still shows `<1m` or `1m` in blue (not
+      gray `today`).
+- [ ] 5. Older scan ages (orange / red). If you have any green random-suffix gear scanned on a
+      previous day (or run `/aux companion off` briefly and hover an older locally scanned item),
+      confirm `1d` ages show in **orange** and `2d` or older ages show in **red** (capped at
+      `>30d`). Turn `/aux companion on` back on when finished.
+
+## 0.10 build 3 (tested 2026-12-01, 15/15 pass)
 
 Built 2026-12-01 (Gemini Neon): pre-release hardening pass over `0.10 build 2`: makes Companion App
 lookups strictly O(1) zero-allocation inside Sniper rounds, guards `day_of_time` and `companion_entry`

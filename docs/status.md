@@ -1,13 +1,25 @@
 # Status
 
-Last updated 2026-12-01, Tyler's time (**`0.10`** released on `main` 2026-12-01; **auxForever
-Companion `v1.0.0`** released on `TylerHampton/aux-forever-companion`).
+Last updated 2026-12-02, Tyler's time (**`0.10.0.1 build 1`** hotfix ready for testing on
+`gemini/0.10.0.1`; **`0.10`** live on `main`; **auxForever Companion `v1.0.0`** live on
+`TylerHampton/aux-forever-companion`).
 
 Keep this file short: where things stand, the next step, open questions. When a version is
 released, move its notes to `docs/status-history.md` (everything before 2026-11-20 and 0.9's
 build-by-build log are there).
 
 ## Start here (next session)
+
+**Active hotfix (`0.10.0.1 build 1` on `gemini/0.10.0.1`, waiting for Tyler's in-game test):**
+- Granular scan-age timestamps (`<1m`, `1m` to `59m`, `1h` to `23h`, `1d` / `14d 3h`, capped at
+  `>30d`) and 5-tier freshness colors (`<3h` blue, `3-9h` green, `9-24h` yellow, `24-48h` orange,
+  `48h+` red, reusing `color.lua` palette colors in New and Classic looks) in item tooltips
+  (`Value:` line), Professions **Materials** hover tooltips, and `/aux price`.
+- Persists exact Unix timestamp (`#seen`, optional 6th field) on local history records across
+  `/reload` and midnight rollovers (also keeps newer in-game scans ahead of older Companion
+  snapshots across `/reload`). `AuxForeverAPI` stays day-based for other addons.
+- Tests: 1,747 checks passing in both New and Classic looks, 0 unknown globals. Zip
+  `auxForever-0.10.0.1-build1.zip` (`/reload` is enough from `0.10`). Steps in `TESTING.md`.
 
 **Released:** **0.10** on 2026-12-01 on `main` (PR #48 squash-merged at `7f02831`, Release
 workflow run `46814423466`: tag `v0.10`, GitHub pre-release, CurseForge Beta file `9962090`).
@@ -33,13 +45,11 @@ Release notes: `docs/changelog.md` ("0.10"). Highlights:
 **Earlier releases:** **0.9.0.1** on 2026-11-23 (`main` `94100dd`, tag `v0.9.0.1`, CurseForge Beta
 `9771064`) and **0.9** on 2026-11-22 (`main` `4c4d3a9`, tag `v0.9`, CurseForge Beta `9747981`).
 
-**Next step (2026-12-01):**
-- Merge CurseForge front-page banner & description PR (`docs/images/companion-banner.png` +
-  `docs/curseforge-description.md`) to `main` so the banner image URL goes live, then paste
-  `docs/curseforge-description.md` into CurseForge.
+**Next step (2026-12-02):**
+- Tyler tests `0.10.0.1 build 1` in game (`TESTING.md`), then merge PR to `main` and release `0.10.0.1`
+  (and pull the fix into `gemini/0.10.1` afterward).
 - Once SignPath Foundation approves the free Windows signing certificate, wire SignPath into
   `aux-forever-companion/.github/workflows/release.yml` and ship a Windows-signed `v1.0.1`.
-- Start `gemini/0.10.1` from `main` when ready.
 
 **After `0.10` ships (`0.10.1` and side items):**
 - **History pop-out (`FB-069`, `FB-074`, `FB-030`):** Option A floating pop-out already approved
