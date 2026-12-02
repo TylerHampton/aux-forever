@@ -1651,6 +1651,111 @@ return function(env)
     server:restore()
   end)
 
+  -- 0.9.1 (FB-023, Kortan; Tyler 2026-11-22): Crafting Shopping List against the slow auction
+  -- house: recipe scan opens Shopping List, Craft count pre-fills exact Need across multiple
+  -- price tiers, buying verifies server.purchases, marks material Done, keeps "Bought ..." visible,
+  -- and auto-advances to the next unbought AH material.
+  try('timing: 0.9.1 FB-023 Shopping List 1-click buy loop and auto-advance', function()
+    local server = new_server(env)
+    local search = module 'aux.tabs.search'
+    local info = module 'aux.util.info'
+    local bar = module 'aux.gui.buy_bar'
+    local aux_frame = module('aux').frame
+    local function plain(t) return ((t or ''):gsub('|c%x%x%x%x%x%x%x%x', ''):gsub('|r', ''):gsub('FONT_COLOR_CODE_CLOSE', '')) end
+
+    -- Recipe: Runecloth Bag (output 14046) needing 6x Bolt (14048), 2x Leather (8170), 1x Thread (14341)
+    server.items[14046] = {name = 'Runecloth Bag', commodity = false, quality = 1, max_stack = 1}
+    server.items[14048] = {name = 'Bolt of Runecloth', commodity = true, quality = 1, max_stack = 20}
+    server.items[8170] = {name = 'Rugged Leather', commodity = true, quality = 1, max_stack = 20}
+    server.items[14341] = {name = 'Rune Thread', commodity = true, quality = 1, max_stack = 20}
+    server.listings[14046] = {{price = 50000, quantity = 1}}
+    server.listings[14048] = {{price = 100, quantity = 10}, {price = 150, quantity = 20}}
+    server.listings[8170] = {{price = 200, quantity = 20}}
+    server.listings[14341] = {{price = 1000, quantity = 20}}
+    server.bag = {{id = 14048, count = 4}} -- player already holds 4 Bolt of Runecloth in bags
+    server:install()
+
+    local aux_mod = module 'aux'
+    local old_mb = aux_mod.account_data.merchant_buy[14341]
+    aux_mod.account_data.merchant_buy[14341] = '500#0'
+    local orig_ts = rawget(G, 'C_TradeSkillUI')
+    G.C_TradeSkillUI = {
+      GetRecipeSchematic = function(id)
+        if id == 18445 then
+          return {
+            name = 'Runecloth Bag',
+            outputItemID = 14046,
+            quantityMin = 1,
+            reagentSlotSchematics = {
+              {required = true, quantityRequired = 6, reagents = {{itemID = 14048}}},
+              {required = true, quantityRequired = 2, reagents = {{itemID = 8170}}},
+              {required = true, quantityRequired = 1, reagents = {{itemID = 14341}}},
+            },
+          }
+        end
+      end,
+    }
+    local was_shown = aux_frame.__shown
+    aux_frame.__shown = true
+    aux.set_tab(1)
+    search.frame:Show()
+    search.update_mode(search.NORMAL_MODE)
+
+    search.search_recipe(18445)
+    local loaded = server:wait(function()
+      local s = search.shopping_state()
+      return s and s.complete and s.recipe and s.recipe.recipe_id == 18445
+    end, 200)
+    check('FB-023 timing: recipe search finishes and opens Shopping List',
+      loaded and search.frame.shopping.__shown == true)
+
+    -- Set Craft = 3: need 18 - 4 = 14 Bolt (10@100 + 4@150 = 1600c), 6 Leather (6@200 = 1200c), 3 Thread (vendor 5s)
+    search.set_shopping_craft_count(3)
+    local _, _, sel_id, plan = search.shopping_state()
+    check('FB-023 timing: auto-selected first AH material with pre-filled Need=14 and exact multi-tier price',
+      sel_id == 14048 and bar.other_input:GetText() == '14'
+      and plain(bar.primary_label()) == 'Buy 14 for 16s'
+      and plan.ah_remaining == 2 and plan.vendor_remaining == 1)
+
+    -- Click Buy (through enabled check) for Bolt of Runecloth
+    check('FB-023 timing: Buy button is enabled', bar.primary_button:IsEnabled() == true)
+    bar.primary_button:Click()
+    local bought_bolt = server:wait(function() return #server.purchases >= 1 end, 60)
+    check('FB-023 timing: server received exact 14x Bolt purchase for 16s',
+      bought_bolt and server.purchases[1].id == 14048 and server.purchases[1].quantity == 14 and server.purchases[1].total == 1600)
+
+    -- Verify Bolt is Done, selection auto-advanced to Rugged Leather (Need=6), and Bought banner stayed visible
+    _, _, sel_id, plan = search.shopping_state()
+    local l1 = bar.lines()
+    check('FB-023 timing: auto-advanced to Rugged Leather with Need=6 and kept Bought banner',
+      sel_id == 8170 and bar.other_input:GetText() == '6'
+      and plan.rows[1].best_source == 'done' and plan.ah_remaining == 1
+      and plain(l1):find('Bought 14', 1, true) ~= nil)
+
+    -- Wait past HOLD_SECONDS so Buy re-enables, then buy 6x Rugged Leather
+    server:ticks(5)
+    check('FB-023 timing: Buy re-enables for Rugged Leather at 12s',
+      bar.primary_button:IsEnabled() == true and plain(bar.primary_label()) == 'Buy 6 for 12s')
+    bar.primary_button:Click()
+    local bought_leather = server:wait(function() return #server.purchases >= 2 end, 60)
+    check('FB-023 timing: server received 6x Rugged Leather purchase for 12s',
+      bought_leather and server.purchases[2].id == 8170 and server.purchases[2].quantity == 6 and server.purchases[2].total == 1200)
+
+    _, _, _, plan = search.shopping_state()
+    check('FB-023 timing: all AH materials done, only 1 vendor material remains',
+      plan.ah_remaining == 0 and plan.vendor_remaining == 1
+      and plain(search.shopping_totals_right.__text):find('All AH materials ready', 1, true) ~= nil)
+
+    -- Cleanup
+    search.clear_shopping_list()
+    search.set_subtab(search.RESULTS)
+    search.frame:Hide()
+    aux_frame.__shown = was_shown
+    aux_mod.account_data.merchant_buy[14341] = old_mb
+    G.C_TradeSkillUI = orig_ts
+    server:restore()
+  end)
+
   -- 0.9.0.1 (FB-067, Tyler): multi-item gear posts (2 bracers and 8 gauntlets) must wait for
   -- every item to leave the bags (not finish on item 1) and must not hit the 5-second timeout
   -- mid-batch on 8+ items.
@@ -1708,6 +1813,72 @@ return function(env)
       msg2:find('Posted 8 × Runed Copper Gauntlets', 1, true) ~= nil
       and server:bag_count(2854) == 0
       and post.selected_item and post.selected_item.key == '2855:0')
+
+    post_teardown(server, post)
+  end)
+
+  -- 0.9.1 build 2 (FB-071, user_xfnva6wai40ziruy): posting part of a stack keeps the player's
+  -- typed quantity (clamped to remaining stock) instead of resetting back to Max every post.
+  try('timing: 0.9.1 FB-071 partial post keeps typed quantity clamped to remaining stock', function()
+    local server = new_server(env)
+    local post = module 'aux.tabs.post'
+    server.items[2835] = {name = 'Rough Stone', commodity = true, quality = 1, vendor = 2}
+    server.items[2589] = {name = 'Linen Cloth', commodity = true, quality = 1, vendor = 13}
+    server.listings[2835] = {{price = 25, quantity = 40}}
+    server.listings[2589] = {{price = 60, quantity = 40}}
+    server.bag = {
+      {id = 2589, count = 20},
+      {id = 2835, count = 10},
+    }
+    server:install()
+    for _, box in ipairs{post.stack_size_input, post.stack_count_input} do
+      local n = 1
+      rawset(box, 'SetNumber', function(self, v) n = math.max(0, math.min(v, self.max_value or v)) end)
+      rawset(box, 'GetNumber', function() return n end)
+    end
+    rawset(post.duration_dropdown, 'GetIndex', function() return 1 end)
+    post.set_undercut_mode(false)
+    aux.set_tab(3)
+    local function ready_for(key)
+      return function() return aux.status_bar.done and post.selected_item and post.selected_item.key == key end
+    end
+
+    -- 1. Select Linen Cloth (20 in bags) -> starts at Max (20), type 1, post 1 -> stays 1!
+    post.select_item('2589:0')
+    check('FB-071 timing: Linen Cloth listings arrive', server:wait(ready_for('2589:0'), 80))
+    server:ticks(3)
+    check('FB-071 timing: fresh pick starts at Max (20)', post.post_quantity() == 20)
+    post.stack_count_input:SetNumber(1)
+    check('FB-071 timing: post 1 of 20 clicked', click_post(post))
+    check('FB-071 timing: first partial post finishes', server:wait(function() return post.posting == nil and server:pending() == 0 end, 80))
+    check('FB-071 timing: listings reload after partial post', server:wait(ready_for('2589:0'), 80))
+    server:ticks(3)
+    check('FB-071 timing: quantity stays 1 after posting 1 of 20 (not reset to 19)',
+      server:bag_count(2589) == 19 and post.post_quantity() == 1 and post.stack_count_input.max_value == 19)
+
+    -- 2. Click Post again without retyping -> posts 1 more (18 left), still 1!
+    check('FB-071 timing: second click posts 1 again', click_post(post))
+    check('FB-071 timing: second partial post finishes', server:wait(function() return post.posting == nil and server:pending() == 0 end, 80))
+    check('FB-071 timing: listings reload after second partial post', server:wait(ready_for('2589:0'), 80))
+    server:ticks(3)
+    check('FB-071 timing: server received two posts of 1 and quantity is still 1',
+      #server.posts == 2 and server.posts[1].quantity == 1 and server.posts[2].quantity == 1
+      and server:bag_count(2589) == 18 and post.post_quantity() == 1)
+
+    -- 3. Type 12 and post 12 of 18 -> remaining is 6, quantity clamps down to 6!
+    post.stack_count_input:SetNumber(12)
+    check('FB-071 timing: post 12 of 18 clicked', click_post(post))
+    check('FB-071 timing: 12-unit partial post finishes', server:wait(function() return post.posting == nil and server:pending() == 0 end, 80))
+    check('FB-071 timing: listings reload after 12-unit post', server:wait(ready_for('2589:0'), 80))
+    server:ticks(3)
+    check('FB-071 timing: quantity clamps to remaining 6 (not 12)',
+      server:bag_count(2589) == 6 and post.post_quantity() == 6 and post.stack_count_input.max_value == 6)
+
+    -- 4. Post the final 6 -> advances to Rough Stone (10 in bags) starting at Max (10)
+    check('FB-071 timing: post final 6 clicked', click_post(post))
+    check('FB-071 timing: final post finishes', server:wait(function() return post.posting == nil and server:pending() == 0 end, 80))
+    check('FB-071 timing: advances to Rough Stone at Max (10)',
+      server:wait(ready_for('2835:0'), 80) and post.post_quantity() == 10)
 
     post_teardown(server, post)
   end)

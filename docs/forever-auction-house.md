@@ -58,10 +58,24 @@ date and who saw it.
   contradictory answers). Settled by **E2**.
 - There are no realms in the usual sense: one house per ruleset and faction in each region (six in
   the US, six in Europe). **[Outside]** (AHledger summary). WOW4E_AH_Trader keeps its data per region
-  and per "connected realms reported by the client". Not checked.
-- aux keeps price history per realm name and faction (`docs/price-data.md`). If the faction houses
-  are separate, that is right; prices from a neutral house are mixed into the faction's history
-  today. **[Unknown]**, depends on E2.
+  and per "connected realms reported by the client". Earlier client builds exposed backend subrealm
+  names via `GetRealmName()` (e.g. `CAMWOW US1 Realm 1 PvE`, `CAMWOW US1 Realm 2 PvE`) under the
+  same region and ruleset (**[Outside]**, Blizzard forums, `r/wowaddons`, `FB-065`).
+- **Build `1.60.1.71037` (2026-11-20) blanks realm names/IDs for addons:** Blizzard's Forever UI
+  code (`Blizzard_FriendsFrame/Camelot/FriendsFrame.lua`, commit `734f065`) removed `GetRealmName()`
+  and `realmID ~= 0` checks in favor of `C_BattleNet.IsGameAccountOnSameRealm` and `hasRealmInfo`
+  **[Code]**. Addon authors report (`r/wowaddons`, `AltStable`, `TitanLayer`, 2026-11-20/21) that
+  since build `71037`, `GetRealmName()` and `GetNormalizedRealmName()` return `""` and `GetRealmID()`
+  returns `0` **[Outside]**, settled in game by **E12**.
+- **Ruleset and region APIs:** Forever's generated documentation includes
+  `C_GameRules.IsGameRuleActive(gameRule)` (`GameRulesDocumentation.lua`) and `Enum.GameRule` with
+  `HardcoreRuleset = 10`, `PvPRuleset = 213`, and `RPRuleset = 214` (`LuaEnum.lua`, branch `forever`),
+  alongside `GetCurrentRegionName()` / `GetCurrentRegion()` **[Code]**. Settled by **E12**.
+- aux currently keeps price history, saved post prices, searches, character settings, and alt
+  inventory keyed by `GetRealmName()` (`docs/price-data.md`, `auxForever/aux-addon.lua`). Switching
+  between backend subrealms or receiving `""` from `GetRealmName()` sends players to an empty
+  table (`FB-065`) and risks colliding different rulesets in the same region/faction. **[Code]** /
+  **[Outside]**; neutral vs faction houses remain **[Unknown]**, depends on E2.
 
 ## 2. Two kinds of goods
 
@@ -259,10 +273,11 @@ Other mails **[Code]**: "Auction expired: X" (item back), "Auction canceled: X",
   153.8 s in all, most of it opening possible deals. Narrowing Sniper to **Trade Goods** (Tyler,
   2026-11-22, 0.9 build 4) returned **491 items in 0.1 s to 0.2 s** (1 request per round)
   **[Seen]**.
-- `C_AuctionHouse.GetItemKeySampleLink(key)` returns a non-nil sample item link with suffix stats
-  during browse on Forever (Tyler, 2026-11-22, 0.9 build 4: `FB64: Marble Ring of Fire Protection
-  true`, and Fast search `armor/miscellaneous/finger/spell` immediately returned `"of the Channeler"`
-  and `"of the Prophet"` rings with `Equip:` spell stats) **[Seen]**.
+- Whether `C_AuctionHouse.GetItemKeySampleLink(key)` returns a non-nil sample link during browse on
+  Forever remains **[Unknown]**: the Build 4 Step 5 chat screenshot was downscaled too far to read
+  `true` vs `false` reliably (though Step 4 confirmed Fast search `armor/miscellaneous/finger/spell`
+  now finds `"of the Channeler"` and `"of the Prophet"` rings with `Equip:` spell stats **[Seen]**,
+  via either sample links or the `needs_suffix_tooltip` fallback).
 - Measured: the whole house's item list, 7,718 items in 8.5 seconds over 16 requests
   (2026-10-04); item searches about one every 0.4 seconds because of the game's request limit
   (`IsThrottledMessageSystemReady`), 335 items in 3m 13s (0.4). **[Seen]**
@@ -332,8 +347,13 @@ page once carried them as build id `ah-facts-1`.
   "Delivered in"; open the mailbox for the "Sale Pending" mail; note when the "Auction successful"
   mail arrives and screenshot it. Settles: the delay, the 5% cut, the deposit coming back.
 - **E2 Neutral house.** At a neutral auctioneer (Booty Bay, Gadgetzan or Everlook): search an item
-  you also see at your faction's house and compare; sell something cheap there and screenshot the
-  "Auction successful" mail. Settles: shared or separate listings, the 15% cut.
+  you also see at your faction's house and compare; check a deposit on the Post tab; sell something
+  cheap there and screenshot the "Auction successful" mail; and while the auction house is open, run
+  `/run print("NPC:", UnitName("npc"), "| Faction:", tostring(UnitFactionGroup("npc")), "| Zone:", GetRealZoneText(), "| Sub:", GetSubZoneText())`.
+  Settles: shared or separate listings, neutral deposit calculation, the 15% cut, and how aux can
+  detect a neutral auctioneer. (Checked 2026-11-23 **[Code]**: Forever's `C_AuctionHouse` has no
+  neutral/cut API, Classic's `GetAuctionHouseDepositRate` does not exist in `GlobalAPI.lua`, and
+  `Blizzard_AuctionHouseFrame.lua` reads the `"npc"` unit token on `OnShow`.)
 - **E3 Cancel.** Post something cheap, note the deposit, cancel it from Blizzard's Auctions tab and
   screenshot the dialog; note your gold before and after and when the item comes back by mail.
 - **E4 Expiry.** Post something cheap at a high price for the shortest duration; after it expires,
@@ -356,17 +376,52 @@ page once carried them as build id `ah-facts-1`.
 - **E9 `SendSellSearchQuery` for gear (2026-11-21, [Code] / partial [Seen]).** Blizzard's Sell
   window zeroes `itemLevel` and `itemSuffix` on a gear item key and calls
   `C_AuctionHouse.SendSellSearchQuery` (`Blizzard_AuctionHouseUtil.lua`,
-  `Blizzard_AuctionHouseItemSellFrame.lua`, passing `separateOwnerItems = false`), returning all
-  versions of that item ID in 1 request (read via `GetNumItemSearchResults` /
-  `GetItemSearchResultInfo`). On 2026-11-21 (0.9 build 2), running idle on item 4567 printed
+  `Blizzard_AuctionHouseItemSellFrame.lua`, passing `separateOwnerItems = false`; Blizzard's
+  Forever `AuctionHouseDocumentation.lua` also notes *"ItemKey should have its iLVL and suffix
+  cleared before calling"* **[Code]**), returning all versions of that item ID in 1 request (read
+  via `GetNumItemSearchResults` / `GetItemSearchResultInfo`). TSM 4.15.9 also uses
+  `SendSellSearchQuery(itemKey, {}, true)` for non-commodity gear when skipping browse queries
+  (**[Outside]**). On 2026-11-21 (0.9 build 2), running idle on item 4567 printed
   `E9 send: 4567 true` and `E9: 4567 0 true nil nil` (`HasSearchResults == true`, server answered
   with 0 results for item 4567). Whether it returns suffixed variants when listed remains
   **[Unknown]** until tested on a gear item ID that currently has suffixed auctions listed.
-- **E10 `SearchForItemKeys` batch browse.** Settled 2026-11-22 **[Seen]** (0.9 build 4, Tyler):
-  with throttle ready (`E10 send: true`), `C_AuctionHouse.SearchForItemKeys` for Linen Cloth
-  (2589), Copper Ore (2770), Peacebloom (2447), and Rough Stone (2835) returned `0` results with
-  `HasFullBrowseResults() == true` (`E10: 0 true nil nil nil`). Forever does not return results for
-  `SearchForItemKeys`; do not use it for watch lists or Favorites (keep using `SendBrowseQuery`).
+- **E10 `SearchForItemKeys` batch browse (2026-11-21, [Code]).** `C_AuctionHouse.SearchForItemKeys(itemKeys, sorts)`
+  is documented on Forever (`AuctionHouseDocumentation.lua`). Both the 2026-11-21 (build 2) and
+  2026-11-22 (build 4) probes printed `E10 send: false` and `E10: 0 false nil nil nil` (the build 4
+  screenshot was initially misread as `true` due to chat image downscaling; corrected 2026-11-22
+  after Tyler caught it). Because the throttle was not ready when Line 1 ran, `SearchForItemKeys`
+  remains **[Unknown]** until tested with `IsThrottledMessageSystemReady() == true`. If it works,
+  it enables Point Blank Sniper-style 100-key single-request Watch List sniping
+  (`docs/sniper-research-pointblanksniper.md`).
+- **E11 Browse price sort order & mid-browse `SendSearchQuery` (2026-11-23, [Unknown]; from
+  `docs/sniper-research-pointblanksniper.md`).**
+  - **E11a (Price-Cap Early-Stop):** Confirm that `SendBrowseQuery` sorted by
+    `Enum.AuctionHouseSortOrder.Price` ascending actually delivers browse pages in ascending
+    `minPrice` order on Forever (so the Sniper can stop calling `RequestMoreBrowseResults()` once a
+    page's last `minPrice` passes a player-chosen max price cap).
+  - **E11b (Streaming browse + live check):** Confirm whether calling `SendSearchQuery` for one item
+    while `HasFullBrowseResults() == false` leaves the browse cursor intact for subsequent
+    `RequestMoreBrowseResults()` calls or resets it.
+- **E12 Realm name, region, `C_GameRules` ruleset API, and character surnames (`FB-065`, settled
+  2026-11-25, `[Seen]`):**
+  Confirmed in game with two short `/run` lines (under WoW's 255-character chat limit):
+  - `GetRealmName()` returns a blank string (`""` / whitespace) on live Forever (`[Seen]`).
+  - `GetCurrentRegionName()` returns the region string (e.g. `"US"`), `GetCurrentRegion()` returns
+    the region number (`1`), and `GetCVar("Portal")` returns the portal string (`"US"`) (`[Seen]`).
+  - `C_GameRules.IsGameRuleActive` works on Forever with `Enum.GameRule.HardcoreRuleset`,
+    `Enum.GameRule.PvPRuleset`, and `Enum.GameRule.RPRuleset`, returning booleans (`[Seen]`).
+  - `select(2, UnitName("player"))` returns a non-nil surname on Forever, and
+    `Constants.CharacterNameSeparatorConsts.CHARACTERNAME_SURNAME_SEPARATOR` is non-nil (whitespace
+    separator; chat displays two-word names separated by a space) (`[Seen]`).
+  - Still `[Unknown]`: whether `C_AuctionHouse` `owners` strings include the surname or only the
+    first name.
+- **E13 `C_EncodingUtil` CBOR / Deflate / Base64 on Forever (2026-11-24, [Code]; from
+  `docs/tsm-research-4.15.md`).** `EncodingUtilDocumentation.lua` on Forever (`Gethe/wow-ui-source`,
+  branch `forever`) documents `CompressString`, `DecompressString`, `EncodeBase64`, `DecodeBase64`,
+  `SerializeCBOR`, `DeserializeCBOR`, `SerializeJSON`, and `DeserializeJSON`, and TSM 4.15's
+  `LibBonusId/DataForever.lua` decodes Forever data with them (`[Outside]`). Confirm at runtime
+  (0 gold):
+  `/run local e=C_EncodingUtil local s=e and e.EncodeBase64(e.CompressString(e.SerializeCBOR({ok=true,n=42}))) local t=s and e.DeserializeCBOR(e.DecompressString(e.DecodeBase64(s))) print('E13:', type(e), s and #s, t and t.ok, t and t.n)`
 - **Note on Blizzard's invisible `AuctionHouseFrame:OnShow` ([Code], 2026-11-21):** when a player
   has Blizzard AH favorites, opening the AH triggers `C_AuctionHouse.SearchForFavorites(sorts)`
   (`Blizzard_AuctionHouseFrame.lua:398-400`), using a throttle slot and firing

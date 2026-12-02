@@ -6,6 +6,84 @@ CurseForge file's changelog box.
 A change that comes from a player's feedback credits them by in-game name at the end of its line:
 "(suggested by Darkhorse)" or "(reported by Darkhorse)". Who to credit is in `docs/feedback.md`.
 
+## 0.10 (2026-12-01)
+
+**Full game restart required** when updating from 0.9 or 0.9.0.1 so the game loads the new Shopping
+List and opt-in Alt Inventory Lua files (and the optional `auxForever_AppData` companion folder).
+
+### Companion App integration (optional)
+
+- **Hourly prices without running a Full Scan:** auxForever now reads `auxForever_AppData\prices.lua`
+  written by the optional open-source **auxForever Companion** app (`TylerHampton/aux-forever-companion`,
+  MIT license, System Tray hourly default that installs nothing in Windows, Manual Only, opt-in
+  Windows Task Scheduler mode, plus a plain-text PowerShell script option). Covers US, EU, KR, and
+  TW across active rulesets and factions.
+- **Smart automatic blending:** Matches your current Region, Ruleset, and Faction automatically to
+  populate tooltip **Value**, 14-day usual prices (for Sniper, `%` columns, and filters), and listed
+  counts right after logging in. Newer in-game scans stay prioritized for the session, and
+  random-suffix gear (`of the ...`) stays on local in-game scans.
+- **Full Scan stays available as a fallback:** Built-in Full Scan is untouched if you do not use the
+  companion app or want a live snapshot. When companion prices are loaded and fresh (under 3 hours
+  old), auxForever replaces the login Full Scan tip with a loaded-status line and skips Auto Full
+  scan when opening the auction house. If `auxForever_AppData` is installed for a different region
+  or auction house, login chat, Settings, and `/aux companion` tell you which market is missing.
+- **Settings and slash commands:** Added **Settings > General > Companion App prices** (on by
+  default, showing your matched market and price age), `/aux companion [on|off]`, and a
+  **Companion App** breakdown line in `/aux price <item>`.
+
+### Crafting Shopping List and opt-in Alt Inventory
+
+- **Crafting Shopping List (`Shopping List` Search sub-tab):** Clicking **Search in aux** in the
+  Professions window or Alt-clicking a recipe now opens a dedicated **Shopping List** sub-tab with
+  a **Craft** count stepper (`-` / `+` / numeric input), live **Have** and **Need** counts,
+  **Best source** (**AH** vs cheaper unlimited **Vendor**, or **Not listed**), multi-tier commodity
+  totals, full batch cost and profit, and 1-click buying through the shared buy bar that pre-fills
+  the exact remaining quantity and auto-advances to the next unbought auction house material.
+  Clicking a vendor-cheaper material still lets you buy it on the auction house if you prefer, and
+  right-clicking any material inspects its full listings on **Search Results** without losing your
+  Shopping List. (suggested by Kortan)
+- **Opt-in Alt Inventory tracking (off by default):** Added optional per-character inventory
+  snapshots (bags, character bank and account bank once opened, active auction house listings, and
+  mailbox attachments once opened, per realm and faction). Starts completely off with zero active
+  event listeners until you turn on **Settings > Tooltip Lines > Inventory counts** (shows a
+  per-character `Owned` breakdown in item tooltips), flip **Count alts** on the Shopping List
+  (subtracts your bank, AH, mail, and other characters' stock from `Need`), or run `/aux inventory
+  on`. Added `/aux tooltip inventory on|off`, `/aux clear inventory`, and a **Clear inventory**
+  button with confirmation in **Options > AddOns > auxForever**. (suggested by Kortan and
+  deep_structure)
+
+### Auctions and Post improvements
+
+- **Auctions tab `Total` column:** Added a sortable **Total** column (`qty x price per item`) right
+  next to **Your price (per item)** on the Auctions tab so you no longer have to do mental math on
+  multi-unit listings or sales. (suggested by ThePurplePhoenixx)
+- **Post tab keeps your typed partial quantity:** Posting part of a stack (for example `1` out of
+  `20`) now keeps that number in the Quantity box (clamped to what is left in your bags) instead of
+  resetting back to Max after every post. Picking a new item or finishing the stack still starts at
+  Max as before. (suggested by user_xfnva6wai40ziruy)
+
+### Bug fixes
+
+- **Fixed SavedVariables splitting or disappearing across Forever subrealms and rulesets:** Forever
+  shares one auction house across backend subrealms within each region and ruleset, and
+  `GetRealmName()` now returns an empty string. Saved price history, Sniper data, favorites, post
+  prices, character settings, and alt inventory are now keyed by **Region and Ruleset** (such as
+  `US-Normal`, `US-PvP`, `US-RP`, `US-RPPvP`, `US-Hardcore`) with full Forever character surnames.
+  A safe one-time migration automatically merges your existing subrealm and blank-realm history
+  days together on login without mixing different rulesets. (reported by marcus4555)
+- **Fixed recipe tooltips showing the crafted item's price:** Hovering a recipe item (Plans,
+  Pattern, Schematic, Recipe, Formula) now shows `Value:`, `Vendor:`, `Today:`, and `Owned:` for
+  the **recipe item itself** instead of the crafted item it teaches. (reported by reebs071)
+- **Fixed distorted Blizzard UI window and UI skin / TSM conflicts:** Clicking **Blizzard UI** no
+  longer opens a warped or overlapping window or breaks UI skins (such as EllesmereUI) and TSM's
+  auction house tab. auxForever now keeps Blizzard's window at full scale and parks it off-screen
+  when hidden using panel hooks instead of shrinking it to 1% scale. (reported by
+  user_dukecs8kvla8mj40 and marstech1)
+- **Fixed Waylaid Crate: Apprentice Curiosities missing "Cheapest fill price":** Crate tooltip
+  parsing now strips Forever's named color tags (`|cnIQ1:`), stops early bag hovers before spell
+  text loads from hiding a crate's fill lines for the rest of the session, and falls back to
+  rendered tooltip lines if tooltip data omits the Use text. (reported by sarrathsilentstrider)
+
 ## 0.9.0.1 (2026-11-23)
 
 Hotfix for multi-item gear posting on the Post tab. No new files; **`/reload` is enough** when

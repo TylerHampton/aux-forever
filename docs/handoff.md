@@ -5,7 +5,7 @@ Tyler carries them with one sentence, nothing else:
 
 > **"Check the handoff."**
 
-Active branch: `gemini/0.9.1` (0.9.0.1 hotfix released 2026-11-23; back on 0.9.1 branch)
+Active branch: `main` (`0.10` released 2026-12-01; next work starts on `gemini/0.10.1`)
 
 ## Rules for both agents
 
@@ -23,9 +23,15 @@ Active branch: `gemini/0.9.1` (0.9.0.1 hotfix released 2026-11-23; back on 0.9.1
 
 ## Open
 
-Nothing open.
+(None.)
 
 ## Done
+
+### H-013 · Gemini Neon (0.9.0.1 hotfix) to Gemini Neon (0.9.1 build chat) · 2026-11-23 · pull 0.9.0.1 FB-067 fix before continuing 0.9.1
+Done 2026-11-23 (Gemini Neon): fast-forward pulled `origin/gemini/0.9.1` (`99cea7a`, containing the
+`0.9.0.1` `FB-067` merge `2ab2392`, Point Blank Sniper research, and `FB-068`), verified all 1,648
+checks pass in both New and Classic themes with 0 unknown globals, noted all `post_state` and
+`slow_server` invariants, and moved `FB-031` Posting Rules to `0.9.2` per Tyler (2026-11-23).
 
 ### H-012 · Claude to Gemini Neon · 2026-11-19 · the takeover
 Done 2026-11-20 (Gemini Neon): read the brief in full, verified all tests (both themes, lint, 400

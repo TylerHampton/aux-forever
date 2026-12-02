@@ -414,6 +414,8 @@ do
         {'crate', 'Waylaid Crates', 'Cheapest fill price', 'Under a Waylaid Crate: what each bundle it asks for costs, the cheapest in gold, and how many you already have.'},
         -- 0.9 (FB-058, suggested by jebbush; Tyler): full stack by default, hold Shift for 1 item
         {'stack', 'Stack prices by default', 'Hold Shift for 1 item', 'Show Vendor, Value and Today prices for the whole stack by default, and hold Shift for 1 item. Off: show 1 item by default and hold Shift for the stack.'},
+        -- 0.9.1 (FB-023, Kortan; Tyler 2026-11-22): per-character alt inventory lines, opt-in and off by default
+        {'inventory', 'Inventory counts', 'Per-character bags, bank, AH, mail', 'Shows how many of an item each character on this realm and faction holds in bags, bank (once opened), active AH listings, and mail (once opened). Off by default.'},
         {'money_icons', 'Coin icons', 'Gold, silver and copper coins', 'Show prices in tooltips with gold, silver and copper coins instead of text.'},
     }
 
@@ -444,10 +446,63 @@ do
         account_data.auto_full_scan = on and true or false
         refresh()
     end
+    function M.set_companion_prices(on)
+        account_data.companion_prices = on and true or false
+        local history = require 'aux.core.history'
+        if history and history.invalidate_cache then
+            history.invalidate_cache()
+        end
+        refresh()
+    end
     function M.set_crafting_cost(on)
         account_data.crafting_cost = on and true or false
         if search.refresh_cost_line then
             search.refresh_cost_line()
+        end
+        refresh()
+    end
+    -- 0.9.1 (FB-023, Kortan; Tyler 2026-11-22): opt-in alt inventory tracking (starts off).
+    -- Enabling either Tooltip Inventory counts or Shopping List Count alts activates tracking;
+    -- turning both off stops all background listeners again.
+    function M.set_alt_inventory(on)
+        on = on and true or false
+        require('aux.core.inventory').set_enabled(on)
+        if not on then
+            account_data.shopping_count_alts = false
+            if character_data and character_data.tooltip then
+                character_data.tooltip.inventory = false
+            end
+        end
+        if search.refresh_shopping_list then
+            search.refresh_shopping_list()
+        end
+        refresh()
+    end
+    function M.set_tooltip_inventory(on)
+        on = on and true or false
+        if character_data and character_data.tooltip then
+            character_data.tooltip.inventory = on
+        end
+        if on then
+            require('aux.core.inventory').set_enabled(true)
+        elseif not account_data.shopping_count_alts then
+            require('aux.core.inventory').set_enabled(false)
+        end
+        if search.refresh_shopping_list then
+            search.refresh_shopping_list()
+        end
+        refresh()
+    end
+    function M.set_shopping_count_alts(on)
+        on = on and true or false
+        account_data.shopping_count_alts = on
+        if on then
+            require('aux.core.inventory').set_enabled(true)
+        elseif not (character_data and character_data.tooltip and character_data.tooltip.inventory) then
+            require('aux.core.inventory').set_enabled(false)
+        end
+        if search.refresh_shopping_list then
+            search.refresh_shopping_list()
         end
         refresh()
     end
@@ -575,7 +630,7 @@ do
 
         -- left column: Posting, Buying and General. Moves up when no reload is waiting (see refresh).
         local posting = CreateFrame('Frame', nil, parent)
-        gui.set_size(posting, column, 276)
+        gui.set_size(posting, column, 312)
         section(posting, 0, 0, 'POSTING')
         local length_row = row(posting, 0, -16, 30, 'Default duration',
             nil, {'How long new auctions last unless you pick another length on the Post tab.', '/aux post duration'})
@@ -619,10 +674,10 @@ do
             end)
         end
 
-        -- 0.9: General (FB-032 Auto Full scan, FB-061 Professions cost line)
+        -- 0.9: General (FB-032 Auto Full scan, FB-061 Professions cost line, Companion App prices)
         section(posting, 0, -184, 'GENERAL')
         local auto_scan_row = row(posting, 0, -200, 36, 'Auto Full scan', 'When auction house opens',
-            {'Starts a Full scan automatically when you open the auction house, if the 15-minute cooldown is over. Starting your own search or Post scan takes priority.', '/aux auto scan'})
+            {'Starts a Full scan automatically when you open the auction house, if the 15-minute cooldown is over. Automatically skipped when fresh Companion App prices are loaded.', '/aux auto scan'})
         local auto_scan_switch = gui.switch(auto_scan_row)
         auto_scan_switch:SetPoint('RIGHT', 0, 0)
         auto_scan_switch.on_click = function()
@@ -635,6 +690,14 @@ do
         crafting_switch:SetPoint('RIGHT', 0, 0)
         crafting_switch.on_click = function()
             set_crafting_cost(not account_data.crafting_cost)
+        end
+
+        local companion_row = row(posting, 0, -272, 36, 'Companion App prices', 'Hourly prices when installed',
+            {'Uses hourly prices and 14-day history from auxForever_AppData when installed. Any newer in-game scan still takes priority, and manual Full scan stays available anytime.', '/aux companion'})
+        local companion_switch = gui.switch(companion_row)
+        companion_switch:SetPoint('RIGHT', 0, 0)
+        companion_switch.on_click = function()
+            set_companion_prices(account_data.companion_prices == false)
         end
 
         -- right column: tooltip lines (per character; ANCHOR_LEFT keeps hover tooltips inside the window)
@@ -654,8 +717,12 @@ do
             switch.key = key
             switch.row = r
             switch.on_click = function()
-                character_data.tooltip[key] = not character_data.tooltip[key]
-                refresh_settings()
+                if key == 'inventory' then
+                    set_tooltip_inventory(not character_data.tooltip.inventory)
+                else
+                    character_data.tooltip[key] = not character_data.tooltip[key]
+                    refresh_settings()
+                end
             end
             tooltip_switches[i] = switch
         end
@@ -692,7 +759,7 @@ do
             end
             if pending then reload_button:Show() else reload_button:Hide() end
             if resize_popup then
-                parent:SetHeight(pending and 474 or 446)
+                parent:SetHeight(pending and 502 or 474)
             end
             posting:ClearAllPoints()
             posting:SetPoint('TOPLEFT', left_x, pending and (top_y - 142) or (top_y - 114))
@@ -703,6 +770,20 @@ do
             right_click_switch:SetChecked(account_data.right_click_post and true or false)
             auto_scan_switch:SetChecked(account_data.auto_full_scan and true or false)
             crafting_switch:SetChecked(account_data.crafting_cost ~= false)
+            local comp_on = account_data.companion_prices ~= false
+            companion_switch:SetChecked(comp_on)
+            local history = require 'aux.core.history'
+            local st = history and history.companion_status and history.companion_status()
+            local mm = (not st) and history and history.companion_mismatch and history.companion_mismatch()
+            if st and comp_on then
+                companion_row.hint:SetText(st.region .. '/' .. st.market .. ' (' .. history.companion_age_text(st.age_seconds) .. ')')
+            elseif st then
+                companion_row.hint:SetText('Installed (turned off)')
+            elseif mm then
+                companion_row.hint:SetText('No data for ' .. mm.expected .. ' (check app)')
+            else
+                companion_row.hint:SetText('Not installed (optional app)')
+            end
         end
         tinsert(refresh_views, refresh_one)
 
@@ -718,6 +799,7 @@ do
             right_click_post_switch = right_click_switch,
             auto_full_scan_switch = auto_scan_switch,
             crafting_cost_switch = crafting_switch,
+            companion_prices_switch = companion_switch,
             tooltip_boxes = tooltip_switches,
         }
     end
@@ -727,8 +809,8 @@ do
     local popup = CreateFrame('Frame', nil, frame, 'BackdropTemplate')
     gui.set_panel_style(popup)
     popup:SetFrameStrata('DIALOG')
-    -- 446 normally (474 when Theme reload is waiting): clean bottom margin inside MIN_HEIGHT = 549
-    gui.set_size(popup, WIDTH, 446)
+    -- 474 normally (502 when Theme reload is waiting): clean bottom margin inside MIN_HEIGHT = 549
+    gui.set_size(popup, WIDTH, 474)
     popup:SetPoint('TOPRIGHT', btn, 'BOTTOMRIGHT', 0, -4)
     popup:EnableMouse(true)
     popup:Hide()
@@ -757,6 +839,7 @@ do
     M.right_click_post_switch = ah_view.right_click_post_switch
     M.auto_full_scan_switch = ah_view.auto_full_scan_switch
     M.crafting_cost_switch = ah_view.crafting_cost_switch
+    M.companion_prices_switch = ah_view.companion_prices_switch
     M.tooltip_boxes = ah_view.tooltip_boxes
 
     popup:SetScript('OnShow', function()
@@ -803,6 +886,18 @@ do
         hideOnEscape = true,
         preferredIndex = 3,
     }
+    StaticPopupDialogs.AUX_CLEAR_INVENTORY_CONFIRM = {
+        text = 'Clear all saved character bag, bank, and mail counts for this realm and faction?',
+        button1 = ACCEPT,
+        button2 = CANCEL,
+        OnAccept = function()
+            clear_inventory_data()
+        end,
+        timeout = 0,
+        whileDead = true,
+        hideOnEscape = true,
+        preferredIndex = 3,
+    }
 
     local OPT_WIDTH, OPT_PAD, OPT_COLUMN = 632, 16, 286
     local options_panel = CreateFrame('Frame')
@@ -833,7 +928,7 @@ do
 
     local opt_divider = options_panel:CreateTexture(nil, 'ARTWORK')
     opt_divider:SetWidth(1)
-    opt_divider:SetHeight(430)
+    opt_divider:SetHeight(458)
     opt_divider:SetPoint('TOPLEFT', OPT_WIDTH / 2, -56)
     gui.texture_color(opt_divider, color.window.border)
 
@@ -842,28 +937,36 @@ do
     local bottom_rule = options_panel:CreateTexture(nil, 'ARTWORK')
     bottom_rule:SetHeight(1)
     bottom_rule:SetWidth(OPT_WIDTH - OPT_PAD * 2)
-    bottom_rule:SetPoint('TOPLEFT', OPT_PAD, -496)
+    bottom_rule:SetPoint('TOPLEFT', OPT_PAD, -524)
     gui.texture_color(bottom_rule, color.window.border)
 
     local keybind_note = gui.label(options_panel, gui.font_size.small)
-    keybind_note:SetPoint('TOPLEFT', OPT_PAD, -514)
+    keybind_note:SetPoint('TOPLEFT', OPT_PAD, -542)
     keybind_note:SetText('Keybinds: Options > Keybindings > auxForever')
     gui.text_color(keybind_note, color.label.enabled)
 
     local clear_cache_btn = gui.button(options_panel, gui.font_size.small)
-    gui.set_size(clear_cache_btn, 114, 24)
-    clear_cache_btn:SetPoint('TOPRIGHT', options_panel, 'TOPLEFT', OPT_WIDTH - OPT_PAD, -506)
+    gui.set_size(clear_cache_btn, 108, 24)
+    clear_cache_btn:SetPoint('TOPRIGHT', options_panel, 'TOPLEFT', OPT_WIDTH - OPT_PAD, -534)
     clear_cache_btn:SetText('Clear item cache')
     clear_cache_btn:SetScript('OnClick', function()
         (show_popup or StaticPopup_Show)('AUX_CLEAR_CACHE_CONFIRM')
     end)
 
     local clear_post_btn = gui.button(options_panel, gui.font_size.small)
-    gui.set_size(clear_post_btn, 118, 24)
-    clear_post_btn:SetPoint('RIGHT', clear_cache_btn, 'LEFT', -8, 0)
+    gui.set_size(clear_post_btn, 112, 24)
+    clear_post_btn:SetPoint('RIGHT', clear_cache_btn, 'LEFT', -6, 0)
     clear_post_btn:SetText('Clear post prices')
     clear_post_btn:SetScript('OnClick', function()
         (show_popup or StaticPopup_Show)('AUX_CLEAR_POST_CONFIRM')
+    end)
+
+    local clear_inventory_btn = gui.button(options_panel, gui.font_size.small)
+    gui.set_size(clear_inventory_btn, 100, 24)
+    clear_inventory_btn:SetPoint('RIGHT', clear_post_btn, 'LEFT', -6, 0)
+    clear_inventory_btn:SetText('Clear inventory')
+    clear_inventory_btn:SetScript('OnClick', function()
+        (show_popup or StaticPopup_Show)('AUX_CLEAR_INVENTORY_CONFIRM')
     end)
 
     options_panel.OnRefresh = function() refresh() end
@@ -873,6 +976,7 @@ do
     M.options_view = blizz_view
     M.options_clear_post_button = clear_post_btn
     M.options_clear_cache_button = clear_cache_btn
+    M.options_clear_inventory_button = clear_inventory_btn
 
     local settings_category_id
     function register_options_panel()

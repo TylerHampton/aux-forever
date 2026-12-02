@@ -8,7 +8,137 @@ saved is exported in `docs/test-results/test-page-results.md`.
 
 If BugSack shows an error at any point, copy its full text into that step's note.
 
-## Current build: 0.9.0.1 build 1 (tested 2026-11-23)
+## Current build: 0.10 build 3 (tested 2026-12-01, 15/15 pass)
+
+Built 2026-12-01 (Gemini Neon): pre-release hardening pass over `0.10 build 2`: makes Companion App
+lookups strictly O(1) zero-allocation inside Sniper rounds, guards `day_of_time` and `companion_entry`
+against out-of-range timestamps or malformed rows, and shows a clear wrong-market notice on login,
+in Settings, and in `/aux companion` if `auxForever_AppData` is installed for a different region or
+market. All 15 in-game and Companion App checks passed with 0 failures (`2026-11-30` and `2026-12-01`).
+Zip `auxForever-0.10-build3.zip`; **`/reload` is enough** if you already installed `0.10 build 1`
+or `build 2` (full game restart required only if updating from `0.9` or `0.9.0.1` or installing
+`auxForever_AppData` for the first time).
+
+### Part A: Companion App and in-game Companion prices
+
+- [x] 1. Run `auxForeverCompanion.exe` (no Admin prompt) and update live prices. Unzip
+      `auxForeverCompanion.exe` from the companion Actions download anywhere on your PC and
+      double-click it (if Windows SmartScreen appears, click **More info** then **Run anyway**).
+      Confirm it opens with no Administrator prompt, finds your `_forever_` folder (or pick it with
+      **Browse...**), select your Region and Auction House(s), and click **Update Prices Now**.
+      Confirm it finishes in about 1 second and updates ~7,000+ items. (Passed on `0.10 build 2`;
+      on the hardened `360c980` build, confirm default mode is **System Tray (Hourly)**, closing the
+      window minimizes to the tray, double-clicking the `.exe` again wakes the existing window, and
+      clicking **Windows Task** opens the opt-in explanation popup before installing anything.)
+- [x] 2. Glass Box transparency and exit check. In `auxForeverCompanion.exe`, click **Inspect last
+      request** (confirm plain `GET` request headers only), click **Open prices.lua** (confirm
+      Notepad opens plain numeric price data), click **Verify build SHA-256** (confirm hash starts
+      with `d12a7cfb` on the hardened `360c980` build), and click **Quit App** to exit cleanly with
+      0% CPU / 0 MB RAM in Resource Monitor.
+- [x] 3. Login status with `auxForever 0.10 build 3`. Extract `auxForever-0.10-build3.zip` into
+      `World of Warcraft\_forever_\Interface\AddOns`, do a `/reload` (or **full game restart** if
+      you have not restarted since installing `0.10 build 1` or `auxForever_AppData`), and check
+      chat. Confirm BugSack shows no errors and chat prints
+      `Companion prices loaded (us/..., ... items, updated ... ago).` instead of the Full scan tip.
+- [x] 4. Bag tooltip prices and `/aux price`. Point the mouse at Linen Cloth or Copper Ore in your
+      bags (without clicking) and confirm `Value:` appears. Paste `/aux price Linen Cloth` into chat
+      and confirm a `Companion App (...)` line appears with the market price, listed count, and
+      usual price.
+- [x] 5. Settings toggle and `/aux companion`. Type `/aux settings` and look under **GENERAL** for
+      **Companion App prices**: confirm your matched region/market and age appear cleanly with no
+      overlapping rows. Run `/aux companion off`, confirm the switch turns off, then run
+      `/aux companion on` and confirm it turns back on.
+
+### Part B: Core 0.10 fixes and features
+
+- [x] 6. Saved data migration and Region-Ruleset key (`FB-065`). Paste this line into chat and copy
+      the printed text into this step's note:
+      `/run local k={} for r in pairs(aux.faction) do k[#k+1]=r end print('FB065:', table.concat(k, ', '))`
+      Confirm chat prints your new `Region-Ruleset|Faction` key (for example `US-Normal|Horde` or
+      `US-PvP|Alliance`), and confirm your existing price history, favorite searches, and Sniper
+      data are still intact (not wiped empty).
+- [x] 7. Blizzard UI button and side panel (`FB-073`, `FB-034`). At the auction house, click
+      **Blizzard UI** in the top right of auxForever. Confirm Blizzard's Auction House window opens
+      cleanly at full size with normal, unwarped tabs (and clean UI skin / TSM tab if you use any).
+      Click **Blizzard UI** again to hide it, then open your **Professions** window (or Character
+      Sheet) and confirm the side window stays in its normal left position and Blizzard's auction
+      house window does not reappear over aux.
+- [x] 8. Recipe tooltip pricing (`FB-076`). Search `plans:` or `recipe:` on the Search tab (or
+      point the mouse at a recipe item in your bags without clicking). Confirm `Value:` and
+      `Vendor:` at the bottom of the tooltip reflect the **recipe item** itself (matching the
+      recipe's auction house price), NOT the crafted gear or potion shown inside the recipe tooltip.
+- [x] 9. Waylaid Crate: Apprentice Curiosities tooltip (`FB-072`). Search
+      `waylaid crate: apprentice curiosities` on the Search tab and point the mouse at the result
+      (without clicking). Confirm the **Cheapest fill price** block appears at the bottom listing
+      Strange Dust, Greater Magic Essence, Small Glimmering Shard, and Large Glimmering Shard. (If
+      you have one in your bags, point at it in your bags too.)
+- [x] 10. Post tab keeps typed partial quantity (`FB-071`). On the **Post** tab, click a trade good
+      stack of 3 or more items in your bags (for example Rough Stone or Linen Cloth), type `1` into
+      the **Quantity** box, and click **Post**. Confirm it posts 1 unit and leaves `1` in the
+      **Quantity** box (instead of snapping back to Max). Then click a different item in the left
+      list and confirm the new item still starts at Max.
+- [x] 11. Auctions tab `Total` column (`FB-077`). Open the **Auctions** tab (with at least one
+      multi-unit listing if you have one, such as posting 2 cheap items). Confirm there is a new
+      **Total** column right next to **Your price (per item)** showing `Qty x Your price` cleanly
+      with no clipped headers, and click the **Total** column header to confirm it sorts by total
+      gold.
+- [x] 12. Opt-in Alt Inventory starts off (`FB-023`, `FB-070`). Before turning tracking on, point
+      the mouse at any item in your bags (without clicking) and confirm there is **no** `Owned:`
+      block in the tooltip yet. Type `/aux settings`, look under **TOOLTIP LINES**, and confirm
+      **Inventory counts** is present and switched **off**.
+- [x] 13. Shopping List from Professions (`FB-023`). At the auction house, open your **Professions**
+      window, pick a craftable recipe with at least 2 materials, and click **Search in aux**.
+      Confirm aux switches to the new 4th **Shopping List** sub-tab showing the recipe title,
+      profit line, and materials cleanly. Click **+** next to **Craft** to change it to `2` or `3`,
+      confirm **Need** updates and pre-fills the buy bar, then right-click a material to inspect
+      **Search Results** and click **Shopping List** again to confirm your recipe and Craft count
+      are still intact.
+- [x] 14. Shopping List 1-click buy and auto-advance (`FB-023`). Pick a cheap recipe where you need
+      at least 2 auction house materials (for example a Linen or Copper craft), select the first
+      material row, and click **Buy**. Confirm the purchase succeeds, the row turns green **Done**,
+      the `"Bought ..."` message stays visible, and selection automatically moves to the next
+      needed auction house material with its exact **Need** pre-filled.
+- [x] 15. Alt Inventory on: bags, bank, AH, mail (`FB-070`). Turn on **Settings > Tooltip Lines >
+      Inventory counts** (or **Count alts** on the Shopping List). Open the **Auctions** tab once
+      (if you have an active listing) and point the mouse at that item in your bags or search
+      results: confirm the `Owned:` block shows your character name (with surname if you have one)
+      and `bags` / `AH` counts (plus `bank` / `mail` once opened). In `/aux settings`, click
+      **Clear inventory** to confirm the confirmation popup appears (click Cancel unless you want
+      to wipe it), then turn both switches back off if desired and confirm `Owned:` disappears right
+      away.
+
+### Results (Tyler, 2026-11-30 and 2026-12-01: 15/15 Pass, 0 Failures)
+
+1. `auxForeverCompanion.exe` no Admin prompt, System Tray default, single-instance tray wake-up,
+   Quit App, and opt-in Windows Task popup/cleanup: **Pass** (initial run 2026-11-30; hardened
+   `360c980` System Tray, double-click wake-up, Quit App, and opt-in Windows Task popup/removal all
+   passed 2026-12-01).
+2. Glass Box transparency and clean exit in Resource Monitor: **Pass** (2026-11-30 and 2026-12-01).
+3. Login status with `auxForever 0.10 build 3`: **Pass** (`build 2` screenshot confirmed matched
+   region/market, ~7,178 items loaded, zero BugSack errors on 2026-11-30; `build 3` clean `/reload`
+   passed 2026-12-01).
+4. Bag tooltip prices and `/aux price`: **Pass** (2026-11-30).
+5. Settings toggle and `/aux companion`: **Pass** (2026-11-30; screenshot confirmed clean
+   **Companion App prices** row alignment under **GENERAL**).
+6. Saved data migration and Region-Ruleset key (`FB-065`): **Pass** (2026-11-30; build 1 hit a
+   32-bit `%d` integer overflow on a saved 9,999,999g listing; fixed in build 2, migrated cleanly
+   to canonical `Region-Ruleset|Faction` while leaving the other faction's legacy key untouched
+   until login).
+7. Blizzard UI button and side panel (`FB-073`, `FB-034`): **Pass** (2026-11-30).
+8. Recipe tooltip pricing (`FB-076`): **Pass** (2026-12-01; tooltip value matched AH prices for
+   the recipe item itself within hourly snapshot tolerance).
+9. Waylaid Crate: Apprentice Curiosities tooltip (`FB-072`): **Pass** (2026-11-30; screenshot
+   confirmed all four bundles under **Cheapest fill price** with cheapest bundle highlighted).
+10. Post tab keeps typed partial quantity (`FB-071`): **Pass** (2026-11-30).
+11. Auctions tab `Total` column (`FB-077`): **Pass** (2026-11-30).
+12. Opt-in Alt Inventory starts off (`FB-023`, `FB-070`): **Pass** (2026-12-01; confirmed off by
+    default).
+13. Shopping List from Professions (`FB-023`): **Pass** (2026-11-30).
+14. Shopping List 1-click buy and auto-advance (`FB-023`): **Pass** (2026-11-30).
+15. Alt Inventory on: bags, bank, AH, mail (`FB-070`): **Pass** (2026-12-01; confirmed working when
+    enabled and off by default).
+
+## 0.9.0.1 build 1 (tested 2026-11-23)
 
 Built 2026-11-23 (Gemini Neon, commit `f851108`): hotfix for multi-item gear posting on the
 **Post** tab (`FB-067`). Fixes aux reporting `Posted 1 of 2` / `7 of 8` / `2 of 3` when all
@@ -112,14 +242,14 @@ All 6 steps verified from Tyler's notes and screenshots (0 Lua errors):
    Fast mode returned 30+ generic green rings with `Equip:` spell stats, including multiple
    `"of the Channeler"`, `"of the Prophet"`, `"of the Sorcerer"`, and `"of the Hierophant"` rings,
    with `Equip: Increases healing done by spells and effects...` visible in hover tooltips).
-5. Optional `FB-064` sample-link diagnostic: **Settled [Seen]** (chat printed
-   `FB64: Marble Ring of Fire Protection true`, confirming `C_AuctionHouse.GetItemKeySampleLink`
-   returns a real sample link during browse on Forever so Fast tooltip-word searches match with 0
-   extra requests).
-6. Clean standalone E10 probe (`SearchForItemKeys`): **Settled [Seen]** (chat printed
-   `E10 send: true` while idle, followed 3 seconds later by `E10: 0 true nil nil nil`. Confirmed
-   Forever's `C_AuctionHouse.SearchForItemKeys` answers cleanly with 0 results even for common trade
-   goods; keep using `SendBrowseQuery`).
+5. Optional `FB-064` sample-link diagnostic: **Unconfirmed (screenshot too compressed)** (chat
+   printed `FB64: Marble Ring of Fire Protection ...`, but the 6-panel stitched PNG was downscaled
+   to 299px wide by chat, too blurry to read `true` vs `false` reliably; Step 4 confirmed the
+   user-facing `FB-064` fix works either way).
+6. Clean standalone E10 probe (`SearchForItemKeys`): **Inconclusive (still Unknown)** (pixel check
+   after Tyler caught the misread confirmed chat printed `E10 send: false` and `E10: 0 false nil
+   nil nil`, meaning the throttle was busy so `SearchForItemKeys` did not send; remains
+   **[Unknown]**).
 
 ## 0.9 build 3 (tested 2026-11-22)
 

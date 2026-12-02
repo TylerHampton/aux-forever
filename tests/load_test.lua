@@ -129,16 +129,24 @@ local api = function(t, namespace)
 end
 G.C_AuctionHouse = api({GetTimeLeftBandInfo=function(b) return 0, ({1800,7200,43200,86400})[b+1] end, IsThrottledMessageSystemReady=function() return true end, SupportsCopperValues=function() return true end, GetBrowseResults=function() return {} end}, 'C_AuctionHouse')
 -- enums hold the game's own values; one the game does not have is an error
+-- Enum.GameRule is defined in C++ on Forever (not in Blizzard_APIDocumentationGenerated), confirmed
+-- Seen in Experiment E12 (2026-11-25) with values from Ketho/BlizzardInterfaceResources LuaEnum.lua.
+local EXTRA_ENUMS = {
+  GameRule = {HardcoreRuleset = 10, PvPRuleset = 213, RPRuleset = 214},
+}
 G.Enum = setmetatable({}, {__index=function(t, k)
-  local real = FOREVER.enums[k]
+  local real = FOREVER.enums[k] or EXTRA_ENUMS[k]
   if not real then error('Enum.' .. tostring(k) .. ' is not in tests/forever_api.lua: run tests/tools/make_forever_api.lua again (or it is not an Enum of Forever)', 2) end
   local e = setmetatable({}, {__index=function(_, m) error('Enum.' .. k .. '.' .. tostring(m) .. ' is not a member on Forever (tests/forever_api.lua)', 2) end})
   for member, value in pairs(real) do rawset(e, member, value) end
   rawset(t, k, e)
   return e
 end})
-for _, n in ipairs{'C_Item','C_Container','C_CurrencyInfo','C_Sound','C_AddOns','C_MerchantFrame','C_PlayerInfo'} do G[n] = api(nil, n) end
+for _, n in ipairs{'C_Item','C_Container','C_CurrencyInfo','C_Sound','C_AddOns','C_MerchantFrame','C_PlayerInfo','C_GameRules','C_CVar'} do G[n] = api(nil, n) end
+G.C_GameRules.IsGameRuleActive = function() return false end
+G.C_CVar.GetCVar = function(name) if name == 'Portal' then return 'US' end end
 for _, n in ipairs{'TooltipDataProcessor','ItemLocation','ChatFrameUtil'} do G[n] = api() end
+G.Constants = {CharacterNameSeparatorConsts = {CHARACTERNAME_SURNAME_SEPARATOR = ' '}}
 local tooltip_post_calls = {}
 G.TooltipDataProcessor.AddTooltipPostCall = function(kind, fn) tooltip_post_calls[kind] = fn end
 G.C_Container.GetContainerNumSlots = function() return 0 end
@@ -147,10 +155,45 @@ G.ITEM_QUALITY_COLORS = setmetatable({}, {__index=function() return {r=1,g=1,b=1
 -- Forever's real category tree (Weapons, One-Handed, Daggers, ...), made from Blizzard's code by
 -- tests/tools/make_forever_categories.lua. An empty list here hid FB-010 (slots under weapons).
 G.AuctionCategories = dofile((arg and arg[0] or ''):gsub('[^/\\]*$', '') .. 'forever_categories.lua')
-G.GetRealmName = function() return 'R' end; G.UnitName = function() return 'P' end; G.UnitFactionGroup = function() return 'Horde' end; G.UnitGUID = function() return 'g' end; G.UnitLevel = function() return 60 end
+G.GetRealmName = function() return '' end; G.GetCurrentRegionName = function() return 'US' end; G.GetCurrentRegion = function() return 1 end
+G.UnitName = function() return 'P' end; G.UnitFactionGroup = function() return 'Horde' end; G.UnitGUID = function() return 'g' end; G.UnitLevel = function() return 60 end
 G.GetMoney = function() return 100000 end; G.GetItemInfo = function() end
 local clock = 0; G.GetTime = function() return clock end; G.time = os.time; G.date = os.date
-G.strmatch = string.match; G.strfind = string.find; G.strsub = string.sub; G.strlower = string.lower; G.strupper=string.upper; G.strlen=string.len; G.format=string.format; G.gsub=string.gsub; G.tinsert=table.insert; G.tremove=table.remove; G.sort=table.sort; G.floor=math.floor; G.ceil=math.ceil; G.max=math.max; G.min=math.min; G.abs=math.abs; G.mod=math.fmod; G.sin=math.sin
+-- WoW's Windows Lua 5.1 VM throws "integer overflow attempting to store X" when %d/%i receives
+-- a number outside 32-bit signed int range (unlike 64-bit Linux lua5.1). Mirror that limit here
+-- so huge copper prices (e.g. 9,999,999g = 99999992200c) fail tests before reaching players.
+local real_string_format = string.format
+local function wow_format(fmt, ...)
+  if type(fmt) == 'string' then
+    local arg_i, pos = 0, 1
+    local args = {...}
+    while true do
+      local p = string.find(fmt, '%', pos, true)
+      if not p then break end
+      if string.sub(fmt, p + 1, p + 1) == '%' then
+        pos = p + 2
+      else
+        local _, e, spec = string.find(fmt, '^%%[-+ #0]*%d*%.?%d*([cdiouxXeEfgGqsa])', p)
+        if not e then break end
+        arg_i = arg_i + 1
+        if spec == 'd' or spec == 'i' then
+          local v = tonumber(args[arg_i])
+          if v and (v > 2147483647 or v < -2147483648) then
+            error('integer overflow attempting to store ' .. tostring(args[arg_i]), 2)
+          end
+        elseif spec == 'u' or spec == 'x' or spec == 'X' or spec == 'o' then
+          local v = tonumber(args[arg_i])
+          if v and (v > 4294967295 or v < 0) then
+            error('integer overflow attempting to store ' .. tostring(args[arg_i]), 2)
+          end
+        end
+        pos = e + 1
+      end
+    end
+  end
+  return real_string_format(fmt, ...)
+end
+G.strmatch = string.match; G.strfind = string.find; G.strsub = string.sub; G.strlower = string.lower; G.strupper=string.upper; G.strlen=string.len; G.format=wow_format; G.gsub=string.gsub; G.tinsert=table.insert; G.tremove=table.remove; G.sort=table.sort; G.floor=math.floor; G.ceil=math.ceil; G.max=math.max; G.min=math.min; G.abs=math.abs; G.mod=math.fmod; G.sin=math.sin
 G.hooksecurefunc = function() end; G.FauxScrollFrame_Update = function() end; G.FauxScrollFrame_GetOffset = function() return 0 end; G.FauxScrollFrame_SetOffset=function() end; G.FauxScrollFrame_OnVerticalScroll=function() end
 G.IsShiftKeyDown = function() return false end; G.IsAltKeyDown = G.IsShiftKeyDown; G.IsControlKeyDown = G.IsShiftKeyDown
 G.PlaySound = function() end; G.ClearCursor = function() end; G.StaticPopup_Show = function() end; G.StaticPopup_Hide = function() end
@@ -1432,18 +1475,27 @@ try('blizzard ui button', function()
   check('button lit while shown', lit == true)
   a.blizzard_button.__scripts.OnClick(a.blizzard_button)
   check('second click hides it', not a.blizzard_frame_shown() and lit == false)
-  -- the game laid the window out while it was shrunk: 100 times too far, off screen
-  local placed
-  rawset(AuctionHouseFrame, 'GetPoint', function() return 'TOPLEFT', UIParent, 'TOPLEFT', 1600, -11600 end)
-  rawset(AuctionHouseFrame, 'SetPoint', function(self, p, r, rp, x, y) placed = {x, y} end)
-  a.blizzard_button.__scripts.OnClick(a.blizzard_button)
-  check('an off screen window comes back where the layout meant it', placed and placed[1] == 16 and placed[2] == -116)
+  -- 0.9.1 (FB-073): hiding parks AuctionHouseFrame off-screen at full scale (never 1% scale) and
+  -- showing restores its saved anchor cleanly.
+  local placed, scaled, cur_pt = nil, nil, {'TOPLEFT', UIParent, 'TOPLEFT', 16, -116}
+  rawset(AuctionHouseFrame, 'SetScale', function(self, s) scaled = s end)
+  rawset(AuctionHouseFrame, 'GetNumPoints', function() return 1 end)
+  rawset(AuctionHouseFrame, 'GetPoint', function() return unpack(cur_pt) end)
+  rawset(AuctionHouseFrame, 'SetPoint', function(self, p, r, rp, x, y) cur_pt = {p, r, rp, x, y}; placed = {x, y} end)
+  a.set_blizzard_frame_shown(false)
+  check('FB-073: hiding parks AuctionHouseFrame off-screen without changing scale',
+    scaled == nil and placed and placed[1] <= -10000 and not a.blizzard_frame_shown())
   placed = nil
-  rawset(AuctionHouseFrame, 'GetPoint', function() return 'TOPLEFT', UIParent, 'TOPLEFT', 16, -2 end)
-  a.blizzard_button.__scripts.OnClick(a.blizzard_button)
-  a.blizzard_button.__scripts.OnClick(a.blizzard_button)
-  check('a window in place is left alone', placed == nil)
-  a.blizzard_button.__scripts.OnClick(a.blizzard_button)
+  a.set_blizzard_frame_shown(true)
+  check('FB-073: showing restores saved anchor without changing scale',
+    scaled == nil and placed and placed[1] == 16 and placed[2] == -116 and a.blizzard_frame_shown())
+  -- legacy vertical fallback still rescues a far-off-screen Y coordinate
+  cur_pt = {'TOPLEFT', UIParent, 'TOPLEFT', 1600, -11600}
+  placed = nil
+  a.fix_blizzard_frame_position()
+  check('an off screen vertical window comes back where the layout meant it', placed and placed[1] == 16 and placed[2] == -116)
+  a.set_blizzard_frame_shown(false)
+  rawset(AuctionHouseFrame, 'SetScale', nil); rawset(AuctionHouseFrame, 'GetNumPoints', nil)
   rawset(AuctionHouseFrame, 'GetPoint', nil); rawset(AuctionHouseFrame, 'SetPoint', nil)
   rawset(AuctionHouseFrame, 'Raise', nil); rawset(AuctionHouseFrame, 'HookScript', nil)
   rawset(a.blizzard_button, 'SetBackdropBorderColor', nil)
@@ -2302,7 +2354,7 @@ try('/aux memory', function()
   check('memory report in MB with the history size', report:find('uses 3.5 MB of memory; price history for %d+ items') ~= nil)
   check('memory report says what is left after a cleanup', report:find('After a cleanup: 3.5 MB', 1, true) ~= nil)
   local detail = slash.memory_detail()
-  check('memory detail: one line per store', #detail == 6 and detail[1]:find('^Sniper: %d+ items known') ~= nil and detail[6]:find('^Events: %d+ listeners') ~= nil)
+  check('memory detail: one line per store', #detail == 7 and detail[1]:find('^Sniper: %d+ items known') ~= nil and detail[6]:find('^Inventory: %d+ characters') ~= nil and detail[7]:find('^Events: %d+ listeners') ~= nil)
   G.UpdateAddOnMemoryUsage, G.GetAddOnMemoryUsage = nil, nil
 end)
 
@@ -3849,11 +3901,11 @@ try('0.6: coin colors everywhere', function()
   bar.clear()
   -- no money is ever written without its coin colors outside typing fields and search text
   local plain = 0
-  for _, file in ipairs{'gui/buy_bar.lua', 'tabs/search/recipe.lua', 'tabs/sniper/frame.lua'} do
+  for _, file in ipairs{'gui/buy_bar.lua', 'tabs/search/recipe.lua', 'tabs/search/shopping.lua', 'tabs/sniper/frame.lua'} do
     local src = io.open(file):read('*a')
     for _ in src:gmatch('to_string%([^\n]-, *nil, *nil, *true%)') do plain = plain + 1 end
   end
-  check('coins: no money without coin colors on buttons, the recipe line or the Sniper', plain == 0)
+  check('coins: no money without coin colors on buttons, the recipe line, Shopping List or the Sniper', plain == 0)
 end)
 
 -- 0.6, Tyler 2026-10-08: zebra rows, every second row dark gray, under hover and selection
@@ -3902,10 +3954,10 @@ try('0.6: settings', function()
   local keys = {}
   for _, box in ipairs(a.tooltip_boxes) do keys[box.key] = true end
   local all = true
-  for _, k in ipairs{'value', 'usually', 'daily', 'merchant_sell', 'merchant_buy', 'disenchant_value', 'disenchant_distribution', 'crate', 'stack', 'money_icons'} do
+  for _, k in ipairs{'value', 'usually', 'daily', 'merchant_sell', 'merchant_buy', 'disenchant_value', 'disenchant_distribution', 'crate', 'stack', 'inventory', 'money_icons'} do
     if not keys[k] then all = false end
   end
-  check('settings: every /aux tooltip line has a box', all and #a.tooltip_boxes == 10)
+  check('settings: every /aux tooltip line has a box', all and #a.tooltip_boxes == 11)
   local box = a.tooltip_boxes[1]
   local checked
   local own_set_checked = rawget(box, 'SetChecked')
@@ -7741,14 +7793,14 @@ try('0.9 build 3: Option B tooltips, aligned crafting hover, and T1-T6 wording',
   local sniper_src = io.open('tabs/sniper/frame.lua'):read('*a')
   check('0.9b3: T6 Sniper empty message trimmed', sniper_src:find('No deals yet. Watching ', 1, true) ~= nil and sniper_src:find('the auction house (gray items skipped)', 1, true) ~= nil)
 
-  -- Settings gear popup height: 446 normal, 474 when Theme reload is waiting (0.9 build 4 adds Default quantity row)
+  -- Settings gear popup height: 474 normal, 502 when Theme reload is waiting (adds Companion App prices row)
   local other = THEME == 'new' and 'classic' or 'new'
   local popup_h
   rawset(a.settings_popup, 'SetHeight', function(_, v) popup_h = v end)
   a.refresh_settings()
-  check('0.9b3: AH Settings popup height is 446 normally', popup_h == 446)
+  check('0.9b3: AH Settings popup height is 474 normally', popup_h == 474)
   a.look_buttons[other].__scripts.OnClick(a.look_buttons[other])
-  check('0.9b3: AH Settings popup height is 474 with Theme reload waiting', popup_h == 474)
+  check('0.9b3: AH Settings popup height is 502 with Theme reload waiting', popup_h == 502)
   a.look_buttons[THEME].__scripts.OnClick(a.look_buttons[THEME])
   rawset(a.settings_popup, 'SetHeight', nil)
 end)
@@ -8111,6 +8163,331 @@ try('0.9 build 4: FB-064 Fast tooltip-word search on generic green random-suffix
   for i = #saved, 1, -1 do rawset(saved[i][1], saved[i][2], saved[i][3]) end
 end)
 
+-- 0.9.1 (FB-023, Kortan; Tyler 2026-11-22): opt-in per-character Alt Inventory tracking
+try('0.9.1: FB-023 opt-in alt inventory', function()
+  local a = loadstring("select(2, ...) 'aux'; return _M")('auxForever', addon)
+  local inv = loadstring("select(2, ...) 'aux.core.inventory'; return _M")('auxForever', addon)
+  local slash = loadstring("select(2, ...) 'aux.core.slash'; return _M")('auxForever', addon)
+  local saved = {}
+  local function set(t, k, v) tinsert(saved, {t, k, rawget(t, k)}); rawset(t, k, v) end
+
+  -- 1. Opt-in default state: completely off at fresh load with zero background listeners
+  check('inv: alt_inventory starts off by default', a.account_data.alt_inventory == false and inv.is_enabled() == false)
+  check('inv: shopping_count_alts starts off by default', a.account_data.shopping_count_alts == false)
+  check('inv: tooltip.inventory starts off by default', a.character_data.tooltip.inventory == false)
+  local base_listeners = a.listener_count()
+
+  -- Stub bags, bank, mail, player identity, and live item counts
+  local bag_slots = {[0] = {{itemID = 2589, stackCount = 12}}}
+  local bank_slots = {[6] = {{itemID = 2589, stackCount = 20}}, [15] = {{itemID = 2589, stackCount = 5}}}
+  local bank_accessible = false
+  local inbox = {
+    {{id = 2589, count = 7, isCurrency = false}, {id = 9999, count = 50, isCurrency = true}},
+  }
+  set(G, 'UnitName', function() return 'Hero' end)
+  set(G, 'UnitClass', function() return 'Warrior', 'WARRIOR' end)
+  set(C_Item, 'GetItemCount', function(id) return id == 2589 and 12 or 0 end)
+  set(C_Container, 'GetContainerNumSlots', function(bag)
+    if bag_slots[bag] then return #bag_slots[bag] end
+    if bank_accessible and bank_slots[bag] then return #bank_slots[bag] end
+    return 0
+  end)
+  set(C_Container, 'GetContainerItemInfo', function(bag, slot)
+    if bag_slots[bag] then return bag_slots[bag][slot] end
+    if bank_accessible and bank_slots[bag] then return bank_slots[bag][slot] end
+  end)
+  set(G, 'GetInboxNumItems', function() return #inbox end)
+  set(G, 'GetInboxItem', function(m, i)
+    local att = inbox[m] and inbox[m][i]
+    if att then return 'Item', att.id, 'tex', att.count, 1, true, att.isCurrency end
+  end)
+
+  -- While opted out, firing bag/bank/mail events records nothing, while live_bag_count still works
+  fire('BAG_UPDATE_DELAYED')
+  fire('BANKFRAME_OPENED')
+  fire('MAIL_SHOW')
+  check('inv: opted out records zero characters on bag/bank/mail events', inv.character_count() == 0)
+  check('inv: live_bag_count still works while opted out', inv.live_bag_count(2589) == 12)
+
+  -- Tooltip adds no Owned lines when tooltip.inventory is off
+  local tip_lines = {}
+  local tip = new_frame()
+  rawset(tip, 'AddLine', function(_, text) tinsert(tip_lines, {kind = 'line', text = text}) end)
+  rawset(tip, 'AddDoubleLine', function(_, left, right, r1, g1, b1, r2, g2, b2)
+    tinsert(tip_lines, {kind = 'double', left = left, right = right, colors = {r1, g1, b1, r2, g2, b2}})
+  end)
+  local tooltip_mod = loadstring("select(2, ...) 'aux.core.tooltip'; return _M")('auxForever', addon)
+  tooltip_mod.extend_tooltip(tip, '|cffffffff|Hitem:2589::::::0:0|h[Linen Cloth]|h|r', 1)
+  local has_owned = false
+  for _, l in ipairs(tip_lines) do if (l.text or ''):find('^Owned:') then has_owned = true end end
+  check('inv: tooltip adds no Owned lines while off', not has_owned)
+
+  -- 2. Opting in via Settings > Tooltip Lines > Inventory counts activates listeners and scans bags
+  local inv_box
+  for _, box in ipairs(a.tooltip_boxes) do if box.key == 'inventory' then inv_box = box end end
+  check('inv: Inventory counts switch exists in Settings', inv_box ~= nil and inv_box:GetChecked() == false)
+  inv_box.__scripts.OnClick(inv_box)
+  check('inv: clicking Inventory counts turns on tooltip + alt tracking and registers listeners',
+    a.character_data.tooltip.inventory == true and inv.is_enabled() == true and a.listener_count() > base_listeners)
+  check('inv: bags scanned immediately on opt-in',
+    a.faction_data.inventory.chars.Hero and a.faction_data.inventory.chars.Hero.bags[2589] == 12)
+
+  -- 3. Bank scan only while open; closing bank and firing BAG_UPDATE_DELAYED keeps saved bank snapshot
+  bank_accessible = true
+  fire('BANKFRAME_OPENED')
+  check('inv: open bank records character bank tab and account bank tab',
+    a.faction_data.inventory.chars.Hero.bank[2589] == 20 and a.faction_data.inventory.account_bank[2589] == 5)
+  bank_accessible = false
+  fire('BANKFRAME_CLOSED')
+  fire('BAG_UPDATE_DELAYED')
+  inv.scan_bank()
+  fire('BANKFRAME_OPENED') -- bank opens momentarily with 0 slots reported yet
+  fire('BANKFRAME_CLOSED')
+  check('inv: closed or 0-slot bank never wipes saved bank snapshot',
+    a.faction_data.inventory.chars.Hero.bank[2589] == 20 and a.faction_data.inventory.account_bank[2589] == 5)
+
+  -- 4. Mail scan records items and skips currency attachments; closed mail keeps snapshot
+  fire('MAIL_SHOW')
+  check('inv: open mail records item attachments and skips isCurrency',
+    a.faction_data.inventory.chars.Hero.mail[2589] == 7 and a.faction_data.inventory.chars.Hero.mail[9999] == nil)
+  fire('MAIL_CLOSED')
+  inbox = {}
+  inv.scan_mail()
+  check('inv: closed mail never wipes saved mail snapshot', a.faction_data.inventory.chars.Hero.mail[2589] == 7)
+
+  -- 5. Per-character breakdown sorted (current character first, then alts alphabetically) + tooltip
+  a.faction_data.inventory.chars.Zed = {class = 'ROGUE', bags = {[2589] = 3}, bank = {}, mail = {}}
+  a.faction_data.inventory.chars.Alice = {class = 'MAGE', bags = {[2589] = 4}, bank = {[2589] = 6}, mail = {}}
+  local total, entries, acc_bank = inv.item_breakdown(2589)
+  check('inv: item_breakdown sums self + alts + account bank',
+    total == (12 + 20 + 7 + 4 + 6 + 3 + 5) and acc_bank == 5 and #entries == 3)
+  check('inv: entries ordered Hero (You), Alice, Zed',
+    entries[1].name == 'Hero' and entries[1].is_self == true and entries[2].name == 'Alice' and entries[3].name == 'Zed')
+
+  tip_lines = {}
+  inv.add_tooltip_lines(tip, 2589)
+  check('inv: tooltip prints Owned total + per-character 6-arg lines + Account Bank',
+    tip_lines[1] and tip_lines[1].text == 'Owned: 57 total'
+    and tip_lines[2] and tip_lines[2].left == '  Hero (You)' and tip_lines[2].right == '12 bags, 20 bank, 7 mail'
+    and tip_lines[2].colors[6] ~= nil
+    and tip_lines[3] and tip_lines[3].left == '  Alice' and tip_lines[3].right == '4 bags, 6 bank'
+    and tip_lines[5] and tip_lines[5].left == '  Account Bank' and tip_lines[5].right == '5')
+
+  -- 6. Unified opt-out lifecycle: turning off tooltip while Count alts is off stops listeners
+  inv_box.__scripts.OnClick(inv_box)
+  tick() -- control.lua sweeps killed listeners on next tick
+  check('inv: turning off Inventory counts with Count alts off removes all listeners',
+    a.character_data.tooltip.inventory == false and inv.is_enabled() == false and a.listener_count() == base_listeners)
+
+  -- Turning on Count alts keeps tracking alive even if tooltip toggles on then off
+  a.set_shopping_count_alts(true)
+  check('inv: turning on Count alts activates tracking', inv.is_enabled() == true)
+  a.set_tooltip_inventory(true)
+  a.set_tooltip_inventory(false)
+  check('inv: turning off tooltip keeps tracking alive while Count alts is on', inv.is_enabled() == true)
+  a.set_shopping_count_alts(false)
+  tick()
+  check('inv: turning off both stops all listeners again', inv.is_enabled() == false and a.listener_count() == base_listeners)
+
+  -- 7. Slash commands & Options Clear inventory button
+  SlashCmdList.AUX('inventory on')
+  check('inv: /aux inventory on enables tracking', inv.is_enabled() == true)
+  SlashCmdList.AUX('clear inventory')
+  check('inv: /aux clear inventory clears alt entries and keeps current char bags while enabled',
+    a.faction_data.inventory.chars.Alice == nil and a.faction_data.inventory.account_bank[2589] == nil and inv.character_count() == 1)
+  SlashCmdList.AUX('tooltip inventory on')
+  check('inv: /aux tooltip inventory on enables tooltip lines', a.character_data.tooltip.inventory == true)
+  SlashCmdList.AUX('tooltip inventory off')
+  check('inv: /aux tooltip inventory off disables tooltip lines', a.character_data.tooltip.inventory == false)
+  local popped
+  local orig_popup = a.show_popup
+  a.show_popup = function(name) popped = name end
+  a.options_clear_inventory_button.__scripts.OnClick(a.options_clear_inventory_button)
+  a.show_popup = orig_popup
+  check('inv: Options Clear inventory opens confirmation popup', popped == 'AUX_CLEAR_INVENTORY_CONFIRM')
+
+  -- Restore clean default off state
+  a.set_alt_inventory(false)
+  inv.clear()
+  tick()
+  for i = #saved, 1, -1 do rawset(saved[i][1], saved[i][2], saved[i][3]) end
+end)
+
+-- 0.9.1 (FB-023, Kortan; Tyler 2026-11-22): Crafting Shopping List (Option A 4th sub-tab)
+try('0.9.1: FB-023 Crafting Shopping List', function()
+  local a = loadstring("select(2, ...) 'aux'; return _M")('auxForever', addon)
+  local inv = loadstring("select(2, ...) 'aux.core.inventory'; return _M")('auxForever', addon)
+  local search = loadstring("select(2, ...) 'aux.tabs.search'; return _M")('auxForever', addon)
+  local bar = loadstring("select(2, ...) 'aux.gui.buy_bar'; return _M")('auxForever', addon)
+  local saved = {}
+  local function set(t, k, v) tinsert(saved, {t, k, rawget(t, k)}); rawset(t, k, v) end
+  local function plain(t) return ((t or ''):gsub('|c%x%x%x%x%x%x%x%x', ''):gsub('|r', ''):gsub('FONT_COLOR_CODE_CLOSE', '')) end
+
+  -- 1. Pure shopping_tier_cost across multiple commodity tiers
+  local tiers = {
+    {count = 5, commodity_unit_price = 100},
+    {count = 10, commodity_unit_price = 150},
+  }
+  local tot, cov, avail, min_u, max_u = search.shopping_tier_cost(tiers, 8)
+  check('shop: shopping_tier_cost spans 2 tiers accurately (5x100 + 3x150 = 950)',
+    tot == 950 and cov == 8 and avail == 15 and min_u == 100 and max_u == 150)
+  local tot2, cov2 = search.shopping_tier_cost(tiers, 20)
+  check('shop: shopping_tier_cost reports short stock when need exceeds available',
+    tot2 == 2000 and cov2 == 15)
+
+  -- 2. Pure shopping_plan: duplicates merged, bags/alts/bought, vendor vs AH, limited vendor ignored, missing
+  set(G, 'UnitName', function() return 'Hero' end)
+  set(G, 'UnitClass', function() return 'Warrior', 'WARRIOR' end)
+  local bag_counts = {[501] = 2, [502] = 0, [503] = 0, [504] = 0, [505] = 0}
+  set(C_Item, 'GetItemCount', function(id) return bag_counts[id] or 0 end)
+  local old_mb = {
+    [502] = a.account_data.merchant_buy[502],
+    [503] = a.account_data.merchant_buy[503],
+    [103] = a.account_data.merchant_buy[103],
+  }
+  -- Real persisted merchant_buy entries: unit_price#limited (0 = unlimited, 1 = limited)
+  a.account_data.merchant_buy[502] = '25#0'
+  a.account_data.merchant_buy[503] = '10#1'
+
+  local fake_search = {
+    records = {
+      {item_id = 500, name = 'Test Bag', commodity = false, buyout_price = 5000, unit_buyout_price = 5000, auction_count = 1, count = 1},
+      {item_id = 501, name = 'Bolt Cloth', commodity = true, count = 5, commodity_unit_price = 100, unit_buyout_price = 100, buyout_price = 500},
+      {item_id = 501, name = 'Bolt Cloth', commodity = true, count = 10, commodity_unit_price = 150, unit_buyout_price = 150, buyout_price = 1500},
+      {item_id = 502, name = 'Rune Thread', commodity = true, count = 20, commodity_unit_price = 100, unit_buyout_price = 100, buyout_price = 2000},
+      {item_id = 503, name = 'Limited Herb', commodity = true, count = 10, commodity_unit_price = 80, unit_buyout_price = 80, buyout_price = 800},
+      {item_id = 505, name = 'Gear Piece', commodity = false, buyout_price = 300, unit_buyout_price = 300, auction_count = 1, count = 1, auction_id = 8801},
+    },
+  }
+  local parts = {
+    recipe_id = 7777,
+    name = 'Test Bag',
+    output = {item_id = 500, count = 1},
+    reagents = {
+      {item_id = 501, count = 3},
+      {item_id = 501, count = 2}, -- duplicate slot merged to 5 per craft
+      {item_id = 502, count = 2},
+      {item_id = 503, count = 2},
+      {item_id = 504, count = 1},
+      {item_id = 505, count = 1},
+    },
+  }
+  -- Seed alt with 6 Bolt Cloth, while alt tracking is off -> must NOT be counted
+  a.faction_data.inventory.chars.Alt = {class = 'MAGE', bags = {[501] = 6}, bank = {}, mail = {}}
+  local plan = search.shopping_plan(parts, fake_search, 2, false, {})
+  check('shop: duplicate reagent merged (5 per craft x 2 = 10)', #plan.rows == 5 and plan.rows[1].required == 10)
+  check('shop: Have uses bags only when include_alts is false (ignores alt 6)', plan.rows[1].have == 2 and plan.rows[1].need == 8)
+  check('shop: multi-tier AH total for 8 Bolt Cloth is 950c', plan.rows[1].best_source == 'ah' and plan.rows[1].buy_total == 950)
+  check('shop: unlimited vendor beats AH and computes vendor_saves', plan.rows[2].best_source == 'vendor' and plan.rows[2].buy_total == 100 and plan.rows[2].vendor_saves == 300)
+  check('shop: limited vendor ignored in favor of AH', plan.rows[3].best_source == 'ah' and plan.rows[3].buy_total == 320)
+  check('shop: missing reagent marked not listed', plan.rows[4].best_source == 'missing' and plan.missing_count == 1)
+  check('shop: non-commodity gear reagent priced from cheapest available auction (1 listed @ 300c, short)',
+    plan.rows[5].best_source == 'ah' and plan.rows[5].buy_total == 300 and plan.rows[5].ah_covered == 1 and plan.rows[5].short == true)
+  check('shop: summary totals separate AH and Vendor costs', plan.ah_cost == (950 + 320 + 300) and plan.vendor_cost == 100 and plan.still_to_buy == 1670)
+
+  -- Enable alt tracking + include_alts -> alt's 6 Bolt Cloth subtracted!
+  a.set_shopping_count_alts(true)
+  local plan_alts = search.shopping_plan(parts, fake_search, 2, true, {[501] = 2})
+  check('shop: include_alts + bought_map covers Bolt Cloth to Done',
+    plan_alts.rows[1].have == 10 and plan_alts.rows[1].need == 0 and plan_alts.rows[1].best_source == 'done')
+  a.set_shopping_count_alts(false)
+
+  -- 3. UI flow: empty state, Professions recipe search opens SHOPPING sub-tab directly, craft stepper,
+  --    vendor-cheaper still buyable on AH (inform, never refuse), right-click preserves shopping list
+  search.clear_shopping_list()
+  search.set_subtab(search.SHOPPING)
+  check('shop: empty state shown when no recipe loaded', search.shopping_empty_panel.__shown == true)
+  check('shop: frame.shopping has zero OnUpdate handlers', search.frame.shopping.__scripts.OnUpdate == nil)
+
+  local items = ROBES()
+  local run, restore = fake_ah(items)
+  G.C_TradeSkillUI = {
+    GetRecipeSchematic = function(id)
+      if id == 12046 then
+        return {
+          name = 'Robe Kit',
+          outputItemID = 101,
+          quantityMin = 1,
+          reagentSlotSchematics = {
+            {required = true, quantityRequired = 3, reagents = {{itemID = 102}}},
+            {required = true, quantityRequired = 1, reagents = {{itemID = 103}}},
+          },
+        }
+      end
+    end,
+  }
+  a.account_data.merchant_buy[103] = '500#0' -- vendor 5s beats AH 2g 20s
+  search.search_recipe(12046)
+  run(120)
+  check('shop: recipe search opens Shopping List 4th sub-tab directly',
+    search.frame.shopping.__shown == true and search.frame.results.__shown == false)
+  check('shop: title and sub-tab badge populated for loaded recipe',
+    plain(search.shopping_title_label.__text):find('Robe Kit', 1, true) ~= nil
+    and plain(search.shopping_list_button.__text):find('Shopping List  1', 1, true) ~= nil)
+
+  -- Craft stepper + updates craft_count, header column "For 2", and required quantities
+  search.shopping_plus_button.__scripts.OnClick(search.shopping_plus_button)
+  local _, craft_n, _, live_plan = search.shopping_state()
+  check('shop: plus button increments craft count to 2 and doubles required',
+    craft_n == 2 and live_plan.rows[1].required == 6 and search.shopping_listing.colInfo[2].name == 'For 2')
+  search.shopping_minus_button.__scripts.OnClick(search.shopping_minus_button)
+  _, craft_n = search.shopping_state()
+  check('shop: minus button decrements craft count back to 1', craft_n == 1)
+
+  -- Inform, never refuse: clicking vendor-cheaper row (item 103, vendor 5s vs AH 2g 20s) still loads AH buy bar
+  local vendor_row_data = search.shopping_listing.rowData[2]
+  search.shopping_listing.handlers.OnClick(search.shopping_listing, vendor_row_data, nil, 'LeftButton')
+  local l1 = bar.lines()
+  check('shop: clicking vendor-cheaper row warns in buy bar while keeping AH Buy enabled',
+    plain(l1):find('Cheaper at a vendor', 1, true) ~= nil and bar.primary_button:IsEnabled() == true)
+
+  -- Right-clicking a material searches that item in Search Results without clobbering Shopping List
+  search.shopping_listing.handlers.OnClick(search.shopping_listing, search.shopping_listing.rowData[1], nil, 'RightButton')
+  run(60)
+  check('shop: right-click jumps to Search Results for exact item',
+    search.frame.results.__shown == true and search.search_box:GetText() == 'greenweave robe/exact')
+  search.set_subtab(search.SHOPPING)
+  local kept_search = search.shopping_state()
+  check('shop: returning to Shopping List keeps the loaded recipe intact',
+    kept_search ~= nil and kept_search.recipe and kept_search.recipe.name == 'Robe Kit')
+
+  -- Hover tooltip emits Shopping List breakdown and click hint
+  local tip_added = {}
+  local real_owner, real_link, real_line, real_dbl, real_show = rawget(GameTooltip, 'SetOwner'), rawget(GameTooltip, 'SetHyperlink'), rawget(GameTooltip, 'AddLine'), rawget(GameTooltip, 'AddDoubleLine'), rawget(GameTooltip, 'Show')
+  rawset(GameTooltip, 'SetOwner', function() end)
+  rawset(GameTooltip, 'SetHyperlink', function(_, l) tinsert(tip_added, 'link:' .. tostring(l)) end)
+  rawset(GameTooltip, 'AddLine', function(_, t) tinsert(tip_added, tostring(t)) end)
+  rawset(GameTooltip, 'AddDoubleLine', function(_, a1, a2) tinsert(tip_added, tostring(a1) .. '=' .. tostring(a2)) end)
+  rawset(GameTooltip, 'Show', function() end)
+  search.shopping_listing.handlers.OnEnter(search.shopping_listing, search.shopping_listing.rowData[1], new_frame())
+  rawset(GameTooltip, 'SetOwner', real_owner)
+  rawset(GameTooltip, 'SetHyperlink', real_link)
+  rawset(GameTooltip, 'AddLine', real_line)
+  rawset(GameTooltip, 'AddDoubleLine', real_dbl)
+  rawset(GameTooltip, 'Show', real_show)
+  local tip_blob = table.concat(tip_added, '\n')
+  check('shop: hovering row sets item hyperlink, Shopping List counts, and click hint',
+    tip_blob:find('item:102', 1, true) ~= nil and tip_blob:find('Shopping List', 1, true) ~= nil and tip_blob:find('Right-click=search listings', 1, true) ~= nil)
+
+  -- AUCTION_HOUSE_CLOSED wipes shopping_bought
+  local _, _, _, _, bought_tbl = search.shopping_state()
+  bought_tbl[102] = 5
+  fire('AUCTION_HOUSE_CLOSED')
+  check('shop: closing the auction house clears per-visit bought counts', bought_tbl[102] == nil)
+
+  -- Restore everything cleanly
+  search.clear_shopping_list()
+  search.set_subtab(search.RESULTS)
+  for k, v in pairs(old_mb) do a.account_data.merchant_buy[k] = v end
+  if old_mb[502] == nil then a.account_data.merchant_buy[502] = nil end
+  if old_mb[503] == nil then a.account_data.merchant_buy[503] = nil end
+  if old_mb[103] == nil then a.account_data.merchant_buy[103] = nil end
+  G.C_TradeSkillUI = nil
+  inv.clear()
+  restore()
+  for i = #saved, 1, -1 do rawset(saved[i][1], saved[i][2], saved[i][3]) end
+end)
+
 -- 0.9.0.1 (FB-067, Tyler): multi-item gear posts (2+ items) waited only for bag_count < bags_before
 -- (true as soon as item 1 left), capped an entire batch at 5 seconds total because intermediate
 -- AUCTION_MULTISELL_UPDATE events never reset updated_at, and never synced the Post tab bag list
@@ -8287,6 +8664,562 @@ try('0.9.0.1 FB-067: multisell bag count, >5s batch timer, two-slot commodity, a
   scan.abort()
   post.selected_item = nil
   for i = #saved, 1, -1 do rawset(saved[i][1], saved[i][2], saved[i][3]) end
+end)
+
+-- 0.9.1 build 2 (FB-065, marcus4555; E12 Seen 2026-11-25): parent realm/ruleset keying,
+-- Forever character surnames, and safe one-time SavedVariables migration across subrealms.
+try('0.9.1 FB-065: Region-Ruleset realm key, Forever surnames, and SavedVariables migration', function()
+  local a = loadstring("select(2, ...) 'aux'; return _M")('auxForever', addon)
+  local saved = {}
+  local function set(t, k, v) saved[#saved + 1] = {t, k, rawget(t, k)}; rawset(t, k, v) end
+
+  -- 1. realm_key() resolves Region-Ruleset from GetCurrentRegionName/Portal + C_GameRules even when GetRealmName() is ""
+  set(G, 'GetRealmName', function() return '' end)
+  set(G, 'GetCurrentRegionName', function() return 'US' end)
+  local active_rules = {}
+  set(G.C_GameRules, 'IsGameRuleActive', function(rule) return active_rules[rule] == true end)
+  check('FB-065: default US Normal key', a.realm_key() == 'US-Normal')
+  active_rules = {[Enum.GameRule.PvPRuleset] = true}
+  check('FB-065: US PvP key', a.realm_key() == 'US-PvP')
+  active_rules = {[Enum.GameRule.RPRuleset] = true}
+  check('FB-065: US RP key', a.realm_key() == 'US-RP')
+  active_rules = {[Enum.GameRule.RPRuleset] = true, [Enum.GameRule.PvPRuleset] = true}
+  check('FB-065: US RPPvP key', a.realm_key() == 'US-RPPvP')
+  active_rules = {[Enum.GameRule.HardcoreRuleset] = true}
+  check('FB-065: US Hardcore key', a.realm_key() == 'US-Hardcore')
+  -- Portal fallback when GetCurrentRegionName() is empty
+  set(G, 'GetCurrentRegionName', function() return '' end)
+  set(G.C_CVar, 'GetCVar', function(name) if name == 'Portal' then return 'eu' end end)
+  active_rules = {[Enum.GameRule.PvPRuleset] = true}
+  check('FB-065: falls back to C_CVar Portal when GetCurrentRegionName is blank', a.realm_key() == 'EU-PvP')
+
+  -- 2. player_name() joins Forever first + surname with CHARACTERNAME_SURNAME_SEPARATOR
+  set(G, 'UnitName', function() return 'Alder', 'Stone' end)
+  local full, first = a.player_name()
+  check('FB-065: player_name joins surname with separator', full == 'Alder Stone' and first == 'Alder')
+  set(G, 'UnitName', function() return 'Alder', nil end)
+  local full2, first2 = a.player_name()
+  check('FB-065: player_name without surname returns plain name', full2 == 'Alder' and first2 == 'Alder')
+
+  -- 3. One-time safe migration merges subrealms + blank key into US-Normal without touching PvP or EU
+  local sv = {
+    realm = {
+      ['CAMWOW US1 Realm 1 PvE'] = {
+        characters = {Alder = 1700000100},
+        favorite_searches = {{prettified = 'linen cloth/exact', auto_buy = false}},
+        recent_searches = {{prettified = 'copper ore'}},
+      },
+      [''] = {
+        characters = {Alder = 1700000500, Bankalt = 1700000400},
+        favorite_searches = {{prettified = 'linen cloth/exact'}, {prettified = 'silk cloth'}},
+        recent_searches = {{prettified = 'copper ore'}, {prettified = 'peacebloom'}},
+      },
+      ['CAMWOW US1 Realm 1 PvP'] = {
+        characters = {Pvpchar = 1700000200},
+        favorite_searches = {{prettified = 'swiftthistle'}},
+        recent_searches = {},
+      },
+      ['US-PvP'] = {
+        characters = {CanonPvp = 1700000300},
+        favorite_searches = {},
+        recent_searches = {},
+      },
+    },
+    faction = {
+      ['CAMWOW US1 Realm 1 PvE|Horde'] = {
+        history_version = 3,
+        price_keys_since = 20400,
+        history = {
+          ['2589:0'] = '20410#480#490#120#20409@495@90;20408@500@110',
+          ['2770:0'] = '20409#300#310#50#20408@305@40',
+        },
+        post = {['2589:0'] = '2#0#500#0'},
+        inventory = {chars = {Alder = {bags = {[2589] = 10}, bank = {}, mail = {}}}, account_bank = {[2589] = 20}},
+      },
+      ['|Horde'] = {
+        history_version = 3,
+        price_keys_since = 20411,
+        history = {
+          ['2589:0'] = '20412#500#520#100#20411@510@80',
+        },
+        post = {['2770:0'] = '2#0#350#0'},
+        inventory = {chars = {}, account_bank = {}},
+      },
+      ['CAMWOW US1 Realm 1 PvP|Horde'] = {
+        history_version = 3,
+        history = {['2589:0'] = '20412#999#999#10#'},
+        post = {},
+      },
+      ['EU-Normal|Horde'] = {
+        history_version = 3,
+        history = {['2589:0'] = '20412#777#777#10#'},
+        post = {},
+      },
+    },
+    character = {
+      ['CAMWOW US1 Realm 1 PvE|Alder'] = {
+        tooltip = {value = true, daily = true, inventory = false},
+        bid_auction_ids = {101, 102},
+      },
+      ['|Alder'] = {
+        tooltip = {value = true, daily = false, inventory = true},
+        bid_auction_ids = {102, 103},
+      },
+      ['CAMWOW US1 Realm 1 PvP|Alder'] = {
+        tooltip = {value = false},
+        bid_auction_ids = {999},
+      },
+    },
+  }
+  local did = a.migrate_saved_data(sv, 'US-Normal', 'Horde', 'Alder Stone', 'Alder')
+  check('FB-065 migrate: reports migration ran', did == true)
+  check('FB-065 migrate: merges favorites uniquely and removes consumed realm keys',
+    sv.realm['US-Normal'] and #sv.realm['US-Normal'].favorite_searches == 2
+    and sv.realm['US-Normal'].characters.Alder == 1700000500
+    and sv.realm['CAMWOW US1 Realm 1 PvE'] == nil and sv.realm[''] == nil)
+  check('FB-065 migrate: leaves PvP and canonical US-PvP realm keys untouched',
+    sv.realm['CAMWOW US1 Realm 1 PvP'] ~= nil and sv.realm['US-PvP'] ~= nil)
+  local merged_linen = sv.faction['US-Normal|Horde'] and sv.faction['US-Normal|Horde'].history['2589:0']
+  check('FB-065 migrate: combines daily history points across subrealms + blank key',
+    merged_linen == '20412#500#520#100#20411@510@80;20410@490@120;20409@495@90;20408@500@110')
+  check('FB-065 migrate: preserves non-colliding items, post prices, earliest price_keys_since, and removes old faction keys',
+    sv.faction['US-Normal|Horde'].history['2770:0'] == '20409#300#310#50#20408@305@40'
+    and sv.faction['US-Normal|Horde'].post['2589:0'] == '2#0#500#0'
+    and sv.faction['US-Normal|Horde'].post['2770:0'] == '2#0#350#0'
+    and sv.faction['US-Normal|Horde'].price_keys_since == 20400
+    and sv.faction['CAMWOW US1 Realm 1 PvE|Horde'] == nil and sv.faction['|Horde'] == nil)
+  check('FB-065 migrate: upgrades first-name-only inventory char entry to full Forever surname',
+    sv.faction['US-Normal|Horde'].inventory.chars['Alder Stone'] ~= nil
+    and sv.faction['US-Normal|Horde'].inventory.chars['Alder'] == nil)
+  check('FB-065 migrate: does NOT touch PvP or EU faction tables',
+    sv.faction['CAMWOW US1 Realm 1 PvP|Horde'] ~= nil and sv.faction['EU-Normal|Horde'] ~= nil)
+  check('FB-065 migrate: migrates character tooltip prefs (latest blank key wins) and merges bid IDs into surname key',
+    sv.character['US-Normal|Alder Stone']
+    and sv.character['US-Normal|Alder Stone'].tooltip.inventory == true
+    and sv.character['US-Normal|Alder Stone'].tooltip.daily == false
+    and #sv.character['US-Normal|Alder Stone'].bid_auction_ids == 3
+    and sv.character['CAMWOW US1 Realm 1 PvE|Alder'] == nil and sv.character['|Alder'] == nil
+    and sv.character['CAMWOW US1 Realm 1 PvP|Alder'] ~= nil)
+
+  -- 4. Regression (0.10 build 1 live bug, Tyler 2026-11-30): troll listings over 214,748g
+  -- (e.g. 99999992200 copper > 32-bit INT_MAX) crashed merge_history_line with %d integer overflow.
+  local sv_big = {
+    realm = {},
+    character = {},
+    faction = {
+      ['CAMWOW US1 Realm 1 PvE|Horde'] = {
+        history_version = 3,
+        history = {
+          ['99901:0'] = '20777#470000#470000#9#20774@527700@13;20767@99999992200@1',
+        },
+      },
+      ['|Horde'] = {
+        history_version = 3,
+        history = {
+          ['99901:0'] = '20786#689889#689889#11#20782@580000@;20777@640000@18',
+        },
+      },
+    },
+  }
+  local did_big = a.migrate_saved_data(sv_big, 'US-Normal', 'Horde', 'Alder Stone', 'Alder')
+  local merged_big = sv_big.faction['US-Normal|Horde'] and sv_big.faction['US-Normal|Horde'].history['99901:0']
+  check('FB-065 migrate: merges >32-bit copper prices without integer overflow and preserves blank units',
+    did_big == true
+    and merged_big == '20786#689889#689889#11#20782@580000@;20777@640000@18;20774@527700@13;20767@99999992200@1')
+
+  for i = #saved, 1, -1 do rawset(saved[i][1], saved[i][2], saved[i][3]) end
+end)
+
+-- 0.9.1 build 2 (FB-076, reebs071): recipe tooltips on Forever put the recipe ID in data.id and
+-- the nested crafted item in data.hyperlink. auxForever must price the recipe, not the crafted item.
+try('0.9.1 FB-076: recipe tooltip resolves recipe item instead of crafted item', function()
+  local tip_mod = loadstring("select(2, ...) 'aux.core.tooltip'; return _M")('auxForever', addon)
+  local history = loadstring("select(2, ...) 'aux.core.history'; return _M")('auxForever', addon)
+  local saved = {}
+  local function set(t, k, v) saved[#saved + 1] = {t, k, rawget(t, k)}; rawset(t, k, v) end
+
+  local recipe_id, crafted_id = 3609, 2857
+  local recipe_link = '|cff1eff00|Hitem:3609::::::::1::::::::|h[Plans: Copper Chain Vest]|h|r'
+  local crafted_link = '|cffffffff|Hitem:2857::::::::1::::::::|h[Copper Chain Vest]|h|r'
+  local suffix_link = '|cff1eff00|Hitem:14131::::::::24:1487::1:1:14320:::::|h[Ritual Belt of Arcane Protection]|h|r'
+
+  -- 1. Bag recipe: data.guid resolves recipe while data.hyperlink points to crafted item
+  set(G.C_Item, 'GetItemLinkByGUID', function(guid)
+    if guid == 'Item-recipe-guid' then return recipe_link end
+  end)
+  local bag_tip = new_frame('BagRecipeTip')
+  rawset(bag_tip, 'GetItem', function() return 'Copper Chain Vest', crafted_link end)
+  local got_bag = tip_mod.tooltip_link(bag_tip, {id = recipe_id, guid = 'Item-recipe-guid', hyperlink = crafted_link})
+  check('FB-076 bag recipe: prefers data.guid matching data.id over nested crafted data.hyperlink',
+    got_bag == recipe_link)
+
+  -- 2. AH / vendor / chat recipe (no data.guid): data.hyperlink and GetItem both return crafted item
+  set(G, 'GetItemInfo', function(q)
+    if q == recipe_id or (type(q) == 'string' and q:find('item:3609', 1, true)) then
+      return 'Plans: Copper Chain Vest', recipe_link, 2, 10, 1, 'Recipe', 'Blacksmithing', 1, '', 1, 250
+    elseif q == crafted_id or (type(q) == 'string' and q:find('item:2857', 1, true)) then
+      return 'Copper Chain Vest', crafted_link, 1, 10, 1, 'Armor', 'Mail', 1, 'INVTYPE_CHEST', 1, 80
+    end
+  end)
+  local ah_tip = new_frame('AHRecipeTip')
+  rawset(ah_tip, 'GetItem', function() return 'Copper Chain Vest', crafted_link end)
+  local got_ah = tip_mod.tooltip_link(ah_tip, {id = recipe_id, hyperlink = crafted_link})
+  check('FB-076 AH recipe: rejects crafted hyperlink when data.id differs and resolves recipe link',
+    got_ah == recipe_link)
+
+  -- 3. Full post-call test: tooltip prints recipe Value (45s -> 45) and Vendor (2s 50c -> 2.50), NOT crafted item (3 / 0.80)
+  set(G, 'ITEM_BIND_ON_PICKUP', 'Binds when picked up')
+  set(G, 'ITEM_BIND_QUEST', 'Quest Item')
+  set(G, 'ITEM_SOULBOUND', 'Soulbound')
+  history.record_view('3609:0', {4500, 2})
+  history.record_view('2857:0', {300, 5})
+  local lines = {}
+  local real_add = rawget(GameTooltip, 'AddLine')
+  local real_get = rawget(GameTooltip, 'GetItem')
+  rawset(GameTooltip, 'AddLine', function(self, text) lines[#lines + 1] = tostring(text) end)
+  rawset(GameTooltip, 'GetItem', function() return 'Copper Chain Vest', crafted_link end)
+  tooltip_post_calls[Enum.TooltipDataType.Item](GameTooltip, {id = recipe_id, hyperlink = crafted_link, lines = {}})
+  rawset(GameTooltip, 'AddLine', real_add)
+  rawset(GameTooltip, 'GetItem', real_get)
+  local joined = table.concat(lines, '\n'):gsub('|c%x%x%x%x%x%x%x%x', ''):gsub('|r', ''):gsub('FONT_COLOR_CODE_CLOSE', '')
+  check('FB-076 live post-call: shows recipe Value (45s -> 45) and Vendor (2s 50c -> 2.50), not crafted item (3 / 0.80)',
+    joined:find('Value: 45', 1, true) ~= nil and joined:find('Vendor: 2.50', 1, true) ~= nil
+    and joined:find('Value: 3', 1, true) == nil and joined:find('Vendor: 0.80', 1, true) == nil)
+
+  -- 4. Random-suffix gear whose data.id matches keeps its full hyperlink intact
+  local got_gear = tip_mod.tooltip_link(ah_tip, {id = 14131, hyperlink = suffix_link})
+  check('FB-076 normal suffixed gear: preserves full hyperlink when item ID matches data.id',
+    got_gear == suffix_link)
+
+  -- 5. Secret data.id returns nil safely (FB-056)
+  set(G, 'issecretvalue', function(v) return v == 'SECRET' end)
+  check('FB-076 secret data.id returns nil without error',
+    tip_mod.tooltip_link(ah_tip, {id = 'SECRET', hyperlink = recipe_link}) == nil)
+
+  for i = #saved, 1, -1 do rawset(saved[i][1], saved[i][2], saved[i][3]) end
+end)
+
+-- 0.9.1 build 2 (FB-073, user_dukecs8kvla8mj40 & marstech1): panel/SetPoint re-parking without OnUpdate
+try('0.9.1 FB-073: Blizzard UI re-parks on panel layout at full scale without OnUpdate', function()
+  local a = loadstring("select(2, ...) 'aux'; return _M")('auxForever', addon)
+  local saved = {}
+  local function set(t, k, v) saved[#saved + 1] = {t, k, rawget(t, k)}; rawset(t, k, v) end
+
+  local scale_calls = 0
+  local cur_pt = {'TOPLEFT', UIParent, 'TOPLEFT', 24, -104}
+  set(AuctionHouseFrame, 'SetScale', function() scale_calls = scale_calls + 1 end)
+  set(AuctionHouseFrame, 'GetNumPoints', function() return 1 end)
+  set(AuctionHouseFrame, 'GetPoint', function() return unpack(cur_pt) end)
+  set(AuctionHouseFrame, 'SetPoint', function(self, p, r, rp, x, y) cur_pt = {p, r, rp, x, y} end)
+
+  a.set_blizzard_frame_shown(false)
+  check('FB-073: parks off-screen at x <= -10000 and never calls SetScale', cur_pt[4] <= -10000 and scale_calls == 0)
+  -- Simulate Blizzard moving AuctionHouseFrame back on-screen during a side panel update
+  cur_pt = {'TOPLEFT', UIParent, 'TOPLEFT', 40, -110}
+  a.park_blizzard_frame()
+  check('FB-073: re-parks off-screen after layout move while hidden', cur_pt[4] <= -10000 and scale_calls == 0)
+  -- Clicking Blizzard UI restores the latest layout position (40, -110) cleanly
+  a.set_blizzard_frame_shown(true)
+  check('FB-073: restores latest layout position (40, -110) on show at full scale',
+    cur_pt[4] == 40 and cur_pt[5] == -110 and scale_calls == 0)
+  a.set_blizzard_frame_shown(false)
+  check('FB-073: AuctionHouseFrame has no OnUpdate script added', AuctionHouseFrame.__scripts.OnUpdate == nil)
+
+  for i = #saved, 1, -1 do rawset(saved[i][1], saved[i][2], saved[i][3]) end
+end)
+
+-- 0.9.1 build 2 (FB-072, sarrathsilentstrider): Waylaid Crate named color tags (|cnIQ1:),
+-- never locking a Waylaid Crate to false on early bag hovers, and rendered-line fallback.
+try('0.9.1 FB-072: Waylaid Crate named color tags, late spell load, and rendered line fallback', function()
+  local search = loadstring("select(2, ...) 'aux.tabs.search'; return _M")('auxForever', addon)
+  local saved = {}
+  local function set(t, k, v) saved[#saved + 1] = {t, k, rawget(t, k)}; rawset(t, k, v) end
+
+  -- 1. Named color tags like |cnIQ1: (Apprentice Curiosities) parse cleanly
+  local raw_apprentice = {
+    'Waylaid Crate: Apprentice Curiosities',
+    'Use: Fill the crate with any bundle from the following list:|cnIQ1:\n- 20 Strange Dust\n- 4 Greater Magic Essence\n- 6 Small Glimmering Shard\n- 2 Large Glimmering Shard|r',
+  }
+  local b1 = search.crate_bundles_from_text(raw_apprentice)
+  check('FB-072: strips |cnIQ1: wrapper and parses all 4 Apprentice Curiosities bundles',
+    b1 and #b1 == 4 and b1[1].name == 'Strange Dust' and b1[1].count == 20 and b1[4].name == 'Large Glimmering Shard' and b1[4].count == 2)
+
+  local per_row_colored = {
+    'Waylaid Crate: Apprentice Curiosities',
+    'Use: Fill the crate with any bundle from the following list:',
+    '|cnIQ1:- 20 Strange Dust|r',
+    '|cnIQ1:- 4 Greater Magic Essence|r',
+  }
+  local b2 = search.crate_bundles_from_text(per_row_colored)
+  check('FB-072: strips |cnIQ1: prefix on individual bullet rows',
+    b2 and #b2 == 2 and b2[1].name == 'Strange Dust' and b2[2].name == 'Greater Magic Essence')
+
+  -- 2. Repeated early bag hovers (even with GetItemSpell returning nil) never lock a Waylaid Crate to false
+  local crate_id = 248685
+  set(G, 'GetItemInfo', function(q)
+    if q == crate_id or (type(q) == 'string' and q:find('item:248685', 1, true)) then
+      return 'Waylaid Crate: Apprentice Curiosities', '|cff1eff00|Hitem:248685::::::0:0|h[Waylaid Crate: Apprentice Curiosities]|h|r', 2, 10, 1, 'Miscellaneous', 'Junk', 1, '', 1, 0
+    end
+  end)
+  set(G.C_Item, 'GetItemSpell', function() return nil, nil end)
+  check('FB-072: early bag hover 1 returns nil without locking out',
+    search.crate_bundles(crate_id, {'Waylaid Crate: Apprentice Curiosities', 'Requires Level 10'}) == nil)
+  check('FB-072: early bag hover 2 returns nil without locking out',
+    search.crate_bundles(crate_id, {'Waylaid Crate: Apprentice Curiosities', 'Requires Level 10'}) == nil)
+  check('FB-072: early bag hover 3 returns nil without locking out',
+    search.crate_bundles(crate_id, {'Waylaid Crate: Apprentice Curiosities', 'Requires Level 10'}) == nil)
+  local loaded = search.crate_bundles(crate_id, raw_apprentice)
+  check('FB-072: once Use text arrives, crate bundles are detected and cached',
+    loaded and #loaded == 4 and search.crate_bundles(crate_id) == loaded)
+
+  -- 3. tooltip_texts falls back to rendered TextLeft lines even when data.lines is present but omits Use text
+  local tip = new_frame('CrateFallbackTip')
+  rawset(tip, 'GetName', function() return 'CrateFallbackTip' end)
+  rawset(tip, 'NumLines', function() return 2 end)
+  G.CrateFallbackTipTextLeft1 = {GetText = function() return 'Waylaid Crate: Apprentice Curiosities' end}
+  G.CrateFallbackTipTextLeft2 = {GetText = function() return raw_apprentice[2] end}
+  local merged_texts = search.tooltip_texts(tip, {lines = {{leftText = 'Waylaid Crate: Apprentice Curiosities'}}})
+  local b3 = search.crate_bundles_from_text(merged_texts)
+  check('FB-072: tooltip_texts appends rendered lines omitted by data.lines', b3 and #b3 == 4)
+  G.CrateFallbackTipTextLeft1, G.CrateFallbackTipTextLeft2 = nil, nil
+
+  for i = #saved, 1, -1 do rawset(saved[i][1], saved[i][2], saved[i][3]) end
+end)
+
+-- 0.9.1 build 2: Alt Inventory tracks active AH listings (bags, bank, AH, mail) on OWNED_AUCTIONS_UPDATED
+try('0.9.1 Alt Inventory: tracks active AH listings (excluding sold) in tooltips and shopping counts', function()
+  local inv = loadstring("select(2, ...) 'aux.core.inventory'; return _M")('auxForever', addon)
+  local a = loadstring("select(2, ...) 'aux'; return _M")('auxForever', addon)
+  local saved = {}
+  local function set(t, k, v) saved[#saved + 1] = {t, k, rawget(t, k)}; rawset(t, k, v) end
+
+  local owned_list = {
+    {itemKey = {itemID = 2589}, quantity = 15, status = Enum.AuctionStatus.Active},
+    {itemKey = {itemID = 2589}, quantity = 5, status = Enum.AuctionStatus.Active},
+    {itemKey = {itemID = 2589}, quantity = 10, status = Enum.AuctionStatus.Sold},
+  }
+  set(G.C_AuctionHouse, 'GetNumOwnedAuctions', function() return #owned_list end)
+  set(G.C_AuctionHouse, 'GetOwnedAuctionInfo', function(i) return owned_list[i] end)
+  set(G.C_Item, 'GetItemCount', function(id) return id == 2589 and 4 or 0 end)
+  set(G, 'UnitName', function() return 'Alder', 'Stone' end)
+
+  -- Off by default: OWNED_AUCTIONS_UPDATED writes nothing
+  inv.set_enabled(false)
+  inv.clear()
+  fire('OWNED_AUCTIONS_UPDATED')
+  check('Alt Inventory AH: disabled does not record AH auctions', inv.character_count() == 0)
+
+  -- Turn on opt-in tracking and fire OWNED_AUCTIONS_UPDATED
+  inv.set_enabled(true)
+  fire('OWNED_AUCTIONS_UPDATED')
+  local total, entries = inv.item_breakdown(2589)
+  check('Alt Inventory AH: counts active auctions (20) + bags (4), excludes sold (10), keyed by surname',
+    total == 24 and #entries == 1 and entries[1].name == 'Alder Stone'
+    and entries[1].bags == 4 and entries[1].ah == 20)
+  local tip_lines = {}
+  local fake_tip = {
+    AddLine = function(_, l) tip_lines[#tip_lines + 1] = l end,
+    AddDoubleLine = function(_, l, r) tip_lines[#tip_lines + 1] = l .. '|' .. r end,
+  }
+  inv.add_tooltip_lines(fake_tip, 2589)
+  local joined = table.concat(tip_lines, '\n')
+  check('Alt Inventory AH: tooltip shows bags and AH cleanly',
+    joined:find('Owned: 24', 1, true) ~= nil and joined:find('4 bags, 20 AH', 1, true) ~= nil)
+  local sb, extra = inv.shopping_counts(2589, true)
+  check('Alt Inventory AH: shopping_counts includes AH in extra when Count alts is on', sb == 4 and extra == 20)
+
+  -- Clean up
+  inv.set_enabled(false)
+  inv.clear()
+  for i = #saved, 1, -1 do rawset(saved[i][1], saved[i][2], saved[i][3]) end
+end)
+
+-- 0.9.1 build 2 (FB-077, ThePurplePhoenixx): sortable Total column (qty x price per item) in Auctions tab
+try('0.9.1 FB-077: Auctions tab Total column displays and sorts qty x price per item', function()
+  local auctions = loadstring("select(2, ...) 'aux.tabs.auctions'; return _M")('auxForever', addon)
+  local total_col, sum_w
+  sum_w = 0
+  for _, c in ipairs(auctions.columns) do
+    sum_w = sum_w + (c.width or 0)
+    if c.title == 'Total' then total_col = c end
+  end
+  check('FB-077: Auctions tab has Total column and total width fits cleanly (<= 1.0)',
+    total_col ~= nil and sum_w <= 1.0001 and auctions.columns[7].title == 'Total')
+  check('FB-077: default primary sort stays Status (col 9) with Item (col 3) tiebreak',
+    auctions.listing.sorts[1] and auctions.listing.columns[auctions.listing.sorts[1].index].title == 'Status'
+    and auctions.listing.sorts[2] and auctions.listing.columns[auctions.listing.sorts[2].index].title == 'Item')
+
+  local cell = {text = new_frame()}
+  local rec_small = {count = 1, unit_buyout_price = 1000, buyout_price = 1000} -- 1 x 10s = 10s
+  local rec_big = {count = 20, unit_buyout_price = 250, buyout_price = 5000} -- 20 x 2s 50c = 50s
+  local rec_none = {count = 1, unit_buyout_price = 0, buyout_price = 0}
+  total_col.fill(cell, rec_big)
+  local formatted = tostring(cell.text.__text):gsub('|c%x%x%x%x%x%x%x%x', ''):gsub('|r', '')
+  check('FB-077: Total column formats 20 x 2s 50c as 50s', formatted == '50s')
+  total_col.fill(cell, rec_none)
+  check('FB-077: Total column shows --- when no buyout', cell.text.__text == '---')
+  -- rec_big has smaller unit price (2s 50c vs 10s) but larger total (50s vs 10s); sort_util LT=1, GT=2
+  local sort_util = loadstring("select(2, ...) 'aux.util.sort'; return _M")('auxForever', addon)
+  check('FB-077: Total column sorts by total buyout rather than unit price',
+    total_col.cmp(rec_small, rec_big, false) == sort_util.LT and total_col.cmp(rec_big, rec_small, false) == sort_util.GT)
+end)
+
+-- Companion App integration: read-only AUX_COMPANION_DATA (auxForever_AppData\prices.lua)
+try('Companion App prices: matching, safety, suffix isolation, local override, Settings & Auto Full scan', function()
+  local a = loadstring("select(2, ...) 'aux'; return _M")('auxForever', addon)
+  local history = loadstring("select(2, ...) 'aux.core.history'; return _M")('auxForever', addon)
+  local money = loadstring("select(2, ...) 'aux.util.money'; return _M")('auxForever', addon)
+  local saved = {}
+  local function set(t, k, v) saved[#saved + 1] = {t, k, rawget(t, k)}; rawset(t, k, v) end
+
+  local now = os.time()
+  set(G, 'GetCurrentRegionName', function() return 'US' end)
+  set(G, 'UnitFactionGroup', function() return 'Alliance' end)
+  set(G.C_GameRules, 'IsGameRuleActive', function() return false end) -- US-Normal
+  set(G, 'AUX_COMPANION_DATA', {
+    version = 1,
+    region = 'us',
+    updated = now - 600, -- 10 minutes ago (fresh)
+    markets = {
+      ['normal-alliance'] = {
+        house = 111,
+        updated = now - 600,
+        count = 2,
+        items = {
+          [992589] = { 23, 21, 26, 14820, 14 },
+          [994575] = { 9000, 8500, 9500, 12, 10 },
+        },
+      },
+      ['normal-horde'] = {
+        house = 114,
+        updated = now - 600,
+        count = 1,
+        items = { [992589] = { 999, 999, 999, 1, 14 } },
+      },
+    },
+  })
+  history.invalidate_cache()
+
+  -- 1. Matches US-Normal Alliance and ignores Horde market
+  local st = history.companion_status(now)
+  check('Companion: resolves us/normal-alliance for US Normal Alliance character',
+    st ~= nil and st.enabled and st.fresh and st.region == 'us' and st.market == 'normal-alliance' and st.count == 2)
+  local lat, age = history.latest('992589:0')
+  local usual, complete = history.value_and_complete_days('992589:0')
+  check('Companion: plain item uses companion market (23c), lowest (21c), usual (26c) and 14 complete days with zero local scans',
+    lat == 23 and age == 0 and history.market_value('992589:0') == 21 and usual == 26 and complete == 14)
+
+  -- 2. Random-suffix gear ("994575:of the wolf") does NOT accidentally read base item 994575 companion price
+  check('Companion: suffixed gear price key ignores plain base item ID from API',
+    history.latest('994575:of the wolf') == nil and history.value('994575:of the wolf') == nil)
+
+  -- 3. /aux price report prints Companion App details even with zero local scans
+  local rep = table.concat(history.report('992589:0', function(c) return money.to_string(c, nil, true) end), '\n')
+  check('Companion: /aux price report includes Companion App summary',
+    rep:find('Companion App (us/normal-alliance', 1, true) ~= nil and rep:find('14820 listed', 1, true) ~= nil)
+
+  -- 4. Newer in-game scan overrides companion latest while keeping 14-day companion usual
+  history.record_view('992589:0', { 35, 100 })
+  local lat_after = history.latest('992589:0')
+  local usual_after, days_after = history.value_and_complete_days('992589:0')
+  check('Companion: newer in-game scan (35c) overrides companion latest (23c) while keeping 14-day usual (26c)',
+    lat_after == 35 and usual_after == 26 and days_after == 14)
+
+  -- 5. Login message replaces Full scan nag when Companion is enabled
+  local login_msg = a.full_scan_reminder(0, now)
+  check('Companion: login message reports Companion prices instead of Full scan tip',
+    login_msg:find('Companion prices loaded (us/normal-alliance, 2 items, updated 10m ago).', 1, true) ~= nil)
+
+  -- 6. Auto Full scan is skipped when Companion data is fresh (<3h), and runs when stale (>3h)
+  local full_scan_started = 0
+  local prev_auto = a.account_data.auto_full_scan
+  local prev_start = rawget(a, 'start_full_scan')
+  rawset(a, 'start_full_scan', function() full_scan_started = full_scan_started + 1 end)
+  a.set_auto_full_scan(true)
+  a.AUCTION_HOUSE_SHOW()
+  check('Companion: skips Auto Full scan on AH open when companion snapshot is fresh', full_scan_started == 0)
+
+  -- Make companion stale (4 hours old) -> Auto Full scan runs again
+  G.AUX_COMPANION_DATA.markets['normal-alliance'].updated = now - (4 * 3600)
+  history.invalidate_cache()
+  a.AUCTION_HOUSE_SHOW()
+  check('Companion: runs Auto Full scan when companion snapshot is stale (>3h)', full_scan_started == 1)
+
+  -- 7. Mismatched region (EU data on US character) is ignored safely and reports mismatch clearly
+  G.AUX_COMPANION_DATA.region = 'eu'
+  G.AUX_COMPANION_DATA.markets['normal-alliance'].updated = now - 600
+  history.invalidate_cache()
+  local mm = history.companion_mismatch()
+  local mm_login = a.full_scan_reminder(0, now)
+  check('Companion: rejects EU data on a US character and surfaces clear mismatch notice',
+    history.companion_status(now) == nil
+    and mm ~= nil and mm.expected == 'us/normal-alliance' and mm.data_region == 'eu'
+    and mm_login:find('not us/normal-alliance', 1, true) ~= nil)
+  G.AUX_COMPANION_DATA.region = 'us'
+  history.invalidate_cache()
+
+  -- 8. Settings toggle and /aux companion off disable companion prices cleanly
+  SlashCmdList.AUX('companion off')
+  check('Companion: /aux companion off disables companion prices and syncs Settings',
+    a.account_data.companion_prices == false and history.latest('994575:0') == nil)
+  local nag_off = a.full_scan_reminder(0, now)
+  check('Companion: login message restores Full scan tip when turned off', nag_off:find('Full scan', 1, true) ~= nil)
+  a.set_companion_prices(true)
+  check('Companion: re-enabling restores companion prices immediately', history.latest('994575:0') == 9000)
+
+  -- 9. Hardening (0.10 build 3): hot-path lookups stay O(1) with zero repeated realm/faction API calls
+  local region_calls = 0
+  set(G, 'GetCurrentRegionName', function() region_calls = region_calls + 1; return 'US' end)
+  history.invalidate_cache()
+  for _ = 1, 500 do
+    history.value('994575:0')
+    history.latest('994575:0')
+  end
+  check('Companion: 1,000 hot-path lookups resolve realm/region only once (O(1) cache)', region_calls == 1)
+
+  -- 10. Hardening: AuxForeverAPI exposes Companion prices to other addons automatically
+  check('Companion: AuxForeverAPI returns companion market and usual prices cleanly',
+    G.AuxForeverAPI.IsReady()
+    and G.AuxForeverAPI.GetLatestPrice(994575) == 9000
+    and G.AuxForeverAPI.GetUsualPrice(994575) == 9500)
+
+  -- 11. Hardening: corrupt out-of-range timestamps and non-numeric rows never crash Lua
+  set(G, 'AUX_COMPANION_DATA', {
+    version = 1,
+    region = 'us',
+    updated = 999999999999999,
+    markets = {
+      ['normal-alliance'] = {
+        house = 111,
+        updated = 999999999999999,
+        count = 1,
+        items = { [994575] = { 'bad', 1, 1, 1, 1 } },
+      },
+    },
+  })
+  history.invalidate_cache()
+  check('Companion: rejects out-of-range timestamps without crashing day_of_time',
+    history.companion_status(now) == nil and history.day_of_time(999999999999999) == history.today())
+  G.AUX_COMPANION_DATA.updated = now - 600
+  G.AUX_COMPANION_DATA.markets['normal-alliance'].updated = now - 600
+  history.invalidate_cache()
+  check('Companion: ignores malformed non-numeric price row safely',
+    history.latest('994575:0') == nil)
+  G.AUX_COMPANION_DATA.markets['normal-alliance'].items[994575] = { 9000, 'bad', 'bad', 'bad', 'bad' }
+  local bad_report = history.report('994575:0', function(c) return tostring(c) .. 'c' end)
+  local tm_price, tm_units = history.today_market('994575:0')
+  check('Companion: falls back cleanly when secondary row fields are malformed',
+    history.value('994575:0') == 9000
+    and history.market_value('994575:0') == nil
+    and tm_price == 9000 and tm_units == 0
+    and type(bad_report) == 'table' and #bad_report >= 2)
+
+  -- Clean up test state cleanly
+  rawset(a, 'start_full_scan', prev_start)
+  a.set_auto_full_scan(prev_auto)
+  a.faction_data.history['992589:0'] = nil
+  for i = #saved, 1, -1 do rawset(saved[i][1], saved[i][2], saved[i][3]) end
+  history.invalidate_cache()
 end)
 
 -- what players do while the auction house is still answering: a slow auction house that answers

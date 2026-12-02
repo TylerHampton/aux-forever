@@ -8,7 +8,7 @@
 return {
   -- GlobalAPI: functions of the game
   'ClearOverrideBindings', 'CreateFrame', 'GetBuybackItemInfo', 'GetCurrentKeyBoardFocus', 'GetGuildBankItemInfo', 'GetInboxItem',
-  'GetInventoryItemCount', 'GetLootSlotInfo', 'GetMerchantItemLink', 'GetMerchantNumItems', 'GetQuestItemInfo',
+  'GetInboxNumItems', 'GetInventoryItemCount', 'GetLootSlotInfo', 'GetMerchantItemLink', 'GetMerchantNumItems', 'GetQuestItemInfo',
   'GetQuestLogChoiceInfo', 'GetQuestLogRewardInfo', 'GetSendMailItem', 'GetTradePlayerItemInfo',
   'GetTradeTargetItemInfo', 'InCombatLockdown', 'IsModifiedClick', 'PlaySound',
   'SetOverrideBindingClick', 'hooksecurefunc',
@@ -28,7 +28,7 @@ return {
   'ITEM_SOULBOUND', 'ITEM_SPELL_CHARGES', 'ITEM_SPELL_KNOWN', 'ITEM_SPELL_TRIGGER_ONEQUIP',
   'ITEM_SPELL_TRIGGER_ONPROC', 'ITEM_SPELL_TRIGGER_ONUSE', 'OKAY',
   -- Blizzard's Lua: tables and constants its interface code defines
-  'AuctionCategories', 'ChatFrameUtil', 'DEFAULT_CHAT_FRAME', 'Enum', 'FONT_COLOR_CODE_CLOSE', 'GRAY_FONT_COLOR_CODE',
+  'ATTACHMENTS_MAX_RECEIVE', 'AuctionCategories', 'ChatFrameUtil', 'Constants', 'DEFAULT_CHAT_FRAME', 'Enum', 'FONT_COLOR_CODE_CLOSE', 'GRAY_FONT_COLOR_CODE',
   'ITEM_QUALITY_COLORS', 'ItemLocation', 'LIGHTYELLOW_FONT_COLOR_CODE', 'MAXIMUM_BID_PRICE',
   'NUM_TOTAL_EQUIPPED_BAG_SLOTS', 'SOUNDKIT', 'STATICPOPUP_NUMDIALOGS', 'Settings', 'SlashCmdList', 'StaticPopupDialogs',
   'TooltipDataProcessor', 'UISpecialFrames',
@@ -36,6 +36,6 @@ return {
   -- (GetItemCount is tried only as a fallback, tabs/search/crate.lua)
   'GetCoinTextureString', 'GetItemInfo', 'GetItemQualityColor', 'GetMerchantItemInfo', 'GetItemCount',
   'NumberFont_Normal_Med', 'compat_load_auction_house_ui',
-  -- aux's own: its saved variables table and its hidden tooltip
-  'aux', 'AuxTooltip',
+  -- aux's own: its saved variables table, its hidden tooltip, and the optional companion data table
+  'aux', 'AuxTooltip', 'AUX_COMPANION_DATA',
 }
