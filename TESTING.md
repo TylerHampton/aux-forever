@@ -8,14 +8,13 @@ saved is exported in `docs/test-results/test-page-results.md`.
 
 If BugSack shows an error at any point, copy its full text into that step's note.
 
-## Current build: 0.10 build 3 (testing)
+## Current build: 0.10 build 3 (tested 2026-12-01, 15/15 pass)
 
 Built 2026-12-01 (Gemini Neon): pre-release hardening pass over `0.10 build 2`: makes Companion App
 lookups strictly O(1) zero-allocation inside Sniper rounds, guards `day_of_time` and `companion_entry`
 against out-of-range timestamps or malformed rows, and shows a clear wrong-market notice on login,
 in Settings, and in `/aux companion` if `auxForever_AppData` is installed for a different region or
-market. Includes all `0.10` features and fixes (`0.10 build 2` passed 12/15 checks with 0 failures;
-Steps 8, 12, and 15 remain optional).
+market. All 15 in-game and Companion App checks passed with 0 failures (`2026-11-30` and `2026-12-01`).
 Zip `auxForever-0.10-build3.zip`; **`/reload` is enough** if you already installed `0.10 build 1`
 or `build 2` (full game restart required only if updating from `0.9` or `0.9.0.1` or installing
 `auxForever_AppData` for the first time).
@@ -64,7 +63,7 @@ or `build 2` (full game restart required only if updating from `0.9` or `0.9.0.1
       Click **Blizzard UI** again to hide it, then open your **Professions** window (or Character
       Sheet) and confirm the side window stays in its normal left position and Blizzard's auction
       house window does not reappear over aux.
-- [ ] 8. Recipe tooltip pricing (`FB-076`). Search `plans:` or `recipe:` on the Search tab (or
+- [x] 8. Recipe tooltip pricing (`FB-076`). Search `plans:` or `recipe:` on the Search tab (or
       point the mouse at a recipe item in your bags without clicking). Confirm `Value:` and
       `Vendor:` at the bottom of the tooltip reflect the **recipe item** itself (matching the
       recipe's auction house price), NOT the crafted gear or potion shown inside the recipe tooltip.
@@ -83,7 +82,7 @@ or `build 2` (full game restart required only if updating from `0.9` or `0.9.0.1
       **Total** column right next to **Your price (per item)** showing `Qty x Your price` cleanly
       with no clipped headers, and click the **Total** column header to confirm it sorts by total
       gold.
-- [ ] 12. Opt-in Alt Inventory starts off (`FB-023`, `FB-070`). Before turning tracking on, point
+- [x] 12. Opt-in Alt Inventory starts off (`FB-023`, `FB-070`). Before turning tracking on, point
       the mouse at any item in your bags (without clicking) and confirm there is **no** `Owned:`
       block in the tooltip yet. Type `/aux settings`, look under **TOOLTIP LINES**, and confirm
       **Inventory counts** is present and switched **off**.
@@ -99,7 +98,7 @@ or `build 2` (full game restart required only if updating from `0.9` or `0.9.0.1
       material row, and click **Buy**. Confirm the purchase succeeds, the row turns green **Done**,
       the `"Bought ..."` message stays visible, and selection automatically moves to the next
       needed auction house material with its exact **Need** pre-filled.
-- [ ] 15. Alt Inventory on: bags, bank, AH, mail (`FB-070`). Turn on **Settings > Tooltip Lines >
+- [x] 15. Alt Inventory on: bags, bank, AH, mail (`FB-070`). Turn on **Settings > Tooltip Lines >
       Inventory counts** (or **Count alts** on the Shopping List). Open the **Auctions** tab once
       (if you have an active listing) and point the mouse at that item in your bags or search
       results: confirm the `Owned:` block shows your character name (with surname if you have one)
@@ -108,29 +107,36 @@ or `build 2` (full game restart required only if updating from `0.9` or `0.9.0.1
       to wipe it), then turn both switches back off if desired and confirm `Owned:` disappears right
       away.
 
-### Results (Tyler, 2026-11-30)
+### Results (Tyler, 2026-11-30 and 2026-12-01: 15/15 Pass, 0 Failures)
 
-1. `auxForeverCompanion.exe` no Admin prompt and live price update: **Pass**.
-2. Glass Box transparency and zero-background exit in Resource Monitor: **Pass**.
-3. Login status with `auxForever 0.10 build 2`: **Pass** (screenshot confirmed matched region/market,
-   ~7,178 items loaded, zero BugSack errors).
-4. Bag tooltip prices and `/aux price`: **Pass**.
-5. Settings toggle and `/aux companion`: **Pass** (screenshot confirmed clean **Companion App prices**
-   row alignment under **GENERAL**).
-6. Saved data migration and Region-Ruleset key (`FB-065`): **Pass** (build 1 hit a 32-bit `%d`
-   integer overflow on a saved 9,999,999g listing; fixed in build 2, migrated cleanly to canonical
-   `Region-Ruleset|Faction` while leaving the other faction's legacy key untouched until login).
-7. Blizzard UI button and side panel (`FB-073`, `FB-034`): **Pass**.
-8. Recipe tooltip pricing (`FB-076`): **Not tested yet**.
-9. Waylaid Crate: Apprentice Curiosities tooltip (`FB-072`): **Pass** (screenshot confirmed all four
-   bundles under **Cheapest fill price** with cheapest bundle highlighted).
-10. Post tab keeps typed partial quantity (`FB-071`): **Pass**.
-11. Auctions tab `Total` column (`FB-077`): **Pass**.
-12. Opt-in Alt Inventory starts off (`FB-023`, `FB-070`): **Not tested yet** (no `Owned:` block
-    appeared on the Step 9 tooltip screenshot; Settings toggle not checked yet).
-13. Shopping List from Professions (`FB-023`): **Pass**.
-14. Shopping List 1-click buy and auto-advance (`FB-023`): **Pass**.
-15. Alt Inventory on: bags, bank, AH, mail (`FB-070`): **Not tested yet**.
+1. `auxForeverCompanion.exe` no Admin prompt, System Tray default, single-instance tray wake-up,
+   Quit App, and opt-in Windows Task popup/cleanup: **Pass** (initial run 2026-11-30; hardened
+   `360c980` System Tray, double-click wake-up, Quit App, and opt-in Windows Task popup/removal all
+   passed 2026-12-01).
+2. Glass Box transparency and clean exit in Resource Monitor: **Pass** (2026-11-30 and 2026-12-01).
+3. Login status with `auxForever 0.10 build 3`: **Pass** (`build 2` screenshot confirmed matched
+   region/market, ~7,178 items loaded, zero BugSack errors on 2026-11-30; `build 3` clean `/reload`
+   passed 2026-12-01).
+4. Bag tooltip prices and `/aux price`: **Pass** (2026-11-30).
+5. Settings toggle and `/aux companion`: **Pass** (2026-11-30; screenshot confirmed clean
+   **Companion App prices** row alignment under **GENERAL**).
+6. Saved data migration and Region-Ruleset key (`FB-065`): **Pass** (2026-11-30; build 1 hit a
+   32-bit `%d` integer overflow on a saved 9,999,999g listing; fixed in build 2, migrated cleanly
+   to canonical `Region-Ruleset|Faction` while leaving the other faction's legacy key untouched
+   until login).
+7. Blizzard UI button and side panel (`FB-073`, `FB-034`): **Pass** (2026-11-30).
+8. Recipe tooltip pricing (`FB-076`): **Pass** (2026-12-01; tooltip value matched AH prices for
+   the recipe item itself within hourly snapshot tolerance).
+9. Waylaid Crate: Apprentice Curiosities tooltip (`FB-072`): **Pass** (2026-11-30; screenshot
+   confirmed all four bundles under **Cheapest fill price** with cheapest bundle highlighted).
+10. Post tab keeps typed partial quantity (`FB-071`): **Pass** (2026-11-30).
+11. Auctions tab `Total` column (`FB-077`): **Pass** (2026-11-30).
+12. Opt-in Alt Inventory starts off (`FB-023`, `FB-070`): **Pass** (2026-12-01; confirmed off by
+    default).
+13. Shopping List from Professions (`FB-023`): **Pass** (2026-11-30).
+14. Shopping List 1-click buy and auto-advance (`FB-023`): **Pass** (2026-11-30).
+15. Alt Inventory on: bags, bank, AH, mail (`FB-070`): **Pass** (2026-12-01; confirmed working when
+    enabled and off by default).
 
 ## 0.9.0.1 build 1 (tested 2026-11-23)
 

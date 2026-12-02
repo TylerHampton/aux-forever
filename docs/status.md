@@ -88,12 +88,16 @@ updating from `0.9` / `0.9.0.1` or installing `auxForever_AppData` for the first
   typed partial quantity (clamped to remaining stock) after posting instead of resetting to Max.
 
 **Next step (2026-12-01):**
-- Tyler optionally runs a quick smoke check of the hardened `auxForeverCompanion.exe` (System Tray
-  default, single-instance tray wake-up, opt-in Windows Task popup) and `auxForever 0.10 build 3`
-  (Steps 8, 12, and 15 still optional; 12/15 already passed with 0 failures on build 2).
-- When Tyler gives the go-ahead to ship: open/merge `gemini/companion-v1.1` -> `main` and tag
-  `v1.0.0` on `TylerHampton/aux-forever-companion`, then open/merge `gemini/0.10` -> `main` and run
-  the `Release` workflow on `TylerHampton/aux-forever` (GitHub Release + CurseForge Beta upload).
+- **All 15/15 `0.10` checks + hardened Companion App checks passed with 0 failures** (`TESTING.md`).
+- Awaiting Tyler's final go-ahead to:
+  1. Optionally add free GitHub Build Provenance Attestation (`actions/attest-build-provenance@v2`)
+     to `aux-forever-companion/.github/workflows/release.yml`, merge `gemini/companion-v1.1` ->
+     `main`, and run `v1.0.0` GitHub Release.
+  2. Merge `gemini/0.10` -> `main` and run the `Release` workflow on `TylerHampton/aux-forever`
+     (GitHub Release + CurseForge Beta upload).
+  3. After release: run VirusTotal on the published `v1.0.0` `.exe`, apply to SignPath Foundation
+     for free open-source Windows code signing, and create the front-page Companion App banner
+     mockup for Tyler's approval.
 
 **After `0.10` ships (`0.10.1` and side items):**
 - **History pop-out (`FB-069`, `FB-074`, `FB-030`):** Option A floating pop-out already approved
