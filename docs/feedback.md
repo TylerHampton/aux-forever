@@ -129,7 +129,7 @@ For whoever fixes or builds from it:
 | [FB-020](#fb-020-find-the-cheapest-way-to-fill-waylaid-crates-and-writs) | 2026-10-17 | Harro22 | request | Search | n/a | Find the cheapest way to fill Waylaid crates and writs | built 0.8 build 2 (crates; writs planned 0.10.1) |
 | [FB-021](#fb-021-a-typed-price-below-the-lowest-listing-cannot-be-posted-rough-stone-5c) | 2026-10-18 | sarrathsilentstrider | bug | Post | S2 | A typed price below the lowest listing cannot be posted (Rough Stone, 5c) | fixed 0.7.1.1 (released 2026-10-19) |
 | [FB-022](#fb-022-the-player-did-not-know-the-newest-listing-at-a-price-sells-first) | 2026-10-18 | sarrathsilentstrider | ux | Post | n/a | The player did not know the newest listing at a price sells first | new |
-| [FB-023](#fb-023-a-shopping-list-for-crafting-n-of-a-recipe) | 2026-10-20 | Kortan | request | Search | n/a | A shopping list for crafting N of a recipe | built 0.10 build 1 (testing) |
+| [FB-023](#fb-023-a-shopping-list-for-crafting-n-of-a-recipe) | 2026-10-20 | Kortan | request | Search | n/a | A shopping list for crafting N of a recipe | built 0.10 (released 2026-12-01) |
 | [FB-024](#fb-024-an-exact-search-for-hillmans-cloak-finds-nothing-a-search-for-hillmans-finds-many) | 2026-11-08 | GregoryWW | bug | Search | S2 | An exact search for Hillman's Cloak finds nothing; a search for Hillman's finds many | fixed 0.8.1 (released 2026-11-09) |
 | [FB-025](#fb-025-adding-a-tooltip-word-strength-turns-an-instant-search-into-a-2-minute-one) | 2026-11-08 | RushJet1 | bug | Performance | S2 | Adding a tooltip word (strength) turns an instant search into a 2 minute one | fixed 0.8.2 (released 2026-11-09) |
 | [FB-026](#fb-026-show-whether-a-craft-makes-a-profit-or-a-loss) | 2026-11-08 | deep_structure | request | Recipe search | n/a | Show whether a craft makes a profit or a loss | built 0.8.1 (released 2026-11-09) |
@@ -171,19 +171,19 @@ For whoever fixes or builds from it:
 | [FB-062](#fb-062-option-for-right-clicking-a-bag-item-to-always-open-the-post-tab) | 2026-11-20 | rokstar8872, deep_structure, bubbledn42 | request | Post | n/a | Option for right-clicking a bag item to always open the Post tab (like default AH) | built 0.9 (released 2026-11-22) |
 | [FB-063](#fb-063-keybinds-for-buying-confirming-and-declining) | 2026-11-20 | khorrs | request | Buy bar | n/a | Keybinds for buying, confirming and declining | built 0.9 (released 2026-11-22) |
 | [FB-064](#fb-064-tooltip-word-search-ignores-stats-on-generic-green-random-suffix-gear) | 2026-11-22 | RushJet1 | bug | Search | S2 | Tooltip-word search ignores stats on generic green random-suffix gear ("of the Channeler") | fixed 0.9 (released 2026-11-22) |
-| [FB-065](#fb-065-sniper-stopped-showing-deals-even-after-changing-thresholds) | 2026-11-22 (follow-up 2026-11-23) | marcus4555 | bug | Sniper / Overall (SavedVariables) | S1 | Sniper stopped showing deals even after changing thresholds (`GetRealmName()` subrealm/blanking split) | fixed 0.10 build 1 (testing) |
+| [FB-065](#fb-065-sniper-stopped-showing-deals-even-after-changing-thresholds) | 2026-11-22 (follow-up 2026-11-23) | marcus4555 | bug | Sniper / Overall (SavedVariables) | S1 | Sniper stopped showing deals even after changing thresholds (`GetRealmName()` subrealm/blanking split) | fixed 0.10 (released 2026-12-01) |
 | [FB-066](#fb-066-setting-to-pick-default-buy-quantity-1-vs-full-stack) | 2026-11-22 | user_ivpyccljovcjne72 | request | Buy bar | n/a | Setting to pick default buy quantity (1 vs full stack) | built 0.9 (released 2026-11-22) |
 | [FB-067](#fb-067-posting-2-gear-items-lists-both-but-aux-reports-posted-1-of-2-and-leaves-1-in-the-post-tab) | 2026-11-23 | Tyler | bug | Post | S2 | Posting 2+ gear items lists all of them but aux reports "Posted (N-1) of N" and leaves 1 in the Post tab | fixed 0.9.0.1 (released 2026-11-23) |
 | [FB-068](#fb-068-is-one-button-buy-compatible-with-point-blank-sniper) | 2026-11-23 | potado_guy_99 | question | Sniper | n/a | Is the "one-button-buy" feature compatible with Point Blank Sniper? | new (reply drafted; Sniper research logged) |
 | [FB-069](#fb-069-a-buy-and-sell-ledger-for-tracking-investments) | 2026-11-23 | slobbylimulator6900 | request | Other | n/a | A buy and sell ledger (transaction history) for tracking investments | planned 0.10.1 (History pop-out Option A approved 2026-11-29) |
-| [FB-070](#fb-070-item-tracking-across-characters-in-the-tooltip-like-tsm) | 2026-11-23 | deep_structure | request | Other | n/a | Item tracking across characters in the tooltip (how many and which character) | built 0.10 build 1 (with AH counts; testing) |
-| [FB-071](#fb-071-single-item-listing-button-and-keeping-post-quantity-from-resetting-to-max) | 2026-11-25 | user_xfnva6wai40ziruy | request | Post | n/a | Button to list a single item and stop Post quantity resetting back to Max after posting | built 0.10 build 1 (keeps typed partial qty; testing) |
-| [FB-072](#fb-072-waylaid-crate-apprentice-curiosities-missing-cheapest-fill-price-in-tooltip) | 2026-11-25 | sarrathsilentstrider | bug | Other | S3 | Waylaid Crate: Apprentice Curiosities missing "Cheapest fill price" in bag and AH tooltips | fixed 0.10 build 1 (testing) |
-| [FB-073](#fb-073-blizzard-ui-button-shows-a-distorted-window-1-scale-conflict-with-skins-and-tsm) | 2026-11-29 | user_dukecs8kvla8mj40, marstech1 | bug | Window | S2 | Blizzard UI button shows a distorted/garbled window and warped tabs (1% scale conflict with UI skins and TSM) | fixed 0.10 build 1 (testing) |
+| [FB-070](#fb-070-item-tracking-across-characters-in-the-tooltip-like-tsm) | 2026-11-23 | deep_structure | request | Other | n/a | Item tracking across characters in the tooltip (how many and which character) | built 0.10 (released 2026-12-01) |
+| [FB-071](#fb-071-single-item-listing-button-and-keeping-post-quantity-from-resetting-to-max) | 2026-11-25 | user_xfnva6wai40ziruy | request | Post | n/a | Button to list a single item and stop Post quantity resetting back to Max after posting | built 0.10 (released 2026-12-01) |
+| [FB-072](#fb-072-waylaid-crate-apprentice-curiosities-missing-cheapest-fill-price-in-tooltip) | 2026-11-25 | sarrathsilentstrider | bug | Other | S3 | Waylaid Crate: Apprentice Curiosities missing "Cheapest fill price" in bag and AH tooltips | fixed 0.10 (released 2026-12-01) |
+| [FB-073](#fb-073-blizzard-ui-button-shows-a-distorted-window-1-scale-conflict-with-skins-and-tsm) | 2026-11-29 | user_dukecs8kvla8mj40, marstech1 | bug | Window | S2 | Blizzard UI button shows a distorted/garbled window and warped tabs (1% scale conflict with UI skins and TSM) | fixed 0.10 (released 2026-12-01) |
 | [FB-074](#fb-074-30-day-price-history-graph-showing-price-movements) | 2026-11-29 | user_ocz0x8hzb0rkl7me | request | Other | n/a | A graphic price history graph showing 30+ days of price movements | planned 0.10.1 (History pop-out Option A approved 2026-11-29) |
 | [FB-075](#fb-075-keybind-to-buy-all-units-of-the-selected-commodity-tier) | 2026-11-29 | larilille | request | Buy bar | n/a | A keybind to buy all units of the selected commodity price tier without typing the quantity | planned 0.10.1 |
-| [FB-076](#fb-076-recipe-item-tooltips-show-the-crafted-items-value-instead-of-the-recipe-itself) | 2026-11-29 | reebs071 | bug | Other | S2 | Recipe item tooltips show the crafted item's Value/Vendor/Owned instead of the recipe itself | fixed 0.10 build 1 (testing) |
-| [FB-077](#fb-077-total-column-in-the-auctions-tab-qty-x-price-per-item) | 2026-11-29 | ThePurplePhoenixx | request | Auctions | n/a | Add a Total column (qty x price per item) in the Auctions tab | built 0.10 build 1 (testing) |
+| [FB-076](#fb-076-recipe-item-tooltips-show-the-crafted-items-value-instead-of-the-recipe-itself) | 2026-11-29 | reebs071 | bug | Other | S2 | Recipe item tooltips show the crafted item's Value/Vendor/Owned instead of the recipe itself | fixed 0.10 (released 2026-12-01) |
+| [FB-077](#fb-077-total-column-in-the-auctions-tab-qty-x-price-per-item) | 2026-11-29 | ThePurplePhoenixx | request | Auctions | n/a | Add a Total column (qty x price per item) in the Auctions tab | built 0.10 (released 2026-12-01) |
 | [FB-078](#fb-078-bagpad-addon-integration-for-ah-prices-in-backpack-detail-panel) | 2026-11-29 | user_jl76jdehc3cd9mqn | request | Other | n/a | Work with BagPad Forever addon so AH prices show on backpack items | new (researched; BagPad reads Auctionator.API.v1) |
 | [FB-079](#fb-079-recipe-profit-list-window-across-all-known-recipes-like-auctionmaster) | 2026-11-29 | user_8x4058mi6z7xu8yp | request | Recipe search | n/a | A window viewing a sortable list of crafting profits across all known recipes (like AuctionMaster) | new |
 
@@ -1420,7 +1420,7 @@ Ask Tyler: should the Post tab say why it matches (a line or a hint on the switc
 - Type: request
 - Area: Search (recipe search)
 - Severity: n/a
-- Status: built 0.9.1 build 1 (testing; mockup approved by Tyler 2026-11-22)
+- Status: built 0.10 (released 2026-12-01; mockup approved by Tyler 2026-11-22)
 - Proposed: 0.9.1
 
 Said (Tyler's retelling):
@@ -3192,7 +3192,7 @@ Ask Tyler: none (passed in game).
 - Area: Sniper / Overall (SavedVariables realm key)
 - Severity: S1 (Sniper shows zero deals for this player; affects SavedVariables history, post
   prices, favorites/recent searches, character settings, and alt inventory across all players)
-- Status: fixed 0.9.1 build 2 (Region-Ruleset SavedVariables key, Forever surname support, and safe one-time migration; testing in game)
+- Status: fixed 0.10 (released 2026-12-01; Region-Ruleset SavedVariables key, Forever surname support, and safe one-time migration)
 - Proposed: urgent hotfix (`0.9.0.2`) or `0.9.1` once E12 confirms Forever's `C_GameRules` /
   region values in game
 
@@ -3427,7 +3427,7 @@ Ask Tyler: whether to plan this for `0.9.2` (alongside Posting rules `FB-031`) o
 - Type: request (also praise)
 - Area: Other (Tooltips / Alt Inventory)
 - Severity: n/a
-- Status: built 0.9.1 build 1 (with `FB-023`; awaiting Tyler's in-game testing)
+- Status: built 0.10 (released 2026-12-01; opt-in off by default, bags/bank/AH/mail)
 - Proposed: `0.9.1` (already built in `0.9.1 build 1`)
 
 Said:
@@ -3463,7 +3463,7 @@ for `0.9.1`?
 - Type: request
 - Area: Post
 - Severity: n/a
-- Status: built 0.9.1 build 2 (Post tab preserves typed partial quantity clamped to remaining stock; testing in game)
+- Status: built 0.10 (released 2026-12-01; Post tab preserves typed partial quantity clamped to remaining stock)
 - Proposed: `0.9.1` (small Post tab UX fix: preserve typed quantity after a partial post instead of resetting to Max, plus optional `1` quick button or default post quantity) or `wont-fix` if treated as Classic stack posting like `FB-009`
 
 Said:
@@ -3522,7 +3522,7 @@ Ask Tyler:
 - Type: bug
 - Area: Other (crate tooltip)
 - Severity: S3 (missing tooltip lines for one crate; no money lost and other crates still work)
-- Status: fixed 0.9.1 build 2 (named color tag stripping, never locking Waylaid Crates to false, rendered line fallback; testing in game)
+- Status: fixed 0.10 (released 2026-12-01; named color tag stripping, never locking Waylaid Crates to false, rendered line fallback)
 - Proposed: `0.9.1 build 2` (or `0.9.0.2` if a hotfix ships for `FB-065`)
 
 Said:
@@ -3586,7 +3586,7 @@ Ask Tyler: fold this `crate.lua` fix into `0.9.1 build 2` (or `0.9.0.2` alongsid
 - Type: bug
 - Area: Window
 - Severity: S2 (auxForever works and no money is lost, but clicking Blizzard UI opens a warped/overlapping Blizzard Auction House window and breaks companion addons/skins like TSM and EllesmereUI)
-- Status: fixed 0.9.1 build 2 (full-scale off-screen parking with panel/SetPoint hooks and zero OnUpdate; testing in game)
+- Status: fixed 0.10 (released 2026-12-01; full-scale off-screen parking with panel/SetPoint hooks and zero OnUpdate)
 - Proposed: `0.9.1 build 2` (or `0.9.0.2` hotfix alongside `FB-065` and `FB-072`)
 
 Said (user_dukecs8kvla8mj40):
@@ -3701,7 +3701,7 @@ Ask Tyler:
 - Type: bug
 - Area: Other (Tooltips)
 - Severity: S2 (misleading AH price, Vendor price, and Owned counts on every recipe item tooltip; can trick players into underpricing or overpaying for recipes)
-- Status: fixed 0.9.1 build 2 (`tooltip_link` prefers `data.guid` and validates against `data.id`; testing in game)
+- Status: fixed 0.10 (released 2026-12-01; `tooltip_link` prefers `data.guid` and validates against `data.id`)
 - Proposed: `0.9.1 build 2`
 
 Said:
@@ -3737,7 +3737,7 @@ Ask Tyler: test on a live recipe item in `0.9.1 build 2`.
 - Type: request
 - Area: Auctions
 - Severity: n/a
-- Status: built 0.9.1 build 2 (sortable Total column added right next to Your price; testing in game)
+- Status: built 0.10 (released 2026-12-01; sortable Total column added right next to Your price)
 - Proposed: `0.9.1 build 2` (small, low-risk table column addition; `record.buyout_price` already computes `qty * unit_price`)
 
 Said:

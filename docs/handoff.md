@@ -5,7 +5,7 @@ Tyler carries them with one sentence, nothing else:
 
 > **"Check the handoff."**
 
-Active branch: `gemini/0.10` (promoted from `gemini/0.9.1` on 2026-11-30 with Companion App integration; `0.10 build 3` + hardened Companion App 15/15 passed, ready to ship)
+Active branch: `main` (`0.10` released 2026-12-01; next work starts on `gemini/0.10.1`)
 
 ## Rules for both agents
 

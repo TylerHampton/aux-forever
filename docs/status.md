@@ -1,8 +1,7 @@
 # Status
 
-Last updated 2026-12-01, Tyler's time (`0.9.0.1` hotfix for `FB-067` released on `main`,
-2026-11-23; `gemini/0.10` active with **`0.10 build 3`** hardened and 400-seed fuzz clean;
-companion app hardened on `TylerHampton/aux-forever-companion` branch `gemini/companion-v1.1`).
+Last updated 2026-12-01, Tyler's time (**`0.10`** released on `main` 2026-12-01; **auxForever
+Companion `v1.0.0`** released on `TylerHampton/aux-forever-companion`).
 
 Keep this file short: where things stand, the next step, open questions. When a version is
 released, move its notes to `docs/status-history.md` (everything before 2026-11-20 and 0.9's
@@ -10,94 +9,31 @@ build-by-build log are there).
 
 ## Start here (next session)
 
-**Released:** **0.9.0.1** on 2026-11-23 on `main` (PR #45 squash-merged at `94100dd`, Release
-workflow run `45156197742`: tag `v0.9.0.1`, GitHub pre-release, CurseForge Beta file `9771064`).
-Hotfix for `FB-067` multi-item gear posting on the Post tab; tested in game by Tyler on 2026-11-23
-(`TESTING.md`). Release notes: `docs/changelog.md` ("0.9.0.1").
+**Released:** **0.10** on 2026-12-01 on `main` (GitHub pre-release `v0.10` + CurseForge Beta).
+All 15/15 in-game and Companion App checks passed with 0 failures (`TESTING.md`); 1,725 automated
+checks in New and Classic looks, 0 unknown globals, 450 random-player fuzz runs with 0 errors.
+Release notes: `docs/changelog.md` ("0.10"). Highlights:
+- Optional **auxForever Companion** app integration (`TylerHampton/aux-forever-companion` `v1.0.0`,
+  System Tray hourly default installing nothing in Windows, Manual Only, opt-in Windows Task with
+  confirmation and 1-click removal, plain-text PowerShell script, GitHub Build Provenance
+  Attestation, hourly `cron-job.org` publisher across all 36 US/EU/KR/TW markets).
+- **Crafting Shopping List** 4th Search sub-tab + opt-in **Alt Inventory** (`FB-023`, `FB-070`, off
+  by default).
+- **Parent realm / ruleset SavedVariables & Forever surnames fix (`FB-065`, marcus4555, S1)** plus
+  32-bit `%d` overflow guard in `merge_history_line`.
+- **Recipe item tooltip fix (`FB-076`, reebs071)**, **Blizzard UI full-scale off-screen parking
+  (`FB-073`, user_dukecs8kvla8mj40 & marstech1)**, **Waylaid Crate: Apprentice Curiosities fix
+  (`FB-072`, sarrathsilentstrider)**, **Auctions tab `Total` column (`FB-077`, ThePurplePhoenixx)**,
+  and **Post tab partial quantity persistence (`FB-071`, user_xfnva6wai40ziruy)**.
 
-**Earlier release:** **0.9** on 2026-11-22 on `main` (PR #44 squash-merged at `4c4d3a9`, tag
-`v0.9`, GitHub pre-release, CurseForge Beta file `9747981`).
-
-**Active branch:** `gemini/0.10` (promoted from `gemini/0.9.1` on 2026-11-30 per Tyler to mark the
-Companion App milestone; `auxForever.toc` at `forever-0.10`).
-
-**Companion App repo live & hardened (`TylerHampton/aux-forever-companion`, 2026-12-01):**
-- Live publisher verified across all 36 active markets (US 12, EU 12, KR 6, TW 6) on the orphan
-  `data` branch. Tyler configured an hourly external trigger (`cron-job.org` at `:17` past each
-  hour calling `publish-prices.yml` `workflow_dispatch` with a least-privilege Fine-grained PAT);
-  verified live with `204 No Content` and run `46808622506` succeeding in 2m 01s.
-- Branch `gemini/companion-v1.1` hardened through `360c980` (Windows CI run `46809944684` green:
-  0 warnings, 92.5 KB `auxForeverCompanion.exe`, SHA-256 `d12a7cfb...`, 7/7 Python + 12/12 C#
-  tests; awaiting Tyler's quick check & merge to `main`):
-  - Default run mode is **System Tray (Hourly)** (installs nothing in Windows, spawns zero
-    `schtasks.exe` child processes on startup/toggle, adds **Quit App** button).
-  - **Windows Task** moved to a 3rd opt-in card behind an explicit confirmation dialog explaining
-    `auxForeverCompanion_Hourly` and 3 removal methods (1-click **Remove Windows Task** button,
-    switching modes, Windows Task Scheduler, or `schtasks /Delete /F /TN auxForeverCompanion_Hourly`).
-  - Hardening pass (`360c980`): single-instance GUI mutex + wake-up event (double-clicking while
-    minimized in tray brings existing window to front), ETag market-switch tracking
-    (`last_markets_key`), Win32 `HICON` `DestroyIcon` cleanup, atomic `File.Replace` `IOException`
-    retry + `.tmp` cleanup, commodities fetch failure protection + `If-Modified-Since` probe in
-    `fetch_prices.py`, and `-MaximumRedirection 0` + atomic write in `scripts/update-prices.ps1`.
-
-**Built, pre-release hardened (`0.10 build 3`, 2026-12-01):**
-`/reload` is enough if already on `0.10 build 1` or `build 2`; full game restart required only if
-updating from `0.9` / `0.9.0.1` or installing `auxForever_AppData` for the first time.
-- **Build 3 hardening pass (2026-12-01):**
-  - Made `resolve_companion()` strictly O(1) zero-allocation on the hot path (1,000 lookups in
-    Sniper/tooltips call `GetCurrentRegionName()` once instead of per item) and replaced regex
-    parsing in `companion_entry()` with `strsub` + `tonumber`.
-  - Guarded `day_of_time()`, `resolve_companion()` timestamps, and all `row[1..5]` companion fields
-    against corrupt/out-of-range values so malformed data can never throw Lua errors.
-  - Surfaced a clear wrong-market notice on login, in **Settings > General**, and in
-    `/aux companion` when `auxForever_AppData` is installed for a different region or auction house.
-  - Audited every `%d` format specifier across `auxForever/` and passed 400 random-player fuzz
-    sessions (`400 runs, 1,991 purchases, 917 posts, 449 cancels, 499 Sniper deals, 0 errors`).
-- **Build 2 fix (`aux-addon.lua` migration 32-bit overflow, seen by Tyler in build 1):** replaced
-  `%d` with `%.0f` in `merge_history_line` so saved auction prices above 214,748g (32-bit `INT_MAX`,
-  for example 9,999,999g = `99999992200` copper) no longer crash `ADDON_LOADED` on Windows WoW, and
-  added a 32-bit `%d` overflow guard to `tests/load_test.lua`.
-- **Companion App integration (optional, 2026-11-30):** auto-detects `auxForever_AppData\prices.lua`
-  (`AUX_COMPANION_DATA`) matched to `Region-Ruleset` + Faction; blends hourly market and 14-day
-  usual prices for plain items (`id:0`) while keeping random-suffix gear and newer in-game scans
-  prioritized; replaces the login Full Scan tip and skips Auto Full scan when fresh (< 3 hours);
-  keeps Full Scan available as a fallback; adds **Settings > General > Companion App prices** and
-  `/aux companion [on|off]`.
-- **Crafting Shopping List + opt-in Alt Inventory (`FB-023`, `FB-070`):** 4th Search sub-tab with
-  Craft count stepper, Vendor vs. AH check, 1-click buy loop with auto-advance; opt-in per-character
-  tracking (off by default) recording `bags, bank, AH, mail` (`OWNED_AUCTIONS_UPDATED`).
-- **Parent realm / ruleset SavedVariables & Forever surnames fix (`FB-065`, marcus4555, S1):**
-  Keys saved data by `Region-Ruleset` (`US-Normal`, `US-PvP`, `US-RP`, `US-RPPvP`, `US-Hardcore`)
-  using `GetCurrentRegionName()` / `C_CVar.GetCVar("Portal")` + `C_GameRules.IsGameRuleActive`
-  (E12 `[Seen]` 2026-11-25), supports Forever character surnames (`CHARACTERNAME_SURNAME_SEPARATOR`),
-  and runs a safe one-time migration merging prior subrealm + blank-realm history days without
-  touching other rulesets.
-- **Recipe item tooltip fix (`FB-076`, reebs071, S2):** `tooltip_link` in `core/tooltip.lua`
-  prefers `data.guid` before `data.hyperlink` and validates resolved links against `data.id` so
-  recipe tooltips price the recipe item itself instead of the crafted item.
-- **Blizzard UI full-scale off-screen parking (`FB-073`, user_dukecs8kvla8mj40 & marstech1, S2):**
-  leaves `AuctionHouseFrame` at full scale and parks it off-screen (`x = -20000`) via
-  `UpdateUIPanelPositions` and `SetPoint` hooks (zero per-frame `OnUpdate` cost), fixing warped
-  tabs, UI skins (EllesmereUI), and TSM's AH tab.
-- **Waylaid Crate tooltip fix (`FB-072`, sarrathsilentstrider, S3):** strips Forever named color
-  tags (`|cnIQ1:`), stops early bag hovers from locking a Waylaid Crate to non-crate for the
-  session, and falls back to rendered tooltip lines when `data.lines` omits the Use block.
-- **Auctions tab `Total` column (`FB-077`, ThePurplePhoenixx):** sortable `Total` column
-  (`qty x price per item`) right next to `Your price (per item)`.
-- **Post tab partial quantity persistence (`FB-071`, user_xfnva6wai40ziruy):** keeps the player's
-  typed partial quantity (clamped to remaining stock) after posting instead of resetting to Max.
+**Earlier releases:** **0.9.0.1** on 2026-11-23 (`main` `94100dd`, tag `v0.9.0.1`, CurseForge Beta
+`9771064`) and **0.9** on 2026-11-22 (`main` `4c4d3a9`, tag `v0.9`, CurseForge Beta `9747981`).
 
 **Next step (2026-12-01):**
-- **All 15/15 `0.10` checks + hardened Companion App checks passed with 0 failures** (`TESTING.md`).
-- Awaiting Tyler's final go-ahead to:
-  1. Optionally add free GitHub Build Provenance Attestation (`actions/attest-build-provenance@v2`)
-     to `aux-forever-companion/.github/workflows/release.yml`, merge `gemini/companion-v1.1` ->
-     `main`, and run `v1.0.0` GitHub Release.
-  2. Merge `gemini/0.10` -> `main` and run the `Release` workflow on `TylerHampton/aux-forever`
-     (GitHub Release + CurseForge Beta upload).
-  3. After release: run VirusTotal on the published `v1.0.0` `.exe`, apply to SignPath Foundation
-     for free open-source Windows code signing, and create the front-page Companion App banner
-     mockup for Tyler's approval.
+- Check VirusTotal scan on the published `v1.0.0` `auxForeverCompanion.exe`, submit the free
+  **SignPath Foundation** open-source Windows code-signing application (`signpath.org`), and review
+  the front-page Companion App banner mockup before updating `docs/curseforge-description.md`.
+- Start `0.10.1` branch from `main` when ready.
 
 **After `0.10` ships (`0.10.1` and side items):**
 - **History pop-out (`FB-069`, `FB-074`, `FB-030`):** Option A floating pop-out already approved
