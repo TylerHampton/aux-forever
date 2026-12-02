@@ -1,7 +1,8 @@
 # Status
 
-Last updated 2026-11-30, Tyler's time (`0.9.0.1` hotfix for `FB-067` released on `main`,
-2026-11-23; `gemini/0.10` active with **`0.10 build 2`** built and awaiting Tyler's in-game test).
+Last updated 2026-12-01, Tyler's time (`0.9.0.1` hotfix for `FB-067` released on `main`,
+2026-11-23; `gemini/0.10` active with **`0.10 build 2`** 12/15 passing; companion app updates on
+`TylerHampton/aux-forever-companion` branch `gemini/companion-v1.1`).
 
 Keep this file short: where things stand, the next step, open questions. When a version is
 released, move its notes to `docs/status-history.md` (everything before 2026-11-20 and 0.9's
@@ -20,14 +21,20 @@ Hotfix for `FB-067` multi-item gear posting on the Post tab; tested in game by T
 **Active branch:** `gemini/0.10` (promoted from `gemini/0.9.1` on 2026-11-30 per Tyler to mark the
 Companion App milestone; `auxForever.toc` at `forever-0.10`).
 
-**Companion App repo live (`TylerHampton/aux-forever-companion`, 2026-11-30):**
-- Merged to `main` with hourly GitHub Actions publisher (`publish-prices.yml`, cron `17 * * * *`)
-  publishing 36 live markets across US, EU, KR, and TW on the orphan `data` branch (Hardcore
-  houses auto-detected when Blizzard opens them).
-- Compiled zero-dependency 87 KB Windows `.NET Framework 4.8` app (`auxForeverCompanion.exe`,
-  default zero-background Windows Task Scheduler mode, no Admin prompt, Glass Box request inspector
-  + SHA-256 self-verifier + Resource Monitor button) plus a ~30-line plain-text PowerShell option
-  (`scripts/update-prices.ps1`).
+**Companion App repo live (`TylerHampton/aux-forever-companion`, updated 2026-12-01):**
+- Live publisher verified across 36 active markets (US, EU, KR, TW) on the orphan `data` branch
+  (manual run `46787186776` succeeded 2026-12-01; earlier Tuesday 9:05 AM failure was weekly
+  Blizzard maintenance).
+- Branch `gemini/companion-v1.1` built 2026-12-01 (awaiting Tyler's test & merge to `main`):
+  - Default run mode switched to **System Tray (Hourly)** (installs nothing in Windows, adds a
+    **Quit App** button).
+  - **Windows Task** moved to a 3rd opt-in card behind an explicit confirmation dialog explaining
+    `auxForeverCompanion_Hourly` and 3 ways to remove it (1-click **Remove Windows Task** button,
+    switching modes, Windows Task Scheduler, or `schtasks /Delete /F /TN auxForeverCompanion_Hourly`).
+  - Added exponential-backoff retries on transient 5xx/429 errors, 401 OAuth token refresh, and
+    exact URL error logging to `publisher/fetch_prices.py`.
+- GitHub Actions free `schedule` cron only fired every 14 to 16 hours; external hourly trigger
+  instructions (`cron-job.org` -> GitHub `workflow_dispatch`, $0) shared with Tyler on 2026-12-01.
 
 **Built, awaiting Tyler's in-game test (`0.10 build 2`, 2026-11-30):**
 `/reload` is enough if already on `0.10 build 1`; full game restart required if updating from
@@ -67,24 +74,14 @@ Companion App milestone; `auxForever.toc` at `forever-0.10`).
 - **Post tab partial quantity persistence (`FB-071`, user_xfnva6wai40ziruy):** keeps the player's
   typed partial quantity (clamped to remaining stock) after posting instead of resetting to Max.
 
-**Next step (wrap-up 2026-11-30):**
-- **Hold `0.10` release for more live playtesting:** **12 of 15 steps passed on `0.10 build 2`
-  with 0 failures** (`TESTING.md`: all 5 Companion App steps + `FB-065`, `FB-073`, `FB-072`,
-  `FB-071`, `FB-077`, and `FB-023` Shopping List passed; only Steps 8, 12, and 15 untested). Tyler
-  wants to play with `0.10 build 2` more before shipping `0.10` and announcing the companion app.
-- **Companion App changes before launch (`TylerHampton/aux-forever-companion`):**
-  1. **Fix hourly data freshness (priority before shipping):** GitHub Actions `schedule` cron
-     dropped hourly slots, leaving live data `6h` old. Check the 24-hour `publish-prices.yml` run
-     history at the start of next session; if GitHub keeps skipping hours, wire a reliable $0
-     external hourly trigger (for example a Cloudflare Worker cron trigger calling
-     `workflow_dispatch` on the hour) so snapshots stay strictly hourly.
-  2. **Do not install a Windows Scheduled Task by default (Tyler, 2026-11-30):** change the default
-     automatic mode in `auxForeverCompanion.exe` to **stay open in the background (System Tray) and
-     update every hour while running** (zero Windows Task Scheduler registration unless opted in,
-     or confirm with Tyler whether to keep Task Scheduler as an opt-in option or drop it).
-- Once those two Companion App updates are tested and Tyler is happy after live playtesting (plus
-  optional Steps 8, 12, and 15), ship **`0.10`** to GitHub and CurseForge and tag `v1.0.0` on
-  `TylerHampton/aux-forever-companion`.
+**Next step (2026-12-01):**
+- Tyler sets up the $0 hourly trigger (`cron-job.org` -> `publish-prices.yml`) so prices refresh
+  strictly every hour, tests the updated `auxForeverCompanion.exe` from `gemini/companion-v1.1`
+  (System Tray default + opt-in Windows Task dialog & removal), and merges `gemini/companion-v1.1`
+  to `main`.
+- **12 of 15 steps passed on `0.10 build 2` with 0 failures** (`TESTING.md`; Steps 8, 12, and 15
+  untested). Once Tyler finishes playtesting and is ready, ship **`0.10`** to GitHub and CurseForge
+  and tag `v1.0.0` on `TylerHampton/aux-forever-companion`.
 
 **After `0.10` ships (`0.10.1` and side items):**
 - **History pop-out (`FB-069`, `FB-074`, `FB-030`):** Option A floating pop-out already approved
