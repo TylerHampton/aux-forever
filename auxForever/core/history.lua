@@ -39,8 +39,8 @@ local session_seen_at = {}
 local price_keys_since
 
 -- Companion App read-only price table (AUX_COMPANION_DATA, from optional auxForever_AppData addon).
--- Cached by table reference + realm + faction so Sniper lookups over 25,000 items stay O(1).
-local comp_cache_root, comp_cache_key, comp_market, comp_meta
+-- Cached by table reference so Sniper lookups over 25,000 items stay O(1) with zero per-call allocations.
+local comp_cache_set, comp_cache_root, comp_market, comp_meta, comp_mismatch
 
 local function companion_expected_market()
 	local realm = aux.realm_key and aux.realm_key() or ''
@@ -67,22 +67,40 @@ local function companion_expected_market()
 	end
 	local fslug = faction == 'Alliance' and 'alliance' or faction == 'Horde' and 'horde' or nil
 	local slug = (rslug and fslug) and (rslug .. '-' .. fslug) or nil
-	return region, slug, fslug, realm .. '|' .. faction
+	return region, slug, fslug
+end
+
+local function build_mismatch(root, data_region, region, slug, fslug)
+	local avail = {}
+	for k, v in pairs(root.markets) do
+		if type(k) == 'string' and type(v) == 'table' and type(v.items) == 'table' then
+			tinsert(avail, k)
+		end
+	end
+	if #avail == 0 then
+		return nil
+	end
+	sort(avail)
+	return {
+		expected = (region or '?') .. '/' .. (slug or fslug or '?'),
+		data_region = data_region or '?',
+		available = table.concat(avail, ', '),
+	}
 end
 
 local function resolve_companion()
 	local root = _G.AUX_COMPANION_DATA
-	if type(root) ~= 'table' or root.version ~= 1 or type(root.markets) ~= 'table' then
-		comp_cache_root, comp_cache_key, comp_market, comp_meta = nil, nil, nil, nil
-		return nil, nil
-	end
-	local region, slug, fslug, cache_key = companion_expected_market()
-	if root == comp_cache_root and cache_key == comp_cache_key then
+	if comp_cache_set and root == comp_cache_root then
 		return comp_market, comp_meta
 	end
-	comp_cache_root, comp_cache_key, comp_market, comp_meta = root, cache_key, nil, nil
+	comp_cache_set, comp_cache_root, comp_market, comp_meta, comp_mismatch = true, root, nil, nil, nil
+	if type(root) ~= 'table' or root.version ~= 1 or type(root.markets) ~= 'table' then
+		return nil, nil
+	end
+	local region, slug, fslug = companion_expected_market()
 	local data_region = type(root.region) == 'string' and strlower(root.region) or nil
 	if region and data_region and region ~= data_region then
+		comp_mismatch = build_mismatch(root, data_region, region, slug, fslug)
 		return nil, nil
 	end
 	local market, matched_slug
@@ -102,10 +120,11 @@ local function resolve_companion()
 		end
 	end
 	if not market or type(market.items) ~= 'table' then
+		comp_mismatch = build_mismatch(root, data_region, region, slug, fslug)
 		return nil, nil
 	end
 	local updated = tonumber(market.updated) or tonumber(root.updated) or 0
-	if updated <= 0 then
+	if updated < 1000000000 or updated > 4102444800 then
 		return nil, nil
 	end
 	local count = tonumber(market.count) or 0
@@ -133,12 +152,15 @@ local function companion_entry(item_key)
 	if not items then
 		return nil
 	end
-	local id_str = strmatch(item_key, '^(%d+):0$')
-	if not id_str then
+	if strsub(item_key, -2) ~= ':0' then
 		return nil
 	end
-	local row = items[tonumber(id_str)]
-	if type(row) ~= 'table' or not row[1] or row[1] <= 0 then
+	local id = tonumber(strsub(item_key, 1, -3))
+	if not id or id <= 0 or floor(id) ~= id then
+		return nil
+	end
+	local row = items[id]
+	if type(row) ~= 'table' or type(row[1]) ~= 'number' or row[1] <= 0 then
 		return nil
 	end
 	return row, meta
@@ -175,6 +197,11 @@ function M.companion_status(now)
 	}
 end
 
+function M.companion_mismatch()
+	resolve_companion()
+	return comp_mismatch
+end
+
 function M.companion_fresh(now)
 	local st = companion_status(now)
 	return st ~= nil and st.fresh == true
@@ -182,14 +209,18 @@ end
 
 function M.invalidate_cache()
 	value_cache = {}
+	comp_cache_set = false
 	comp_cache_root = nil
-	comp_cache_key = nil
+	comp_market = nil
+	comp_meta = nil
+	comp_mismatch = nil
 end
 
 function aux.event.PLAYER_LOGIN()
 	data = aux.faction_data.history
 	aux.faction_data.price_keys_since = aux.faction_data.price_keys_since or today()
 	price_keys_since = aux.faction_data.price_keys_since
+	comp_cache_set = false
 	comp_cache_root = nil
 	aux.coro_thread(forget_old_prices)
 end
@@ -272,7 +303,13 @@ function M.day_number_of(year, month, day)
 end
 
 function M.day_of_time(timestamp)
+	if type(timestamp) ~= 'number' or timestamp < 86400 or timestamp > 4102444800 then
+		return today()
+	end
 	local t = date('*t', timestamp)
+	if type(t) ~= 'table' then
+		return today()
+	end
 	return day_number_of(t.year, t.month, t.day)
 end
 
@@ -563,8 +600,8 @@ local function companion_usual(item_key)
 		end
 		return local_entry.value, local_entry.days, local_entry.complete, local_entry.age
 	end
-	local comp_usual = row[3] or row[1]
-	local comp_days = max(1, tonumber(row[5]) or 1)
+	local comp_usual = (type(row[3]) == 'number' and row[3] > 0) and row[3] or row[1]
+	local comp_days = max(1, type(row[5]) == 'number' and floor(row[5]) or 1)
 	local comp_age = max(0, today() - meta.day)
 	if not local_entry then
 		return comp_usual, comp_days, comp_days, comp_age
@@ -666,7 +703,7 @@ end
 function M.market_value(item_key)
 	local local_low = data and data[item_key] and read_record(item_key).low or nil
 	local row, meta = companion_entry(item_key)
-	if row and meta.day == today() and row[2] and row[2] > 0 then
+	if row and meta.day == today() and type(row[2]) == 'number' and row[2] > 0 then
 		if local_low and local_low > 0 then
 			return min(local_low, row[2])
 		end
@@ -686,7 +723,7 @@ function M.today_market(item_key)
 		end
 	end
 	if row and meta.day == today() then
-		return row[1], row[4] or 0
+		return row[1], (type(row[4]) == 'number' and row[4] >= 0) and row[4] or 0
 	end
 	if local_rec then
 		return local_rec.market, local_rec.units
@@ -765,12 +802,16 @@ function M.report(item_key, money_text)
 	tinsert(lines, format('Value in tooltips (latest look, seen %s): %s', age_text(lat_age) or '?', lat and money_text(lat) or '?'))
 	if comp_row and comp_info then
 		local comp_age = companion_age_text(max(0, time() - comp_info.updated))
+		local listed = (type(comp_row[4]) == 'number' and comp_row[4] >= 0) and comp_row[4] or 0
+		local lowest = (type(comp_row[2]) == 'number' and comp_row[2] > 0) and comp_row[2] or comp_row[1]
+		local usual = (type(comp_row[3]) == 'number' and comp_row[3] > 0) and comp_row[3] or comp_row[1]
+		local days_n = max(1, type(comp_row[5]) == 'number' and floor(comp_row[5]) or 1)
 		tinsert(lines, format('Companion App (%s/%s, updated %s): market %s (%d listed), lowest %s, usual %s (%d %s)',
 			comp_info.region, comp_info.market, comp_age,
-			money_text(comp_row[1]), comp_row[4] or 0,
-			money_text(comp_row[2] or comp_row[1]),
-			money_text(comp_row[3] or comp_row[1]),
-			comp_row[5] or 1, (comp_row[5] or 1) == 1 and 'day' or 'days'))
+			money_text(comp_row[1]), listed,
+			money_text(lowest),
+			money_text(usual),
+			days_n, days_n == 1 and 'day' or 'days'))
 	end
 	if has_local then
 		local record = read_record(item_key)

@@ -78,6 +78,10 @@ function M.full_scan_reminder(last, now)
         local tail = comp.age_seconds > 86400 and ' Run auxForever Companion or Full scan to refresh.' or ''
         return format('Companion prices loaded (%s/%s, %d items, updated %s).%s', comp.region, comp.market, comp.count, age, tail)
     end
+    local mm = (not account_data or account_data.companion_prices ~= false) and history and history.companion_mismatch and history.companion_mismatch()
+    if mm then
+        return format('Companion prices installed for %s (%s), not %s. Pick your Region/Auction House in auxForever Companion.', mm.data_region, mm.available, mm.expected)
+    end
     local scan = color.accent.background('Full scan')
     if not last or last <= 0 then
         return 'Tip: at the auction house, click ' .. scan .. ' (top right of aux). It records every price, so your tooltips and recipe costs are right anywhere in the world.'

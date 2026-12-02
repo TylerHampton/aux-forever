@@ -15,8 +15,9 @@ List and opt-in Alt Inventory Lua files (and the optional `auxForever_AppData` c
 
 - **Hourly prices without running a Full Scan:** auxForever now reads `auxForever_AppData\prices.lua`
   written by the optional open-source **auxForever Companion** app (`TylerHampton/aux-forever-companion`,
-  MIT license, download-only zero-background Windows Task Scheduler mode plus a plain-text PowerShell
-  script option). Covers US, EU, KR, and TW across active rulesets and factions.
+  MIT license, System Tray hourly default that installs nothing in Windows, Manual Only, opt-in
+  Windows Task Scheduler mode, plus a plain-text PowerShell script option). Covers US, EU, KR, and
+  TW across active rulesets and factions.
 - **Smart automatic blending:** Matches your current Region, Ruleset, and Faction automatically to
   populate tooltip **Value**, 14-day usual prices (for Sniper, `%` columns, and filters), and listed
   counts right after logging in. Newer in-game scans stay prioritized for the session, and
@@ -24,7 +25,8 @@ List and opt-in Alt Inventory Lua files (and the optional `auxForever_AppData` c
 - **Full Scan stays available as a fallback:** Built-in Full Scan is untouched if you do not use the
   companion app or want a live snapshot. When companion prices are loaded and fresh (under 3 hours
   old), auxForever replaces the login Full Scan tip with a loaded-status line and skips Auto Full
-  scan when opening the auction house.
+  scan when opening the auction house. If `auxForever_AppData` is installed for a different region
+  or auction house, login chat, Settings, and `/aux companion` tell you which market is missing.
 - **Settings and slash commands:** Added **Settings > General > Companion App prices** (on by
   default, showing your matched market and price age), `/aux companion [on|off]`, and a
   **Companion App** breakdown line in `/aux price <item>`.

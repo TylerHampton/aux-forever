@@ -774,10 +774,13 @@ do
             companion_switch:SetChecked(comp_on)
             local history = require 'aux.core.history'
             local st = history and history.companion_status and history.companion_status()
+            local mm = (not st) and history and history.companion_mismatch and history.companion_mismatch()
             if st and comp_on then
                 companion_row.hint:SetText(st.region .. '/' .. st.market .. ' (' .. history.companion_age_text(st.age_seconds) .. ')')
             elseif st then
                 companion_row.hint:SetText('Installed (turned off)')
+            elseif mm then
+                companion_row.hint:SetText('No data for ' .. mm.expected .. ' (check app)')
             else
                 companion_row.hint:SetText('Not installed (optional app)')
             end

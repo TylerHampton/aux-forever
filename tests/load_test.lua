@@ -9145,11 +9145,16 @@ try('Companion App prices: matching, safety, suffix isolation, local override, S
   a.AUCTION_HOUSE_SHOW()
   check('Companion: runs Auto Full scan when companion snapshot is stale (>3h)', full_scan_started == 1)
 
-  -- 7. Mismatched region (EU data on US character) is ignored safely
+  -- 7. Mismatched region (EU data on US character) is ignored safely and reports mismatch clearly
   G.AUX_COMPANION_DATA.region = 'eu'
   G.AUX_COMPANION_DATA.markets['normal-alliance'].updated = now - 600
   history.invalidate_cache()
-  check('Companion: rejects EU data on a US character', history.companion_status(now) == nil)
+  local mm = history.companion_mismatch()
+  local mm_login = a.full_scan_reminder(0, now)
+  check('Companion: rejects EU data on a US character and surfaces clear mismatch notice',
+    history.companion_status(now) == nil
+    and mm ~= nil and mm.expected == 'us/normal-alliance' and mm.data_region == 'eu'
+    and mm_login:find('not us/normal-alliance', 1, true) ~= nil)
   G.AUX_COMPANION_DATA.region = 'us'
   history.invalidate_cache()
 
@@ -9161,6 +9166,53 @@ try('Companion App prices: matching, safety, suffix isolation, local override, S
   check('Companion: login message restores Full scan tip when turned off', nag_off:find('Full scan', 1, true) ~= nil)
   a.set_companion_prices(true)
   check('Companion: re-enabling restores companion prices immediately', history.latest('994575:0') == 9000)
+
+  -- 9. Hardening (0.10 build 3): hot-path lookups stay O(1) with zero repeated realm/faction API calls
+  local region_calls = 0
+  set(G, 'GetCurrentRegionName', function() region_calls = region_calls + 1; return 'US' end)
+  history.invalidate_cache()
+  for _ = 1, 500 do
+    history.value('994575:0')
+    history.latest('994575:0')
+  end
+  check('Companion: 1,000 hot-path lookups resolve realm/region only once (O(1) cache)', region_calls == 1)
+
+  -- 10. Hardening: AuxForeverAPI exposes Companion prices to other addons automatically
+  check('Companion: AuxForeverAPI returns companion market and usual prices cleanly',
+    G.AuxForeverAPI.IsReady()
+    and G.AuxForeverAPI.GetLatestPrice(994575) == 9000
+    and G.AuxForeverAPI.GetUsualPrice(994575) == 9500)
+
+  -- 11. Hardening: corrupt out-of-range timestamps and non-numeric rows never crash Lua
+  set(G, 'AUX_COMPANION_DATA', {
+    version = 1,
+    region = 'us',
+    updated = 999999999999999,
+    markets = {
+      ['normal-alliance'] = {
+        house = 111,
+        updated = 999999999999999,
+        count = 1,
+        items = { [994575] = { 'bad', 1, 1, 1, 1 } },
+      },
+    },
+  })
+  history.invalidate_cache()
+  check('Companion: rejects out-of-range timestamps without crashing day_of_time',
+    history.companion_status(now) == nil and history.day_of_time(999999999999999) == history.today())
+  G.AUX_COMPANION_DATA.updated = now - 600
+  G.AUX_COMPANION_DATA.markets['normal-alliance'].updated = now - 600
+  history.invalidate_cache()
+  check('Companion: ignores malformed non-numeric price row safely',
+    history.latest('994575:0') == nil)
+  G.AUX_COMPANION_DATA.markets['normal-alliance'].items[994575] = { 9000, 'bad', 'bad', 'bad', 'bad' }
+  local bad_report = history.report('994575:0', function(c) return tostring(c) .. 'c' end)
+  local tm_price, tm_units = history.today_market('994575:0')
+  check('Companion: falls back cleanly when secondary row fields are malformed',
+    history.value('994575:0') == 9000
+    and history.market_value('994575:0') == nil
+    and tm_price == 9000 and tm_units == 0
+    and type(bad_report) == 'table' and #bad_report >= 2)
 
   -- Clean up test state cleanly
   rawset(a, 'start_full_scan', prev_start)

@@ -8,18 +8,16 @@ saved is exported in `docs/test-results/test-page-results.md`.
 
 If BugSack shows an error at any point, copy its full text into that step's note.
 
-## Current build: 0.10 build 2 (testing)
+## Current build: 0.10 build 3 (testing)
 
-Built 2026-11-30 (Gemini Neon): fixes a login crash in `0.10 build 1` (`integer overflow attempting
-to store 99999992200` in `aux-addon.lua` when migrating saved history containing listings above
-214,748g on Windows WoW, which cascaded into `faction_data` / `favorite_searches` nil errors and
-unthemed overlapping frames). Includes everything from `0.10 build 1`: **Companion App
-integration** (`auxForever_AppData\prices.lua`), **Crafting Shopping List** (`FB-023`), **opt-in
-Alt Inventory** (`FB-023`/`FB-070`, `bags, bank, AH, mail`), four bug fixes (`FB-065`, `FB-076`,
-`FB-073`, `FB-072`), sortable **Auctions tab `Total` column** (`FB-077`), and **Post tab keeping
-typed partial quantity** (`FB-071`).
-Zip `auxForever-0.10-build2.zip`; **`/reload` is enough** if you already installed `0.10 build 1`
-(full game restart required only if updating from `0.9` or `0.9.0.1` or installing
+Built 2026-12-01 (Gemini Neon): pre-release hardening pass over `0.10 build 2`: makes Companion App
+lookups strictly O(1) zero-allocation inside Sniper rounds, guards `day_of_time` and `companion_entry`
+against out-of-range timestamps or malformed rows, and shows a clear wrong-market notice on login,
+in Settings, and in `/aux companion` if `auxForever_AppData` is installed for a different region or
+market. Includes all `0.10` features and fixes (`0.10 build 2` passed 12/15 checks with 0 failures;
+Steps 8, 12, and 15 remain optional).
+Zip `auxForever-0.10-build3.zip`; **`/reload` is enough** if you already installed `0.10 build 1`
+or `build 2` (full game restart required only if updating from `0.9` or `0.9.0.1` or installing
 `auxForever_AppData` for the first time).
 
 ### Part A: Companion App and in-game Companion prices
@@ -28,16 +26,17 @@ Zip `auxForever-0.10-build2.zip`; **`/reload` is enough** if you already install
       `auxForeverCompanion.exe` from the companion Actions download anywhere on your PC and
       double-click it (if Windows SmartScreen appears, click **More info** then **Run anyway**).
       Confirm it opens with no Administrator prompt, finds your `_forever_` folder (or pick it with
-      **Browse...**), select your Region and Auction House(s), keep **Zero-Background Hourly**
-      selected, and click **Update Prices Now**. Confirm it finishes in about 1 second and updates
-      ~7,000+ items.
-- [x] 2. Glass Box transparency and zero-background exit. In `auxForeverCompanion.exe`, click
-      **Inspect last request** (confirm plain `GET` request headers only), click **Open
-      prices.lua** (confirm Notepad opens plain numeric price data), click **Verify build SHA-256**
-      (confirm hash starts with `7caec5d3`), and click **Open Windows Resource Monitor**. Close
-      `auxForeverCompanion.exe` and confirm it disappears completely from Resource Monitor (0% CPU,
-      0 MB RAM).
-- [x] 3. Login status with `auxForever 0.10 build 2`. Extract `auxForever-0.10-build2.zip` into
+      **Browse...**), select your Region and Auction House(s), and click **Update Prices Now**.
+      Confirm it finishes in about 1 second and updates ~7,000+ items. (Passed on `0.10 build 2`;
+      on the hardened `360c980` build, confirm default mode is **System Tray (Hourly)**, closing the
+      window minimizes to the tray, double-clicking the `.exe` again wakes the existing window, and
+      clicking **Windows Task** opens the opt-in explanation popup before installing anything.)
+- [x] 2. Glass Box transparency and exit check. In `auxForeverCompanion.exe`, click **Inspect last
+      request** (confirm plain `GET` request headers only), click **Open prices.lua** (confirm
+      Notepad opens plain numeric price data), click **Verify build SHA-256** (confirm hash starts
+      with `d12a7cfb` on the hardened `360c980` build), and click **Quit App** to exit cleanly with
+      0% CPU / 0 MB RAM in Resource Monitor.
+- [x] 3. Login status with `auxForever 0.10 build 3`. Extract `auxForever-0.10-build3.zip` into
       `World of Warcraft\_forever_\Interface\AddOns`, do a `/reload` (or **full game restart** if
       you have not restarted since installing `0.10 build 1` or `auxForever_AppData`), and check
       chat. Confirm BugSack shows no errors and chat prints

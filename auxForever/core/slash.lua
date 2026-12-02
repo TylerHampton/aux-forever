@@ -172,11 +172,14 @@ function SlashCmdList.AUX(command)
         end
         local on = aux.account_data.companion_prices ~= false
         local st = history.companion_status and history.companion_status()
+        local mm = (not st) and history.companion_mismatch and history.companion_mismatch()
         local detail = ''
         if st and on then
             detail = format(': active (%s/%s, %d items, updated %s)', st.region, st.market, st.count, history.companion_age_text(st.age_seconds))
         elseif st then
             detail = ': installed but turned off (using local scans)'
+        elseif mm then
+            detail = format(': installed for %s (%s), missing %s (select it in auxForever Companion)', mm.data_region, mm.available, mm.expected)
         else
             detail = ': auxForever_AppData not detected yet'
         end
