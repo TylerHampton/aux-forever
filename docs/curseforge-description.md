@@ -7,26 +7,20 @@ shirsig (Simon), rebuilt to run on World of Warcraft: Forever. The search filter
 searches, price history and the way aux works are his. auxForever adapts them to Forever's modern
 auction house and gives the window a new look.
 
-## Optional: Hourly Prices with auxForever Companion (Free & Open Source)
+## Get the most out of it: run a Full scan
 
-[![auxForever Companion](https://raw.githubusercontent.com/TylerHampton/aux-forever/main/docs/images/companion-banner.png)](https://github.com/TylerHampton/aux-forever-companion/releases/tag/v1.0.0)
-
-Want up-to-date tooltip prices, recipe costs, and Sniper usual values right when you log in without waiting on manual Full scans? Download the optional **[auxForever Companion](https://github.com/TylerHampton/aux-forever-companion/releases/tag/v1.0.0)** app for Windows (free, MIT open source, covering US, EU, KR, and TW markets every hour):
-
-- **Verified safe, no trust required:** Compiled directly on GitHub Actions from [public source code](https://github.com/TylerHampton/aux-forever-companion) with a cryptographic [GitHub Build Provenance Attestation](https://github.com/TylerHampton/aux-forever-companion/attestations/75020381), published SHA-256 checksum, and a **[0/69 clean VirusTotal report](https://www.virustotal.com/gui/file/ccb4dea045793f17889dad71a29ea0071df2b57edc9153d6ae0ef14b1a03fbeb)**.
-- **Glass Box transparent:** No login, no uploads, no telemetry, and no auto-updater. It only fetches numeric JSON price snapshots from GitHub via read-only HTTPS `GET` and writes a static `Interface\AddOns\auxForever_AppData\prices.lua` table (never touches `WTF` or `SavedVariables`). Click **Inspect last request**, **Open prices.lua**, or **Open Windows Resource Monitor** inside the app anytime.
-- **Installs nothing in Windows by default:** Tiny ~92 KB portable `.exe` that runs in **System Tray (Hourly)** by default (exits completely with **Quit App**), with **Manual Only** and an explicitly confirmed opt-in **Windows Task** mode (with 1-click removal). Prefer not to run any `.exe`? Use the readable 30-line [PowerShell script](https://github.com/TylerHampton/aux-forever-companion/blob/main/scripts/update-prices.ps1) instead. *(Note: free open-source Windows code signing via SignPath Foundation is currently in review; if Windows SmartScreen prompts on first launch, click **More info** then **Run anyway**, or verify the SHA-256 hash first.)*
-
-## Or use built-in Full scans (no extra app needed)
-
-The companion app is completely optional. **Without it, click Full scan (top right of the aux window) when you visit the auction house.** It reads every auction at once and records the price of everything listed. After that, anywhere in the world:
+**Every time you visit the auction house, click Full scan (top right of the aux window).** It reads
+every auction at once and records the price of everything listed. After that, anywhere in the
+world:
 
 - item tooltips show what an item sells for (Value, with how long ago aux saw it),
 - the profession window shows what a recipe's materials cost,
 - the Sniper and the search results know what a good deal is.
 
 Prices are only as fresh as your last scan, so aux tells you at login when your last Full scan
-was (or confirms your Companion prices when installed). The game allows one Full scan every 15 minutes.
+was. The game allows one Full scan every 15 minutes. *(Prefer automatic hourly prices without manual
+Full scans? See the optional open-source **auxForever Companion** project at the bottom of this
+page.)*
 
 ## Beta
 
@@ -279,6 +273,30 @@ Simon's [aux page](https://www.curseforge.com/wow/addons/aux) describes every fi
 Install with the CurseForge app, or download the file, unzip it and copy the `auxForever` folder
 into your Forever `Interface\AddOns` folder. If you tried an early test copy named `aux-addon`,
 delete it so the two don't load together.
+
+## Optional: auxForever Companion (Open-Source Project)
+
+[![auxForever Companion](https://raw.githubusercontent.com/TylerHampton/aux-forever/main/docs/images/companion-banner.png)](https://github.com/TylerHampton/aux-forever-companion)
+
+auxForever works completely standalone with its built-in Full scan. If you also want automatic
+hourly price snapshots across US, EU, KR, and TW markets without running manual scans, see the
+separate free MIT open-source **[auxForever Companion project on GitHub](https://github.com/TylerHampton/aux-forever-companion)**:
+
+- **Open source and verifiable:** Built on GitHub Actions from public source code with a
+  cryptographic [GitHub Build Provenance Attestation](https://github.com/TylerHampton/aux-forever-companion/attestations/75020381),
+  published SHA-256 checksum, and a **[0/69 clean VirusTotal report](https://www.virustotal.com/gui/file/ccb4dea045793f17889dad71a29ea0071df2b57edc9153d6ae0ef14b1a03fbeb)**.
+- **Transparent and read-only:** No login, no uploads, no telemetry, and no auto-updater. Fetches
+  only public numeric price JSON over HTTPS `GET` and writes a static
+  `Interface\AddOns\auxForever_AppData\prices.lua` table (never touches `WTF` or `SavedVariables`).
+  Includes built-in buttons to inspect the last HTTP request, open `prices.lua`, or open Windows
+  Resource Monitor.
+- **Installs nothing in Windows by default:** Portable ~92 KB Windows utility defaulting to
+  **System Tray (Hourly)** (exits cleanly with **Quit App**), with **Manual Only**, an explicitly
+  confirmed opt-in **Windows Task** option (with 1-click removal), and a readable 30-line
+  [PowerShell script](https://github.com/TylerHampton/aux-forever-companion/blob/main/scripts/update-prices.ps1)
+  if you prefer not to run any executable. *(Free SignPath Foundation Windows code signing is in
+  review; if Windows SmartScreen prompts on first launch, check the SHA-256 hash or use the
+  PowerShell option.)*
 
 ## Credit and license
 
