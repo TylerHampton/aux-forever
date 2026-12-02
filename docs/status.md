@@ -33,13 +33,19 @@ Release notes: `docs/changelog.md` ("0.10"). Highlights:
 **Earlier releases:** **0.9.0.1** on 2026-11-23 (`main` `94100dd`, tag `v0.9.0.1`, CurseForge Beta
 `9771064`) and **0.9** on 2026-11-22 (`main` `4c4d3a9`, tag `v0.9`, CurseForge Beta `9747981`).
 
-**Next step (2026-12-01):**
-- Merge CurseForge front-page banner & description PR (`docs/images/companion-banner.png` +
-  `docs/curseforge-description.md`) to `main` so the banner image URL goes live, then paste
-  `docs/curseforge-description.md` into CurseForge.
-- Once SignPath Foundation approves the free Windows signing certificate, wire SignPath into
-  `aux-forever-companion/.github/workflows/release.yml` and ship a Windows-signed `v1.0.1`.
-- Start `gemini/0.10.1` from `main` when ready.
+**CurseForge front page updated (2026-12-01):** Companion App banner (`docs/images/companion-banner.png`,
+102 KB) and policy-compliant CurseForge copy (`docs/curseforge-description.md`) merged on `main`
+(PR #49 `edd8299`, PR #50 `f79ec06`).
+
+**Next step (next session):**
+- **SignPath Foundation follow-up (when approval email arrives):** wire SignPath into
+  `TylerHampton/aux-forever-companion/.github/workflows/release.yml`, add their required credit line
+  to `README.md`, and release Windows-signed `v1.0.1` (and update the Companion banner footer if
+  desired).
+- **Start `0.10.1` work on `gemini/0.10.1`:** pick first item with Tyler (History pop-out
+  `FB-069`/`FB-074`/`FB-030` Option A mockup already approved, Posting rules `FB-031` mockup first,
+  buy-all-in-tier keybind `FB-075`, Waylaid Crate Favor/Writs `FB-059`/`FB-042`/`FB-020`, or BagPad
+  Forever `FB-078` outreach).
 
 **After `0.10` ships (`0.10.1` and side items):**
 - **History pop-out (`FB-069`, `FB-074`, `FB-030`):** Option A floating pop-out already approved
