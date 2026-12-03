@@ -8,7 +8,7 @@ saved is exported in `docs/test-results/test-page-results.md`.
 
 If BugSack shows an error at any point, copy its full text into that step's note.
 
-## Current build: 0.10.0.1 build 2 (tested 2026-12-02, 7/7 tested pass, Step 6 unverified in game)
+## 0.10.0.1 build 2 (released 2026-12-02, 7/7 tested pass, Step 6 audited)
 
 Built 2026-12-02 (Gemini Neon): final hotfix candidate combining `build 1` (granular scan ages
 `<1m` to `>30d` with 5-tier freshness colors in tooltips, Professions Materials tooltip, and `/aux

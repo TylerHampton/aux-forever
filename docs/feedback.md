@@ -186,10 +186,10 @@ For whoever fixes or builds from it:
 | [FB-077](#fb-077-total-column-in-the-auctions-tab-qty-x-price-per-item) | 2026-11-29 | ThePurplePhoenixx | request | Auctions | n/a | Add a Total column (qty x price per item) in the Auctions tab | built 0.10 (released 2026-12-01) |
 | [FB-078](#fb-078-bagpad-addon-integration-for-ah-prices-in-backpack-detail-panel) | 2026-11-29 | user_jl76jdehc3cd9mqn | request | Other | n/a | Work with BagPad Forever addon so AH prices show on backpack items | new (researched; BagPad reads Auctionator.API.v1) |
 | [FB-079](#fb-079-recipe-profit-list-window-across-all-known-recipes-like-auctionmaster) | 2026-11-29 | user_8x4058mi6z7xu8yp | request | Recipe search | n/a | A window viewing a sortable list of crafting profits across all known recipes (like AuctionMaster) | new |
-| [FB-080](#fb-080-sold-stackable-auctions-multiply-total-price-by-quantity-again-in-auctions-tab) | 2026-12-02 | jebbush | bug | Auctions | S2 | Sold stackable auctions show total sale payout as per-item price and multiply it by quantity again in Total | fixed 0.10.0.1 build 2 (gemini/0.10.0.1) |
-| [FB-081](#fb-081-total-gold-in-mail-shown-at-the-top-of-the-auctions-tab) | 2026-12-02 | jebbush | request | Auctions | n/a | Show total gold in mail across sold auctions at the top of the Auctions tab | built 0.10.0.1 build 2 (gemini/0.10.0.1) |
-| [FB-082](#fb-082-sniper-deals-stay-hidden-until-switching-tabs-when-mouse-hovers-empty-table) | 2026-12-02 | user_vtclfg65t6y8kk7p | bug | Sniper | S2 | Sniper finds deals in the background but keeps the list blank until switching tabs when mouse hovers the empty Deals area | fixed 0.10.0.1 build 2 (gemini/0.10.0.1) |
-| [FB-083](#fb-083-buyout-shortcut-and-keybind-discoverability-on-sniper-tab) | 2026-12-02 | user_vtclfg65t6y8kk7p | request | Sniper | n/a | Buyout shortcut/keybind on Sniper mode (keybinds already exist in Options > Keybindings; Sniper lacked Alt-click action shortcut) | built 0.10.0.1 build 2 (Alt-click added; keybinds already in 0.9) |
+| [FB-080](#fb-080-sold-stackable-auctions-multiply-total-price-by-quantity-again-in-auctions-tab) | 2026-12-02 | jebbush | bug | Auctions | S2 | Sold stackable auctions show total sale payout as per-item price and multiply it by quantity again in Total | fixed 0.10.0.1 (released 2026-12-02) |
+| [FB-081](#fb-081-total-gold-in-mail-shown-at-the-top-of-the-auctions-tab) | 2026-12-02 | jebbush | request | Auctions | n/a | Show total gold in mail across sold auctions at the top of the Auctions tab | built 0.10.0.1 (released 2026-12-02) |
+| [FB-082](#fb-082-sniper-deals-stay-hidden-until-switching-tabs-when-mouse-hovers-empty-table) | 2026-12-02 | user_vtclfg65t6y8kk7p | bug | Sniper | S2 | Sniper finds deals in the background but keeps the list blank until switching tabs when mouse hovers the empty Deals area | fixed 0.10.0.1 (released 2026-12-02) |
+| [FB-083](#fb-083-buyout-shortcut-and-keybind-discoverability-on-sniper-tab) | 2026-12-02 | user_vtclfg65t6y8kk7p | request | Sniper | n/a | Buyout shortcut/keybind on Sniper mode (keybinds already exist in Options > Keybindings; Sniper lacked Alt-click action shortcut) | built 0.10.0.1 (released 2026-12-02; Alt-click added, keybinds in 0.9) |
 | [FB-084](#fb-084-configurable-live-scan-interval-05s-1s-2s) | 2026-12-02 | user_vtclfg65t6y8kk7p | request | Live | n/a | Option to change Live scan interval (0.5s / 1s / 2s like Classic aux) | new (planned 0.10.1) |
 
 ## Players
@@ -3847,7 +3847,7 @@ Ask Tyler:
 - Type: bug
 - Area: Auctions
 - Severity: S2 (shows wildly wrong per-item price and 204x inflated Total on sold stacks)
-- Status: fixed 0.10.0.1 build 2 (`gemini/0.10.0.1`)
+- Status: fixed 0.10.0.1 (released 2026-12-02)
 - Proposed: `0.10.0.1` hotfix
 
 Said:
@@ -3876,7 +3876,7 @@ Ask Tyler: test on one sold multi-unit stack in `0.10.0.1 build 2`.
 - Type: request
 - Area: Auctions
 - Severity: n/a
-- Status: built 0.10.0.1 build 2 (`gemini/0.10.0.1`)
+- Status: built 0.10.0.1 (released 2026-12-02)
 - Proposed: `0.10.0.1` hotfix (pairs directly with `FB-080` and Tyler already agreed on CurseForge)
 
 Said:
@@ -3904,7 +3904,7 @@ Ask Tyler: verify layout at both normal and smallest window width (`1000px`) in 
 - Type: bug
 - Area: Sniper
 - Severity: S2 (new deals are found silently in the background and never rendered on screen until the cursor leaves the Deals box or the player switches tabs)
-- Status: fixed 0.10.0.1 build 2 (`gemini/0.10.0.1`)
+- Status: fixed 0.10.0.1 (released 2026-12-02)
 - Proposed: `0.10.0.1` hotfix
 
 Said:
@@ -3932,7 +3932,7 @@ Ask Tyler: verify deals appear while hovering the empty Sniper Deals box in `0.1
 - Type: request
 - Area: Sniper
 - Severity: n/a
-- Status: built 0.10.0.1 build 2 (Alt-click added to Sniper; keyboard/mousewheel Buy keybinds already exist in `0.9` under Options > Keybindings > auxForever)
+- Status: built 0.10.0.1 (released 2026-12-02; Alt-click added to Sniper, keyboard/mousewheel Buy keybinds already in `0.9`)
 - Proposed: `0.10.0.1` (Alt-click parity on Sniper) + keep keybind hint in mind for `0.10.1`
 
 Said:
