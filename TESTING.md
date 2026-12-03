@@ -8,7 +8,7 @@ saved is exported in `docs/test-results/test-page-results.md`.
 
 If BugSack shows an error at any point, copy its full text into that step's note.
 
-## Current build: 0.10.0.1 build 2 (waiting for Tyler)
+## Current build: 0.10.0.1 build 2 (tested 2026-12-02, 7/7 tested pass, Step 6 unverified in game)
 
 Built 2026-12-02 (Gemini Neon): final hotfix candidate combining `build 1` (granular scan ages
 `<1m` to `>30d` with 5-tier freshness colors in tooltips, Professions Materials tooltip, and `/aux
@@ -18,21 +18,21 @@ jebbush), Sniper deals staying hidden while hovering an empty Deals table (`FB-0
 user_vtclfg65t6y8kk7p), and Sniper Alt-click buy/bid parity (`FB-083`, user_vtclfg65t6y8kk7p).
 Zip `auxForever-0.10.0.1-build2.zip`; **`/reload` is enough** if you already have `0.10` installed.
 
-- [ ] 1. Fresh scan age (blue, minutes/hours). Extract `auxForever-0.10.0.1-build2.zip` over
+- [x] 1. Fresh scan age (blue, minutes/hours). Extract `auxForever-0.10.0.1-build2.zip` over
       `Interface\AddOns\auxForever` and type `/reload`. Point the mouse at Linen Cloth or Copper Ore
       in your bags (without clicking) and confirm BugSack shows no errors and the `Value:` line ends
       with a **blue** minute or hour age (for example `18m` or `1h`) instead of gray `today`.
-- [ ] 2. Professions **Materials** hover tooltip. Open your **Professions** window, select any
+- [x] 2. Professions **Materials** hover tooltip. Open your **Professions** window, select any
       craftable recipe, and point the mouse at the **Materials** line under the reagents (without
       clicking). Confirm AH-priced materials and the crafted item show colored ages matching your
       tooltips (for example blue `18m`), while any **vendor** material stays neutral gray.
-- [ ] 3. `/aux price` report matches tooltip age. Type `/aux price Linen Cloth` in chat and confirm
+- [x] 3. `/aux price` report matches tooltip age. Type `/aux price Linen Cloth` in chat and confirm
       the first line shows the exact age (for example `seen 18m ago` or `seen 1h ago`) instead of
       `seen today`.
-- [ ] 4. Local scan persists exact age across `/reload`. At the auction house, search one exact item
+- [x] 4. Local scan persists exact age across `/reload`. At the auction house, search one exact item
       (or any green random-suffix gear you own), hover it to confirm `<1m` in blue, then type
       `/reload` and hover it again. Confirm it still shows `<1m` or `1m` in blue (not gray `today`).
-- [ ] 5. Older scan ages (orange / red). Hover any older locally scanned item (or run
+- [x] 5. Older scan ages (orange / red). Hover any older locally scanned item (or run
       `/aux companion off` briefly and hover an item scanned on a previous day) and confirm `1d`
       ages show in **orange** and `2d` or older ages show in **red** (capped at `>30d`). Turn
       `/aux companion on` back on when finished.
@@ -43,17 +43,28 @@ Zip `auxForever-0.10.0.1-build2.zip`; **`/reload` is enough** if you already hav
       `Your price (per item)` matches the per-item price, and **Gold in mail:** appears cleanly at
       the top right next to **Cancel undercut** without overlapping any text (even when shrunk to
       the smallest window width).
-- [ ] 7. Sniper deals appear while hovering empty Deals table (`FB-082`). Open the **Sniper** tab,
+- [x] 7. Sniper deals appear while hovering empty Deals table (`FB-082`). Open the **Sniper** tab,
       click **Clear** so the Deals table is empty, pick a fast scope (for example **Trade Goods** or
       **Consumables**) with a loose deal rule (for example `95%` and `1c` profit), click **Start**,
       and immediately park your mouse cursor right in the middle of the empty Deals box without
       moving it. Confirm newly found deals appear on screen right away without having to move your
       mouse out or switch tabs.
-- [ ] 8. Sniper Alt-click shortcut (`FB-083`, optional quick check). Type `/aux action shortcuts` to
+- [x] 8. Sniper Alt-click shortcut (`FB-083`, optional quick check). Type `/aux action shortcuts` to
       turn action shortcuts on, click a Sniper deal once so it loads in the buy bar, hover the
       selected row to confirm the gray tooltip hint shows `Alt-click: buy`, and confirm Alt-clicking
       an unselected row selects it first without buying. Turn `/aux action shortcuts` back off if
       you prefer it off.
+
+### Results (2026-12-02, Tyler)
+
+- **1: Pass.** "No errors and the age color looks great."
+- **2: Pass.** "working."
+- **3: Pass (screenshot verified).** `/aux price Linen Cloth` printed `Value in tooltips (latest look, seen 23m ago): 30c` matching `Companion App (us/pvp-horde, updated 23m ago): market 30c (17341 listed), lowest 23c, usual 24c (3 days)`.
+- **4: Pass.** "working."
+- **5: Pass.** "working."
+- **6: Not tested in game.** Tyler asked for a thorough code audit instead; audited `util/info.lua` (`owned_record`) and `tabs/auctions/frame.lua` (`row_total`, `sold_gold`, `mail_label`, `update_controls`), all unit tests and 200-seed fuzz pass. Monitor `jebbush` feedback after release.
+- **7: Pass (screenshot verified).** Deals populated cleanly (`Deals 39 to buy`) while mouse rested in the empty Deals box. Screenshot showed Watch was left on `All` (`Whole AH (grays skipped)`) with `95%` / `5c`, making the round slow; Tyler asked to explore Sniper speedup options next. Screenshot also surfaced two follow-ups for `0.10.1`: Sniper's orange "Your last Full scan was 3 days ago" notice still shows when fresh Companion App prices (`updated 23m ago`) are active, and Sniper does not yet feed Companion App's hourly `market` price into `remembered_market` to skip flat-market lookups on Round 1.
+- **8: Pass (screenshot verified).** "this worked upon doing the steps you outlines. It brought up the buy menu check screenshot." Screenshot shows `Sweet Nectar` selected cleanly in the Sniper buy bar (`Buy 20 for 23s`).
 
 ## 0.10 build 3 (tested 2026-12-01, 15/15 pass)
 

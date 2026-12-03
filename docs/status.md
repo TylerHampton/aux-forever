@@ -1,8 +1,9 @@
 # Status
 
-Last updated 2026-12-02, Tyler's time (**`0.10.0.1 build 2`** hotfix ready for testing on
-`gemini/0.10.0.1`; **`0.10`** live on `main`; **auxForever Companion `v1.0.0`** live on
-`TylerHampton/aux-forever-companion`).
+Last updated 2026-12-02, Tyler's time (**`0.10.0.1 build 2`** passed 7/7 tested steps in game on
+`gemini/0.10.0.1`, ready to release when Tyler asks; **`0.10`** live on `main`; **auxForever
+Companion `v1.0.1`** opt-in startup candidate built on `gemini/companion-v1.0.1`, awaiting Tyler's
+test + VirusTotal check).
 
 Keep this file short: where things stand, the next step, open questions. When a version is
 released, move its notes to `docs/status-history.md` (everything before 2026-11-20 and 0.9's
@@ -10,7 +11,7 @@ build-by-build log are there).
 
 ## Start here (next session)
 
-**Active hotfix (`0.10.0.1 build 2` on `gemini/0.10.0.1`, waiting for Tyler's in-game test):**
+**Active hotfix (`0.10.0.1 build 2` on `gemini/0.10.0.1`, passed 7/7 tested steps on 2026-12-02; ready to release when Tyler says go):**
 - **Granular scan-age timestamps & freshness colors (`build 1`):** `<1m`, `1m` to `59m`, `1h` to
   `23h`, `1d` / `14d 3h`, capped at `>30d`, using the 5-tier color palette (`<3h` blue, `3-9h`
   green, `9-24h` yellow, `24-48h` orange, `48h+` red, New and Classic looks) in item tooltips
@@ -20,7 +21,7 @@ build-by-build log are there).
 - **Sold stack math fix (`FB-080`, jebbush):** `info.owned_record` no longer multiplies Blizzard's
   sold `"Incoming Amount:"` (`buyoutAmount` / `bidAmount`) by stack quantity; `Total` shows the real
   sale payout and `Your price (per item)` divides down cleanly. Bid-only sold auctions fall back to
-  the winning bid.
+  the winning bid. (Audited + unit tested; monitor in player feedback since Step 6 was not run live.)
 - **Auctions tab `Gold in mail:` total (`FB-081`, jebbush):** Displays total gold across sold
   auctions cleanly in the top right of the Auctions header whenever sold auctions exist.
 - **Sniper hidden-deals fix (`FB-082`, user_vtclfg65t6y8kk7p):** `mouse_on_moving_row` now pauses
@@ -30,9 +31,14 @@ build-by-build log are there).
   Alt-right-click (bid) on the active selected Sniper deal when `/aux action shortcuts` is enabled,
   matching Search, Auctions, and Bids. (`FB-084` Live scan interval `0.5s / 1s / 2s` logged for
   `0.10.1`.)
-- Tests: 1,766 checks passing in both New and Classic looks, 0 unknown globals, extended fuzz pass
-  with 0 errors. Zip `auxForever-0.10.0.1-build2.zip` (`/reload` is enough from `0.10`). Steps in
-  `TESTING.md`.
+- Tests: 1,766 checks passing in both New and Classic looks, 0 unknown globals, 200 random-player
+  fuzz runs with 0 errors. In-game results recorded in `TESTING.md` (7/7 tested steps pass; Step 6
+  code-audited).
+
+**Active Companion App candidate (`gemini/companion-v1.0.1` on `TylerHampton/aux-forever-companion`, awaiting Tyler's test + VirusTotal check):**
+- Opt-in **"Start minimized in tray with Windows"** checkbox (off by default, `HKCU\...\Run`,
+  `--minimized` quiet tray launch, Glass Box confirmation dialog, 1-click removal, auto-cleanup on
+  mode switch). `102 KB`, 14/14 C# tests and 7/7 Python tests passing, SHA-256 `b38a7789...`.
 
 **Released:** **0.10** on 2026-12-01 on `main` (PR #48 squash-merged at `7f02831`, Release
 workflow run `46814423466`: tag `v0.10`, GitHub pre-release, CurseForge Beta file `9962090`).
@@ -59,11 +65,14 @@ Release notes: `docs/changelog.md` ("0.10"). Highlights:
 `9771064`) and **0.9** on 2026-11-22 (`main` `4c4d3a9`, tag `v0.9`, CurseForge Beta `9747981`).
 
 **Next step (2026-12-02):**
-- Tyler tests `0.10.0.1 build 2` in game (`TESTING.md`), then merge PR to `main` and release `0.10.0.1`
-  (and pull the hotfix into `gemini/0.10.1` afterward).
-- Once SignPath Foundation approves the free Windows signing certificate, wire SignPath into
-  `aux-forever-companion/.github/workflows/release.yml` and ship a Windows-signed `v1.0.1` (can also
-  consider opt-in "Start minimized in tray with Windows" checkbox if Tyler wants it).
+- When Tyler gives the green light: merge `gemini/0.10.0.1` PR to `main`, trigger the Release
+  workflow for `0.10.0.1` (GitHub Release + CurseForge Beta), and pull `0.10.0.1` into
+  `gemini/0.10.1`.
+- Test and VirusTotal-check `auxForeverCompanion v1.0.1` (`gemini/companion-v1.0.1`); merge and
+  release if clean (or bundle with SignPath Foundation Windows code signing once approved).
+- Follow-ups noted from 2026-12-02 Sniper test (`image_2.png`): feed fresh Companion App `market`
+  prices into Sniper's pre-filter + suppress Sniper's stale Full scan notice when Companion App is
+  fresh, and plan Sniper speedups (`docs/sniper-research-pointblanksniper.md`: E10/E11a/E11b).
 
 **After `0.10` ships (`0.10.1` and side items):**
 - **History pop-out (`FB-069`, `FB-074`, `FB-030`):** Option A floating pop-out already approved
