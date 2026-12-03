@@ -1,8 +1,7 @@
 # Status
 
-Last updated 2026-12-02, Tyler's time (**`0.10.0.1`** released on `main` 2026-12-02; **auxForever
-Companion `v1.0.0`** live, **`v1.0.1`** opt-in startup candidate built on `gemini/companion-v1.0.1`
-awaiting Tyler's Windows test + VirusTotal check).
+Last updated 2026-12-02, Tyler's time (**`0.10.0.1`** live on `main`; **auxForever Companion
+`v1.0.1`** live on `main` with opt-in Start with Windows; next work starts on `gemini/0.10.1`).
 
 Keep this file short: where things stand, the next step, open questions. When a version is
 released, move its notes to `docs/status-history.md` (everything before 2026-11-20 and 0.9's
@@ -31,14 +30,20 @@ build-by-build log are there).
 - Tests: 1,766 checks passing in both New and Classic looks, 0 unknown globals, 200 random-player
   fuzz runs with 0 errors; 7/7 tested in-game checks passed (`TESTING.md`).
 
-**Active Companion App candidate (`gemini/companion-v1.0.1` on `TylerHampton/aux-forever-companion`, awaiting Tyler's Windows test + VirusTotal check):**
-- Opt-in **"Start minimized in tray with Windows"** checkbox (off by default, `HKCU\...\Run`,
-  `--minimized` quiet tray launch, Glass Box confirmation dialog, 1-click removal, auto-cleanup on
-  mode switch). `102 KB`, 14/14 C# tests and 7/7 Python tests passing, SHA-256 `b38a7789...`.
+**Released (`auxForever Companion v1.0.1` on 2026-12-02 on `TylerHampton/aux-forever-companion` `main`, PR #3 `3457ed9`, Release run `47035855686`, tag `v1.0.1`):**
+- Opt-in **"Start minimized in tray with Windows"** checkbox under **System Tray (Hourly)** (off by
+  default, `HKCU\...\Run`, `--minimized` quiet tray launch, Glass Box confirmation dialog, 1-click
+  removal, auto-cleanup on mode switch). `102 KB`, 14/14 C# tests and 7/7 Python tests passing,
+  verified live on Windows by Tyler, GitHub Build Provenance Attestation `#75589315`, SHA-256
+  `24957fa0fe91a4505ea9a9d999b5190f7e074288d4aba7b6e42f320e9fab7c32`.
+- **SignPath Foundation (2026-12-02):** Declined for now purely because the project is still early
+  in public visibility (stars, external mentions); invited to reapply once adoption grows. README
+  and CurseForge copy updated to remove "in review" wording.
 
 **CurseForge front page updated (2026-12-01):** Companion App banner (`docs/images/companion-banner.png`,
 102 KB) and policy-compliant CurseForge copy (`docs/curseforge-description.md`) merged on `main`
-(PR #49 `edd8299`, PR #50 `f79ec06`).
+(PR #49 `edd8299`, PR #50 `f79ec06`). Updated `docs/curseforge-description.md` bottom section for
+Companion `v1.0.1` and SignPath wording (Tyler can paste whenever convenient).
 
 **Earlier releases:** **0.10** on 2026-12-01 (`main` `7f02831`, tag `v0.10`, CurseForge Beta
 `9962090`; Companion `v1.0.0` `96c8c97`, 0/69 clean VirusTotal), **0.9.0.1** on 2026-11-23 (`main`
@@ -46,9 +51,6 @@ build-by-build log are there).
 tag `v0.9`, CurseForge Beta `9747981`).
 
 **Next step (2026-12-02):**
-- Test and VirusTotal-check `auxForeverCompanion v1.0.1` (`gemini/companion-v1.0.1`), then merge and
-  release `v1.0.1` (and wire SignPath Foundation Windows code signing once the approval email
-  arrives).
 - Start `0.10.1` on `gemini/0.10.1`:
   - Sniper speedups + Companion App integration (feed fresh Companion `market` prices into Sniper's
     pre-filter, clear Sniper's stale Full scan notice when Companion App is fresh, plus E10 / E11a /

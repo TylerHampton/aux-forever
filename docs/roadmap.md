@@ -47,15 +47,21 @@ From the player feedback logged on 2026-11-08 (FB-024 to FB-034, `docs/feedback.
   guard, `FB-076` recipe tooltip crafted-item bug, `FB-073` Blizzard UI 1% scale distortion, `FB-072`
   Waylaid Crate Apprentice Curiosities tooltip), Auctions tab `Total` column (`FB-077`), and keeping
   typed partial quantity after posting on the Post tab (`FB-071`).
-- **0.10.1 (planned by Tyler 2026-11-23 and 2026-11-29; shifted from 0.9.2):** sleeker Posting Rules
-  based on usual price (`FB-031`, floor/normal/ceiling, mockup first), the History pop-out window
-  combining Ledger (`FB-069`) + 30-day Price History graphs (`FB-074`, `FB-030`; Option A mockup
-  approved 2026-11-29), buy-all-in-tier commodity keybind (`FB-075`), Waylaid Crate Merchant's
-  Favor / Craftsman's Writs (`FB-059`, `FB-042`, `FB-020`, pending in-game screenshots + mockup),
-  and BagPad Forever outreach (`FB-078`).
+- **0.10.0.1 (released 2026-12-02, PR #51) and Companion `v1.0.1` (PR #3):** granular scan-age
+  timestamps (`<1m` to `>30d`) with 5-tier freshness colors and persisted `#seen` local timestamps,
+  Auctions sold stack math fix (`FB-080`), Auctions `Gold in mail:` total (`FB-081`), Sniper empty
+  table hover fix (`FB-082`), Sniper Alt-click shortcut (`FB-083`), and Companion App opt-in Start
+  minimized in tray with Windows (`v1.0.1`).
+- **0.10.1 (planned by Tyler 2026-11-23, 2026-11-29, and 2026-12-02; shifted from 0.9.2):** Sniper
+  speedups and Companion App pre-filter/notice integration (`docs/sniper-research-pointblanksniper.md`),
+  sleeker Posting Rules based on usual price (`FB-031`, floor/normal/ceiling, mockup first), the
+  History pop-out window combining Ledger (`FB-069`) + 30-day Price History graphs (`FB-074`,
+  `FB-030`; Option A mockup approved 2026-11-29), buy-all-in-tier commodity keybind (`FB-075`),
+  configurable Live scan interval (`FB-084`), Waylaid Crate Merchant's Favor / Craftsman's Writs
+  (`FB-059`, `FB-042`, `FB-020`, pending in-game screenshots + mockup), and BagPad Forever outreach
+  (`FB-078`).
 - **0.11 (final beta before 1.0, shifted from 0.10):** recipe profit list across known recipes
-  (`FB-079`), granular scan-age timestamps and cleaner tooltips, Neutral AH (pending E2), Full scan /
-  Sniper speed pass, and 1.0 readiness.
+  (`FB-079`), Neutral AH (pending E2), Full scan / Sniper speed pass, and 1.0 readiness.
 
 ## 0.8: released 2026-11-08 (planned by Tyler, 2026-10-17)
 
