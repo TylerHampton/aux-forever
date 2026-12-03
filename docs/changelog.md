@@ -27,6 +27,24 @@ A change that comes from a player's feedback credits them by in-game name at the
   timestamp yet fall back cleanly (`today` yellow, `1d` orange, `2d+` red) until their next scan.
   `AuxForeverAPI` continues returning age in days for compatibility with other addons.
 
+### Auctions and Sniper fixes
+
+- **Auctions tab sold stack math fixed:** Fixed sold multi-unit commodity stacks multiplying
+  Blizzard's total incoming payout by the stack quantity a second time, which inflated both `Your
+  price (per item)` and `Total`. Sold stacks now show the real total sale payout in `Total` and the
+  real per-item price in `Your price (per item)` (reported by jebbush).
+- **Auctions tab Gold in mail total:** Added a `Gold in mail:` total at the top of the Auctions tab
+  summing all sold auctions awaiting mail delivery, shown cleanly whenever you have sold auctions
+  (suggested by jebbush).
+- **Sniper deals hidden while hovering empty table fixed:** Fixed Sniper pausing table redraws while
+  your mouse rested anywhere inside an empty Deals table or on blank space below rows, which hid
+  newly found deals until you moved the mouse out or switched tabs. Redraws now pause only when your
+  cursor is directly over a visible unpinned deal row (reported by user_vtclfg65t6y8kk7p).
+- **Sniper Alt-click shortcut:** Added Alt-left-click (buy) and Alt-right-click (bid) on the active
+  selected Sniper deal when `/aux action shortcuts` is enabled, matching Search, Auctions, and Bids.
+  Keyboard and mousewheel bindings are also available under **Options > Keybindings > auxForever**
+  (suggested by user_vtclfg65t6y8kk7p).
+
 ## 0.10 (2026-12-01)
 
 **Full game restart required** when updating from 0.9 or 0.9.0.1 so the game loads the new Shopping

@@ -401,15 +401,18 @@ function M.owned_record(owned)
     end
     record.auction_id = owned.auctionID
     record.item_search_key = owned.itemKey
-    -- like every other modern auction house price, these are per unit
+    local sold = owned.status == Enum.AuctionStatus.Sold
+    -- Forever (FB-080, Blizzard_AuctionHouseTableBuilder.lua [Code]): for active auctions,
+    -- buyoutAmount and bidAmount are per unit; for sold auctions ("Incoming Amount:"), Blizzard
+    -- reports the total sale payout rather than a per-unit price.
     local quantity = max(1, owned.quantity or 1)
-    local buyout = owned.buyoutAmount and owned.buyoutAmount * quantity or 0
-    local bid = owned.bidAmount and owned.bidAmount * quantity or 0
+    local buyout = owned.buyoutAmount and (sold and owned.buyoutAmount or owned.buyoutAmount * quantity) or 0
+    local bid = owned.bidAmount and (sold and owned.bidAmount or owned.bidAmount * quantity) or 0
     set_prices(record, 0, bid, buyout)
     record.start_price = bid > 0 and bid or buyout
     record.high_bidder = owned.bidder
     record.owner = (aux.player_name())
-    record.sale_status = owned.status == Enum.AuctionStatus.Sold and 1 or 0
+    record.sale_status = sold and 1 or 0
     record.duration = owned.timeLeftSeconds and duration_from_seconds(owned.timeLeftSeconds) or duration_from_band(owned.timeLeft)
     signatures(record)
     -- 0.7.1 (FB-015): identical auctions of your own stay apart, each with its own row and cancel

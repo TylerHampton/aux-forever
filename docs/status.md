@@ -1,6 +1,6 @@
 # Status
 
-Last updated 2026-12-02, Tyler's time (**`0.10.0.1 build 1`** hotfix ready for testing on
+Last updated 2026-12-02, Tyler's time (**`0.10.0.1 build 2`** hotfix ready for testing on
 `gemini/0.10.0.1`; **`0.10`** live on `main`; **auxForever Companion `v1.0.0`** live on
 `TylerHampton/aux-forever-companion`).
 
@@ -10,16 +10,29 @@ build-by-build log are there).
 
 ## Start here (next session)
 
-**Active hotfix (`0.10.0.1 build 1` on `gemini/0.10.0.1`, waiting for Tyler's in-game test):**
-- Granular scan-age timestamps (`<1m`, `1m` to `59m`, `1h` to `23h`, `1d` / `14d 3h`, capped at
-  `>30d`) and 5-tier freshness colors (`<3h` blue, `3-9h` green, `9-24h` yellow, `24-48h` orange,
-  `48h+` red, reusing `color.lua` palette colors in New and Classic looks) in item tooltips
-  (`Value:` line), Professions **Materials** hover tooltips, and `/aux price`.
-- Persists exact Unix timestamp (`#seen`, optional 6th field) on local history records across
-  `/reload` and midnight rollovers (also keeps newer in-game scans ahead of older Companion
-  snapshots across `/reload`). `AuxForeverAPI` stays day-based for other addons.
-- Tests: 1,747 checks passing in both New and Classic looks, 0 unknown globals. Zip
-  `auxForever-0.10.0.1-build1.zip` (`/reload` is enough from `0.10`). Steps in `TESTING.md`.
+**Active hotfix (`0.10.0.1 build 2` on `gemini/0.10.0.1`, waiting for Tyler's in-game test):**
+- **Granular scan-age timestamps & freshness colors (`build 1`):** `<1m`, `1m` to `59m`, `1h` to
+  `23h`, `1d` / `14d 3h`, capped at `>30d`, using the 5-tier color palette (`<3h` blue, `3-9h`
+  green, `9-24h` yellow, `24-48h` orange, `48h+` red, New and Classic looks) in item tooltips
+  (`Value:` line), Professions **Materials** hover tooltips, and `/aux price`, plus persisted
+  `#seen` Unix timestamps on local scans across `/reload` and midnight. `AuxForeverAPI` stays
+  day-based for other addons.
+- **Sold stack math fix (`FB-080`, jebbush):** `info.owned_record` no longer multiplies Blizzard's
+  sold `"Incoming Amount:"` (`buyoutAmount` / `bidAmount`) by stack quantity; `Total` shows the real
+  sale payout and `Your price (per item)` divides down cleanly. Bid-only sold auctions fall back to
+  the winning bid.
+- **Auctions tab `Gold in mail:` total (`FB-081`, jebbush):** Displays total gold across sold
+  auctions cleanly in the top right of the Auctions header whenever sold auctions exist.
+- **Sniper hidden-deals fix (`FB-082`, user_vtclfg65t6y8kk7p):** `mouse_on_moving_row` now pauses
+  table redraws only when hovering an actual visible unpinned deal row, never on an empty table,
+  headers, or blank space below rows.
+- **Sniper Alt-click shortcut (`FB-083`, user_vtclfg65t6y8kk7p):** Alt-click (buy) and
+  Alt-right-click (bid) on the active selected Sniper deal when `/aux action shortcuts` is enabled,
+  matching Search, Auctions, and Bids. (`FB-084` Live scan interval `0.5s / 1s / 2s` logged for
+  `0.10.1`.)
+- Tests: 1,766 checks passing in both New and Classic looks, 0 unknown globals, extended fuzz pass
+  with 0 errors. Zip `auxForever-0.10.0.1-build2.zip` (`/reload` is enough from `0.10`). Steps in
+  `TESTING.md`.
 
 **Released:** **0.10** on 2026-12-01 on `main` (PR #48 squash-merged at `7f02831`, Release
 workflow run `46814423466`: tag `v0.10`, GitHub pre-release, CurseForge Beta file `9962090`).
@@ -46,10 +59,11 @@ Release notes: `docs/changelog.md` ("0.10"). Highlights:
 `9771064`) and **0.9** on 2026-11-22 (`main` `4c4d3a9`, tag `v0.9`, CurseForge Beta `9747981`).
 
 **Next step (2026-12-02):**
-- Tyler tests `0.10.0.1 build 1` in game (`TESTING.md`), then merge PR to `main` and release `0.10.0.1`
-  (and pull the fix into `gemini/0.10.1` afterward).
+- Tyler tests `0.10.0.1 build 2` in game (`TESTING.md`), then merge PR to `main` and release `0.10.0.1`
+  (and pull the hotfix into `gemini/0.10.1` afterward).
 - Once SignPath Foundation approves the free Windows signing certificate, wire SignPath into
-  `aux-forever-companion/.github/workflows/release.yml` and ship a Windows-signed `v1.0.1`.
+  `aux-forever-companion/.github/workflows/release.yml` and ship a Windows-signed `v1.0.1` (can also
+  consider opt-in "Start minimized in tray with Windows" checkbox if Tyler wants it).
 
 **After `0.10` ships (`0.10.1` and side items):**
 - **History pop-out (`FB-069`, `FB-074`, `FB-030`):** Option A floating pop-out already approved

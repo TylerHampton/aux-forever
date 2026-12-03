@@ -8,19 +8,20 @@ saved is exported in `docs/test-results/test-page-results.md`.
 
 If BugSack shows an error at any point, copy its full text into that step's note.
 
-## Current build: 0.10.0.1 build 1 (waiting for Tyler)
+## Current build: 0.10.0.1 build 2 (waiting for Tyler)
 
-Built 2026-12-02 (Gemini Neon): hotfix for granular scan ages (`<1m`, `1m` to `59m`, `1h` to `23h`,
-`1d` / `14d 3h`, capped at `>30d`) with 5-tier freshness colors (`<3h` blue, `3-9h` green, `9-24h`
-yellow, `24-48h` orange, `48h+` red) in item tooltips, the Professions **Materials** hover tooltip,
-and `/aux price`, plus saved timestamps on local scans so exact hours survive `/reload` and midnight.
-Zip `auxForever-0.10.0.1-build1.zip`; **`/reload` is enough** if you already have `0.10` installed.
+Built 2026-12-02 (Gemini Neon): final hotfix candidate combining `build 1` (granular scan ages
+`<1m` to `>30d` with 5-tier freshness colors in tooltips, Professions Materials tooltip, and `/aux
+price`, plus persisted local scan timestamps) with four CurseForge fixes from 2026-12-02: sold stack
+price math in the Auctions tab (`FB-080`, jebbush), top-bar `Gold in mail:` total (`FB-081`,
+jebbush), Sniper deals staying hidden while hovering an empty Deals table (`FB-082`,
+user_vtclfg65t6y8kk7p), and Sniper Alt-click buy/bid parity (`FB-083`, user_vtclfg65t6y8kk7p).
+Zip `auxForever-0.10.0.1-build2.zip`; **`/reload` is enough** if you already have `0.10` installed.
 
-- [ ] 1. Fresh Companion or local scan age (blue, minutes/hours). Extract
-      `auxForever-0.10.0.1-build1.zip` over `Interface\AddOns\auxForever` and type `/reload`.
-      Point the mouse at Linen Cloth or Copper Ore in your bags (without clicking) and confirm
-      BugSack shows no errors and the `Value:` line ends with a **blue** minute or hour age (for
-      example `18m` or `1h`) instead of gray `today`.
+- [ ] 1. Fresh scan age (blue, minutes/hours). Extract `auxForever-0.10.0.1-build2.zip` over
+      `Interface\AddOns\auxForever` and type `/reload`. Point the mouse at Linen Cloth or Copper Ore
+      in your bags (without clicking) and confirm BugSack shows no errors and the `Value:` line ends
+      with a **blue** minute or hour age (for example `18m` or `1h`) instead of gray `today`.
 - [ ] 2. Professions **Materials** hover tooltip. Open your **Professions** window, select any
       craftable recipe, and point the mouse at the **Materials** line under the reagents (without
       clicking). Confirm AH-priced materials and the crafted item show colored ages matching your
@@ -29,13 +30,30 @@ Zip `auxForever-0.10.0.1-build1.zip`; **`/reload` is enough** if you already hav
       the first line shows the exact age (for example `seen 18m ago` or `seen 1h ago`) instead of
       `seen today`.
 - [ ] 4. Local scan persists exact age across `/reload`. At the auction house, search one exact item
-      (or any green random-suffix gear you own), wait a moment, hover it to confirm `<1m` in blue,
-      then type `/reload` and hover it again. Confirm it still shows `<1m` or `1m` in blue (not
-      gray `today`).
-- [ ] 5. Older scan ages (orange / red). If you have any green random-suffix gear scanned on a
-      previous day (or run `/aux companion off` briefly and hover an older locally scanned item),
-      confirm `1d` ages show in **orange** and `2d` or older ages show in **red** (capped at
-      `>30d`). Turn `/aux companion on` back on when finished.
+      (or any green random-suffix gear you own), hover it to confirm `<1m` in blue, then type
+      `/reload` and hover it again. Confirm it still shows `<1m` or `1m` in blue (not gray `today`).
+- [ ] 5. Older scan ages (orange / red). Hover any older locally scanned item (or run
+      `/aux companion off` briefly and hover an item scanned on a previous day) and confirm `1d`
+      ages show in **orange** and `2d` or older ages show in **red** (capped at `>30d`). Turn
+      `/aux companion on` back on when finished.
+- [ ] 6. Auctions tab sold stack math and **Gold in mail** (`FB-080`, `FB-081`). Open the
+      **Auctions** tab when you have at least one sold auction (ideally a multi-unit stack like 20
+      Linen Cloth or Runecloth; if none are sold, sell a cheap 2+ stack or check your existing sold
+      rows). Confirm `Total` matches the real sale payout (not multiplied by quantity again),
+      `Your price (per item)` matches the per-item price, and **Gold in mail:** appears cleanly at
+      the top right next to **Cancel undercut** without overlapping any text (even when shrunk to
+      the smallest window width).
+- [ ] 7. Sniper deals appear while hovering empty Deals table (`FB-082`). Open the **Sniper** tab,
+      click **Clear** so the Deals table is empty, pick a fast scope (for example **Trade Goods** or
+      **Consumables**) with a loose deal rule (for example `95%` and `1c` profit), click **Start**,
+      and immediately park your mouse cursor right in the middle of the empty Deals box without
+      moving it. Confirm newly found deals appear on screen right away without having to move your
+      mouse out or switch tabs.
+- [ ] 8. Sniper Alt-click shortcut (`FB-083`, optional quick check). Type `/aux action shortcuts` to
+      turn action shortcuts on, click a Sniper deal once so it loads in the buy bar, hover the
+      selected row to confirm the gray tooltip hint shows `Alt-click: buy`, and confirm Alt-clicking
+      an unselected row selects it first without buying. Turn `/aux action shortcuts` back off if
+      you prefer it off.
 
 ## 0.10 build 3 (tested 2026-12-01, 15/15 pass)
 

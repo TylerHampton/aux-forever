@@ -2850,15 +2850,25 @@ try('sniper: a selected gear deal is checked again and the rounds hold', functio
   check('sniper gear: sold before the click shows as gone', bow and bow.deal_gone == true)
   sniper.listing:SetSelectedRecord()
 
-  -- the table waits while the mouse is over its rows
+  -- the table waits while the mouse is over a visible row (not empty space, FB-082)
+  G.__geometry = {size = 29 + 19 * 5, edge = 100}
+  sniper.listing.__scripts.OnSizeChanged(sniper.listing)
+  G.__geometry = nil
+  sniper.update_deals()
+  local hovered_row = sniper.listing.rows[1]
   local before_records = sniper.listing.records
   rawset(sniper.frame.listing.list, 'IsMouseOver', function() return true end)
+  rawset(hovered_row, 'IsMouseOver', function() return true end)
   sniper.deals_changed = true
   sniper.update(); run(2)
   check('sniper: the table does not change under the mouse', sniper.listing.records == before_records and sniper.deals_changed == true)
+  rawset(hovered_row, 'IsMouseOver', nil)
   rawset(sniper.frame.listing.list, 'IsMouseOver', nil)
   run(10)
   check('sniper: the table catches up when the mouse leaves', sniper.deals_changed == false)
+  G.__geometry = {size = 0, edge = nil}
+  sniper.listing.__scripts.OnSizeChanged(sniper.listing)
+  G.__geometry = nil
   -- H-010, finding 3: the mouse on the buy bar under the rows (inside the tab's panel) does not
   -- stop the table: on the way to Buy, new deals waited
   rawset(sniper.frame.listing, 'IsMouseOver', function() return true end)
@@ -9404,6 +9414,214 @@ try('0.10.0.1: granular scan-age format and freshness colors', function()
   for id = 998101, 998111 do a.faction_data.history[id .. ':0'] = nil end
   for i = #saved, 1, -1 do rawset(saved[i][1], saved[i][2], saved[i][3]) end
   h.invalidate_cache()
+end)
+
+-- 0.10.0.1 build 2 (FB-080 & FB-081, jebbush): sold stackable auctions carry total incoming payout in
+-- buyoutAmount (not per-unit), and Auctions tab header displays total "Gold in mail" when sold rows exist.
+try('0.10.0.1 FB-080 & FB-081: sold stack prices do not double-multiply and Auctions header totals Gold in mail', function()
+  local info = loadstring("select(2, ...) 'aux.util.info'; return _M")('auxForever', addon)
+  local auctions = loadstring("select(2, ...) 'aux.tabs.auctions'; return _M")('auxForever', addon)
+  local a = loadstring("select(2, ...) 'aux'; return _M")('auxForever', addon)
+  local saved = {}
+  local function set(t, k, v) saved[#saved + 1] = {t, k, rawget(t, k)}; rawset(t, k, v) end
+  local orig_get_item = G.GetItemInfo
+  set(G, 'GetItemInfo', function(id)
+    if id == 14047 or tostring(id):find('item:14047', 1, true) then
+      return 'Runecloth', '|cffffffff|Hitem:14047::::::0:0|h[Runecloth]|h|r', 1, 40, 0, 'Trade Goods', 'Cloth', 20, '', 132903, 400
+    elseif id == 14048 or tostring(id):find('item:14048', 1, true) then
+      return 'Spellbinder Gloves', '|cff1eff00|Hitem:14048::::::0:0|h[Spellbinder Gloves]|h|r', 2, 35, 30, 'Armor', 'Cloth', 1, 'INVTYPE_HAND', 132950, 2500
+    end
+    return orig_get_item(id)
+  end)
+
+  local function plain(s)
+    return tostring(s or ''):gsub('|c%x%x%x%x%x%x%x%x', ''):gsub('|r', ''):gsub('FONT_COLOR_CODE_CLOSE', '')
+  end
+
+  -- 1. FB-080: jebbush's exact case: 204 Runecloth sold for 10g 22s 04c total (5s 01c each)
+  local sold_stack = info.owned_record{
+    auctionID = 99801,
+    itemKey = {itemID = 14047, itemSuffix = 0, itemLevel = 0},
+    status = Enum.AuctionStatus.Sold,
+    quantity = 204,
+    buyoutAmount = 102204, -- 10g 22s 04c total incoming payout
+    timeLeftSeconds = 1800,
+  }
+  check('FB-080: sold stack keeps buyoutAmount as total (10g 22s 04c, not multiplied by 204)',
+    sold_stack ~= nil and sold_stack.buyout_price == 102204 and sold_stack.count == 204)
+  check('FB-080: sold stack computes per-item unit price (5s 01c)',
+    sold_stack ~= nil and math.ceil(sold_stack.unit_buyout_price) == 501)
+
+  -- 2. Active stack still treats buyoutAmount as per-unit
+  local active_stack = info.owned_record{
+    auctionID = 99802,
+    itemKey = {itemID = 14047, itemSuffix = 0, itemLevel = 0},
+    status = Enum.AuctionStatus.Active,
+    quantity = 204,
+    buyoutAmount = 501, -- 5s 01c per item
+    timeLeftSeconds = 28800,
+  }
+  check('FB-080: active stack still multiplies per-unit buyoutAmount by quantity',
+    active_stack ~= nil and active_stack.buyout_price == 102204 and math.ceil(active_stack.unit_buyout_price) == 501)
+
+  -- 3. Bid-only sold gear auction (no buyoutAmount, won via bidAmount)
+  local sold_bid = info.owned_record{
+    auctionID = 99803,
+    itemKey = {itemID = 14048, itemSuffix = 0, itemLevel = 0},
+    itemLink = '|cff1eff00|Hitem:14048::::::0:0|h[Spellbinder Gloves]|h|r',
+    status = Enum.AuctionStatus.Sold,
+    quantity = 1,
+    bidAmount = 15000, -- 1g 50s
+    timeLeftSeconds = 900,
+  }
+  check('FB-080: bid-only sold auction keeps bidAmount as total and row_total returns it',
+    sold_bid ~= nil and sold_bid.high_bid == 15000
+    and auctions.row_total and auctions.row_total(sold_bid) == 15000)
+
+  -- 4. FB-081: Auctions tab header displays total "Gold in mail" across sold auctions only
+  local sold_two = info.owned_record{
+    auctionID = 99804,
+    itemKey = {itemID = 14048, itemSuffix = 0, itemLevel = 0},
+    itemLink = '|cff1eff00|Hitem:14048::::::0:0|h[Spellbinder Gloves]|h|r',
+    status = Enum.AuctionStatus.Sold,
+    quantity = 1,
+    buyoutAmount = 250000, -- 25g
+    timeLeftSeconds = 1200,
+  }
+  local prev_records = auctions.listing.records
+  auctions.listing:SetDatabase({active_stack, sold_stack, sold_bid, sold_two})
+  local mail_total, mail_count = auctions.sold_gold()
+  check('FB-081: sold_gold sums sold auctions only (10g22s04c + 1g50s + 25g = 36g72s04c across 3 sold)',
+    mail_total == 367204 and mail_count == 3)
+  auctions.update_controls()
+  check('FB-081: Auctions header shows Gold in mail total when sold auctions exist',
+    auctions.mail_label ~= nil and plain(auctions.mail_label:GetText()) == 'Gold in mail: 36g 72s 04c')
+
+  -- Idempotence: repeated update_controls calls do not touch mail_label when unchanged
+  local mail_sets = 0
+  local orig_set_text = auctions.mail_label.SetText
+  rawset(auctions.mail_label, 'SetText', function(self, txt) mail_sets = mail_sets + 1; return orig_set_text(self, txt) end)
+  auctions.update_controls()
+  rawset(auctions.mail_label, 'SetText', nil)
+  check('FB-081: update_controls does not redraw mail_label when unchanged', mail_sets == 0)
+
+  -- When no auctions are sold, mail_label clears cleanly
+  auctions.listing:SetDatabase({active_stack})
+  auctions.update_controls()
+  check('FB-081: mail_label clears when no sold auctions exist',
+    auctions.mail_label ~= nil and plain(auctions.mail_label:GetText()) == '')
+
+  auctions.listing:SetDatabase(prev_records or {})
+  auctions.update_controls()
+  for i = #saved, 1, -1 do rawset(saved[i][1], saved[i][2], saved[i][3]) end
+end)
+
+-- 0.10.0.1 build 2 (FB-082 & FB-083, user_vtclfg65t6y8kk7p): Sniper redraws when hovering empty table
+-- or empty space below rows (pausing only over visible unpinned rows), and supports Alt-click shortcuts.
+try('0.10.0.1 FB-082 & FB-083: Sniper renders deals over empty space and supports Alt-click buy/bid', function()
+  local req = loadstring("select(2, ...) 'aux.test_fb082'; return require")('auxForever', addon)
+  local a = loadstring("select(2, ...) 'aux'; return _M")('auxForever', addon)
+  local sniper = loadstring("select(2, ...) 'aux.tabs.sniper'; return _M")('auxForever', addon)
+  local bar = req 'aux.gui.buy_bar'
+  local items = {
+    {id = 998201, name = 'Dreamfoil', min = 500, qty = 10, sell = 1000, auctions = {{buyout = 500, qty = 10}}},
+    {id = 998202, name = 'Runed Blade', min = 2000, qty = 1, sell = 5000, auctions = {{buyout = 2000, min_bid = 1500}}},
+  }
+  local run, restore = fake_ah(items)
+  local saved = {}
+  local function set(t, k, v) saved[#saved + 1] = {t, k, rawget(t, k)}; rawset(t, k, v) end
+  local prev_profit = a.account_data.sniper_profit
+  local prev_shortcuts = a.account_data.action_shortcuts
+  a.account_data.sniper_profit = 1
+  sniper.clear_deals()
+  a.set_tab(2)
+
+  -- Give Sniper listing 5 rows of geometry so empty-table vs hovered-row checks match in-game frames
+  G.__geometry = {size = 29 + 19 * 5, edge = 100}
+  sniper.listing.__scripts.OnSizeChanged(sniper.listing)
+  G.__geometry = nil
+  sniper.update_deals()
+
+  -- 1. FB-082: mouse parked over the empty Deals table must NOT pause redraws
+  rawset(sniper.frame.listing.list, 'IsMouseOver', function() return true end)
+  check('FB-082: empty table under mouse does not count as hovering a moving row',
+    sniper.mouse_on_moving_row and sniper.mouse_on_moving_row() == false)
+
+  local r0 = sniper.round
+  sniper.start()
+  for _ = 1, 300 do run(1) if sniper.round > r0 then break end end
+  run(15)
+  check('FB-082: newly found deals render immediately while mouse rests on empty Sniper table',
+    #sniper.listing.records >= 2 and sniper.deals_changed == false)
+
+  -- 2. Mouse in empty space below the 2 visible rows (rows 3..5 hidden) must NOT pause redraws
+  sniper.deals_changed = true
+  run(15)
+  check('FB-082: mouse in empty space below visible rows still allows table updates',
+    sniper.deals_changed == false)
+
+  -- 3. Mouse directly over a visible unpinned row DOES pause redraws so rows do not jump under click
+  local row1 = sniper.listing.rows[1]
+  rawset(row1, 'IsMouseOver', function() return true end)
+  check('FB-082: mouse directly over visible unpinned row still pauses redraws',
+    sniper.mouse_on_moving_row and sniper.mouse_on_moving_row() == true)
+  sniper.deals_changed = true
+  run(15)
+  check('FB-082: pending deal update waits while mouse hovers visible unpinned row',
+    sniper.deals_changed == true)
+  rawset(row1, 'IsMouseOver', nil)
+  rawset(sniper.frame.listing.list, 'IsMouseOver', nil)
+  run(15)
+  check('FB-082: pending deal update flushes once mouse leaves row',
+    sniper.deals_changed == false)
+
+  -- 4. FB-083: Alt-click on Sniper deal buys/bids only when action_shortcuts is on and row is checked
+  sniper.stop()
+  check('FB-083: Sniper listing advertises Alt-click hint',
+    type(sniper.listing.alt_hint) == 'string' and sniper.listing.alt_hint:find('Alt-click: buy', 1, true) ~= nil)
+
+  local alt_down = true
+  set(G, 'IsAltKeyDown', function() return alt_down end)
+  local primary_clicks, bid_clicks = 0, 0
+  set(bar, 'primary_click', function() primary_clicks = primary_clicks + 1 end)
+  set(bar, 'bid_click', function() bid_clicks = bid_clicks + 1 end)
+
+  -- With action_shortcuts off, Alt-click does not trigger buy_bar
+  a.account_data.action_shortcuts = false
+  local target_row = sniper.listing.rows[1]
+  sniper.listing.OnClick(target_row, 'LeftButton')
+  run(5)
+  check('FB-083: Alt-click does not buy when action_shortcuts is off', primary_clicks == 0)
+
+  -- Turn action_shortcuts on: Alt-click on an UNSELECTED row selects it without buying immediately
+  sniper.listing:SetSelectedRecord()
+  run(5)
+  a.account_data.action_shortcuts = true
+  sniper.listing.OnClick(target_row, 'LeftButton')
+  check('FB-083: first Alt-click on unselected Sniper row selects it without prematurely buying',
+    sniper.listing:GetSelection() ~= nil and sniper.listing:GetSelection().record == target_row.record and primary_clicks == 0)
+
+  -- Next frame loads the deal into the buy bar (checked == record); second Alt-click buys!
+  run(5)
+  sniper.listing.OnClick(target_row, 'LeftButton')
+  check('FB-083: Alt-left-click on active selected Sniper deal calls buy_bar.primary_click',
+    primary_clicks == 1)
+  sniper.listing.OnClick(target_row, 'RightButton')
+  check('FB-083: Alt-right-click on active selected Sniper deal calls buy_bar.bid_click',
+    bid_clicks == 1)
+
+  -- Clean up
+  sniper.listing:SetSelectedRecord()
+  run(2)
+  G.__geometry = {size = 0, edge = nil}
+  sniper.listing.__scripts.OnSizeChanged(sniper.listing)
+  G.__geometry = nil
+  a.account_data.sniper_profit = prev_profit
+  a.account_data.action_shortcuts = prev_shortcuts
+  sniper.clear_deals()
+  a.set_tab(1)
+  for i = #saved, 1, -1 do rawset(saved[i][1], saved[i][2], saved[i][3]) end
+  restore()
 end)
 
 -- what players do while the auction house is still answering: a slow auction house that answers
