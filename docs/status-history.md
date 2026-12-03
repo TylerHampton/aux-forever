@@ -9,6 +9,30 @@ logs), "Open after 0.5" (loose ends), "Working in game" and "Open" (what was tes
 0.3 to 0.6 planning notes. The entry of 2026-11-10 below describes the review before its fixes were
 built.
 
+## 0.10 (released 2026-12-01, PR #48, CurseForge Beta file 9962090): the status file while it was built
+
+Moved here from `docs/status.md` at the 0.10.0.1 release.
+
+Released on `main` at `7f02831` (Release workflow run `46814423466`: tag `v0.10`, GitHub
+pre-release, CurseForge Beta file `9962090`). All 15/15 in-game and Companion App checks passed
+with 0 failures (`TESTING.md`); 1,725 automated checks in New and Classic looks, 0 unknown globals,
+450 random-player fuzz runs with 0 errors. Release notes: `docs/changelog.md` ("0.10"). Highlights:
+- Optional **auxForever Companion `v1.0.0`** (`TylerHampton/aux-forever-companion`, PR #2 merged at
+  `96c8c97`, Release run `46814257859`, `92.5 KB`, SHA-256 `ccb4dea0...`): System Tray hourly
+  default installing nothing in Windows, Manual Only, opt-in Windows Task with confirmation and
+  1-click removal, plain-text PowerShell script, cryptographic GitHub Build Provenance Attestation
+  (`#75020381`), 0/69 clean VirusTotal report, SignPath Foundation free Windows signing application
+  submitted 2026-12-01, and unattended hourly `cron-job.org` publisher verified live on schedule
+  (`46815970265` at `:17:02`, 2m 10s across all 36 markets).
+- **Crafting Shopping List** 4th Search sub-tab + opt-in **Alt Inventory** (`FB-023`, `FB-070`, off
+  by default).
+- **Parent realm / ruleset SavedVariables & Forever surnames fix (`FB-065`, marcus4555, S1)** plus
+  32-bit `%d` overflow guard in `merge_history_line`.
+- **Recipe item tooltip fix (`FB-076`, reebs071)**, **Blizzard UI full-scale off-screen parking
+  (`FB-073`, user_dukecs8kvla8mj40 & marstech1)**, **Waylaid Crate: Apprentice Curiosities fix
+  (`FB-072`, sarrathsilentstrider)**, **Auctions tab `Total` column (`FB-077`, ThePurplePhoenixx)**,
+  and **Post tab partial quantity persistence (`FB-071`, user_xfnva6wai40ziruy)**.
+
 ## 0.9 (released 2026-11-22): the status file while it was built
 
 Moved here from `docs/status.md` at the release.

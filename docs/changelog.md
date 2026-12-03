@@ -6,6 +6,45 @@ CurseForge file's changelog box.
 A change that comes from a player's feedback credits them by in-game name at the end of its line:
 "(suggested by Darkhorse)" or "(reported by Darkhorse)". Who to credit is in `docs/feedback.md`.
 
+## 0.10.0.1 (2026-12-02)
+
+**`/reload` is enough** when updating from 0.10 (no new files added).
+
+### Granular scan-age timestamps and freshness colors
+
+- **Exact scan age in tooltips:** Replaced `"today"` and day-only labels with minutes, hours, and
+  days on item tooltip `Value:` lines and the Professions **Materials** hover tooltip (`<1m`,
+  `1m` to `59m`, `1h` to `23h`, `1d`, `14d 3h`, capped at `>30d`), and updated `/aux price <item>`
+  to match (`seen 42m ago`, `seen 14d 3h ago`).
+- **5-tier freshness colors:** Scan ages now use the same 5-tier color scale as `% of usual` in
+  both New and Classic themes: **blue** (`< 3h`), **green** (`3h` to `< 9h`), **yellow** (`9h` to
+  `< 24h`), **orange** (`24h` to `< 48h`), and **red** (`>= 48h`). Vendor material prices in the
+  Professions tooltip stay neutral gray.
+- **Persisted local scan timestamps:** Local in-game scans (Full Scan, searches, and random-suffix
+  gear) now save their exact timestamp in SavedVariables (backward compatible with existing
+  history). Exact ages survive `/reload` and midnight rollovers, and a newer in-game scan stays
+  ahead of an older Companion snapshot after `/reload`. Old pre-0.10.0.1 local records without a
+  timestamp yet fall back cleanly (`today` yellow, `1d` orange, `2d+` red) until their next scan.
+  `AuxForeverAPI` continues returning age in days for compatibility with other addons.
+
+### Auctions and Sniper fixes
+
+- **Auctions tab sold stack math fixed:** Fixed sold multi-unit commodity stacks multiplying
+  Blizzard's total incoming payout by the stack quantity a second time, which inflated both `Your
+  price (per item)` and `Total`. Sold stacks now show the real total sale payout in `Total` and the
+  real per-item price in `Your price (per item)` (reported by jebbush).
+- **Auctions tab Gold in mail total:** Added a `Gold in mail:` total at the top of the Auctions tab
+  summing all sold auctions awaiting mail delivery, shown cleanly whenever you have sold auctions
+  (suggested by jebbush).
+- **Sniper deals hidden while hovering empty table fixed:** Fixed Sniper pausing table redraws while
+  your mouse rested anywhere inside an empty Deals table or on blank space below rows, which hid
+  newly found deals until you moved the mouse out or switched tabs. Redraws now pause only when your
+  cursor is directly over a visible unpinned deal row (reported by user_vtclfg65t6y8kk7p).
+- **Sniper Alt-click shortcut:** Added Alt-left-click (buy) and Alt-right-click (bid) on the active
+  selected Sniper deal when `/aux action shortcuts` is enabled, matching Search, Auctions, and Bids.
+  Keyboard and mousewheel bindings are also available under **Options > Keybindings > auxForever**
+  (suggested by user_vtclfg65t6y8kk7p).
+
 ## 0.10 (2026-12-01)
 
 **Full game restart required** when updating from 0.9 or 0.9.0.1 so the game loads the new Shopping

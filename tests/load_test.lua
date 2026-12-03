@@ -2850,15 +2850,25 @@ try('sniper: a selected gear deal is checked again and the rounds hold', functio
   check('sniper gear: sold before the click shows as gone', bow and bow.deal_gone == true)
   sniper.listing:SetSelectedRecord()
 
-  -- the table waits while the mouse is over its rows
+  -- the table waits while the mouse is over a visible row (not empty space, FB-082)
+  G.__geometry = {size = 29 + 19 * 5, edge = 100}
+  sniper.listing.__scripts.OnSizeChanged(sniper.listing)
+  G.__geometry = nil
+  sniper.update_deals()
+  local hovered_row = sniper.listing.rows[1]
   local before_records = sniper.listing.records
   rawset(sniper.frame.listing.list, 'IsMouseOver', function() return true end)
+  rawset(hovered_row, 'IsMouseOver', function() return true end)
   sniper.deals_changed = true
   sniper.update(); run(2)
   check('sniper: the table does not change under the mouse', sniper.listing.records == before_records and sniper.deals_changed == true)
+  rawset(hovered_row, 'IsMouseOver', nil)
   rawset(sniper.frame.listing.list, 'IsMouseOver', nil)
   run(10)
   check('sniper: the table catches up when the mouse leaves', sniper.deals_changed == false)
+  G.__geometry = {size = 0, edge = nil}
+  sniper.listing.__scripts.OnSizeChanged(sniper.listing)
+  G.__geometry = nil
   -- H-010, finding 3: the mouse on the buy bar under the rows (inside the tab's panel) does not
   -- stop the table: on the way to Buy, new deals waited
   rawset(sniper.frame.listing, 'IsMouseOver', function() return true end)
@@ -3284,7 +3294,8 @@ try('price data 0.5: tooltip age', function()
   local h = loadstring("select(2, ...) 'aux.core.history'; return _M")('auxForever', addon)
   local tooltip = loadstring("select(2, ...) 'aux.core.tooltip'; return _M")('auxForever', addon)
   local today = h.today()
-  h.write_record('9301:0', {day = today, points = {{day = today - 3, value = 1000}}})
+  -- 0.10.0.1 replaced the 7d gray/dim split with the 5-tier color scale (1d orange, >=2d red)
+  h.write_record('9301:0', {day = today, points = {{day = today - 1, value = 1000}}})
   h.write_record('9302:0', {day = today, points = {{day = today - 9, value = 1000}}})
   local function value_line(id)
     local lines = {}
@@ -3296,8 +3307,8 @@ try('price data 0.5: tooltip age', function()
   rawset(AuxTooltip, 'NumLines', function() return 0 end)
   local fresh, old = value_line(9301) or '', value_line(9302) or ''
   rawset(AuxTooltip, 'NumLines', nil)
-  check('tooltip: Value says when it was seen', fresh:find('3d', 1, true) ~= nil and fresh:find('seen ', 1, true) == nil)
-  check('tooltip: an old price is dimmed', old:find('9d', 1, true) ~= nil and old ~= fresh:gsub('3d', '9d'))
+  check('tooltip: Value says when it was seen', fresh:find('1d', 1, true) ~= nil and fresh:find('seen ', 1, true) == nil)
+  check('tooltip: older age uses a different freshness color', old:find('9d', 1, true) ~= nil and old ~= fresh:gsub('1d', '9d'))
 end)
 
 
@@ -7734,9 +7745,9 @@ try('0.9 build 3: Option B tooltips, aligned crafting hover, and T1-T6 wording',
   check('0.9b3: short_age_text returns today and Nd', h.short_age_text(0) == 'today' and h.short_age_text(1) == '1d' and h.short_age_text(3) == '3d' and h.short_age_text(9) == '9d')
   check('0.9b3: full age_text unchanged for /aux price', h.age_text(0) == 'today' and h.age_text(1) == '1 day ago' and h.age_text(3) == '3 days ago')
 
-  -- Option B tooltip: no "for N", compact age, old dimmed
+  -- Option B tooltip: no "for N", compact age, freshness color (0.10.0.1: 1d orange vs 9d red)
   local d = h.today()
-  h.write_record('7901:0', {day = d, points = {{day = d - 3, value = 1000}}})
+  h.write_record('7901:0', {day = d, points = {{day = d - 1, value = 1000}}})
   h.write_record('7902:0', {day = d, points = {{day = d - 9, value = 1000}}})
   local function run_tip(id, qty)
     local lines = {}
@@ -7750,10 +7761,10 @@ try('0.9 build 3: Option B tooltips, aligned crafting hover, and T1-T6 wording',
   end
   local fresh_raw, old_raw = run_tip(7901, 5), run_tip(7902, 5)
   local fresh_plain, old_plain = plain(fresh_raw), plain(old_raw)
-  check('0.9b3: Option B shows multiplied stack price with compact 3d and no for 5',
-    fresh_plain:find('Value: 50', 1, true) ~= nil and fresh_plain:find('  3d', 1, true) ~= nil and fresh_plain:find('for 5', 1, true) == nil)
-  check('0.9b3: old compact 9d is dimmed differently from 3d',
-    old_plain:find('  9d', 1, true) ~= nil and old_raw ~= fresh_raw:gsub('3d', '9d'))
+  check('0.9b3: Option B shows multiplied stack price with compact 1d and no for 5',
+    fresh_plain:find('Value: 50', 1, true) ~= nil and fresh_plain:find('  1d', 1, true) ~= nil and fresh_plain:find('for 5', 1, true) == nil)
+  check('0.9b3: compact 9d (red) uses a different freshness color from 1d (orange)',
+    old_plain:find('  9d', 1, true) ~= nil and old_raw ~= fresh_raw:gsub('1d', '9d'))
 
   -- Aligned crafting tooltip: source/age and (%) BEFORE price, plus T5 labels
   h.write_record('7903:0', {day = d, low = 50, market = 50, units = 20, points = {{day = d - 2, value = 100}, {day = d - 3, value = 100}}})
@@ -9220,6 +9231,397 @@ try('Companion App prices: matching, safety, suffix isolation, local override, S
   a.faction_data.history['992589:0'] = nil
   for i = #saved, 1, -1 do rawset(saved[i][1], saved[i][2], saved[i][3]) end
   history.invalidate_cache()
+end)
+
+-- 0.10.0.1 (Tyler, 2026-12-02): granular scan-age format (<1m, 1m-59m, 1h-23h, Xd / Xd Yh, >30d cap)
+-- and 5-tier freshness colors (<3h blue, 3-9h green, 9-24h yellow, 24-48h orange, >=48h red).
+try('0.10.0.1: granular scan-age format and freshness colors', function()
+  local function M(name) return loadstring("select(2, ...) '" .. name .. "'; return _M")('auxForever', addon) end
+  local a, h, tooltip, search, money = M 'aux', M 'aux.core.history', M 'aux.core.tooltip', M 'aux.tabs.search', M 'aux.util.money'
+  local saved = {}
+  local function set(t, k, v) tinsert(saved, {t, k, rawget(t, k)}); rawset(t, k, v) end
+  local function plain(t) return ((t or ''):gsub('|c%x%x%x%x%x%x%x%x', ''):gsub('|r', ''):gsub('FONT_COLOR_CODE_CLOSE', '')) end
+
+  -- 1. short_age_text formatting across every range plus 30d cap and legacy day-only fallback
+  check('0.10.0.1: <1m under 60s and clamps negative skew',
+    h.short_age_text(0, -120) == '<1m' and h.short_age_text(0, 0) == '<1m' and h.short_age_text(0, 59) == '<1m')
+  check('0.10.0.1: minutes from 1m to 59m',
+    h.short_age_text(0, 60) == '1m' and h.short_age_text(0, 2700) == '45m' and h.short_age_text(0, 3599) == '59m')
+  check('0.10.0.1: hours from 1h to 23h',
+    h.short_age_text(0, 3600) == '1h' and h.short_age_text(0, 10799) == '2h' and h.short_age_text(0, 86399) == '23h')
+  check('0.10.0.1: days and hours from 1d to 30d, dropping 0h',
+    h.short_age_text(1, 86400) == '1d'
+    and h.short_age_text(1, 86400 + 3600) == '1d 1h'
+    and h.short_age_text(14, 14 * 86400 + 3 * 3600) == '14d 3h'
+    and h.short_age_text(30, 30 * 86400) == '30d'
+    and h.short_age_text(30, 30 * 86400 + 3599) == '30d')
+  check('0.10.0.1: caps above 30d at >30d (both timestamp and legacy day-only)',
+    h.short_age_text(30, 30 * 86400 + 3600) == '>30d'
+    and h.short_age_text(65, 65 * 86400) == '>30d'
+    and h.short_age_text(30) == '30d'
+    and h.short_age_text(31) == '>30d')
+
+  -- 2. Exact 5-tier color boundaries (<3h blue, 3-9h green, 9-24h yellow, 24-48h orange, >=48h red)
+  check('0.10.0.1: <3h is blue and 3h switches to green',
+    h.age_color(0, 0) == a.color.blue
+    and h.age_color(0, 3 * 3600 - 1) == a.color.blue
+    and h.age_color(0, 3 * 3600) == a.color.green)
+  check('0.10.0.1: 3-9h is green and 9h switches to yellow',
+    h.age_color(0, 9 * 3600 - 1) == a.color.green
+    and h.age_color(0, 9 * 3600) == a.color.yellow)
+  check('0.10.0.1: 9-24h is yellow and 24h switches to orange',
+    h.age_color(0, 24 * 3600 - 1) == a.color.yellow
+    and h.age_color(1, 24 * 3600) == a.color.orange)
+  check('0.10.0.1: 24-48h is orange and 48h switches to red',
+    h.age_color(1, 48 * 3600 - 1) == a.color.orange
+    and h.age_color(2, 48 * 3600) == a.color.red
+    and h.age_color(45, 45 * 86400) == a.color.red)
+  check('0.10.0.1: legacy day-only fallback maps today=yellow, 1d=orange, >=2d=red',
+    h.age_color(0) == a.color.yellow and h.age_color(1) == a.color.orange and h.age_color(2) == a.color.red)
+
+  -- 3. Tooltip Value line renders exact text and active theme color code for all 5 tiers
+  local now = time()
+  local d = h.today()
+  local function value_line_for(id)
+    local lines = {}
+    local tip = new_frame()
+    rawset(tip, 'AddLine', function(_, t) tinsert(lines, t) end)
+    rawset(AuxTooltip, 'NumLines', function() return 0 end)
+    tooltip.extend_tooltip(tip, '|cffffffff|Hitem:' .. id .. '::::::0:0|h[AgeTest]|h|r', 1)
+    rawset(AuxTooltip, 'NumLines', nil)
+    for _, l in ipairs(lines) do if plain(l):find('^Value') then return l end end
+    return ''
+  end
+  h.write_record('998101:0', {day = d, low = 500, market = 500, units = 10, seen = now - 42 * 60, points = {}})
+  h.write_record('998102:0', {day = d, low = 500, market = 500, units = 10, seen = now - 5 * 3600, points = {}})
+  h.write_record('998103:0', {day = d, low = 500, market = 500, units = 10, seen = now - 12 * 3600, points = {}})
+  h.write_record('998104:0', {day = d, low = 500, market = 500, units = 10, seen = now - (24 + 5) * 3600, points = {}})
+  h.write_record('998105:0', {day = d, low = 500, market = 500, units = 10, seen = now - (14 * 86400 + 3 * 3600), points = {}})
+  h.write_record('998106:0', {day = d, low = 500, market = 500, units = 10, seen = now - 45 * 86400, points = {}})
+  check('0.10.0.1: tooltip shows blue 42m and green 5h',
+    value_line_for(998101):find('  ' .. a.color.blue('42m'), 1, true) ~= nil
+    and value_line_for(998102):find('  ' .. a.color.green('5h'), 1, true) ~= nil)
+  check('0.10.0.1: tooltip shows yellow 12h and orange 1d 5h',
+    value_line_for(998103):find('  ' .. a.color.yellow('12h'), 1, true) ~= nil
+    and value_line_for(998104):find('  ' .. a.color.orange('1d 5h'), 1, true) ~= nil)
+  check('0.10.0.1: tooltip shows red 14d 3h and capped red >30d',
+    value_line_for(998105):find('  ' .. a.color.red('14d 3h'), 1, true) ~= nil
+    and value_line_for(998106):find('  ' .. a.color.red('>30d'), 1, true) ~= nil)
+
+  -- 4. Local record_view persists #seen across /reload, survives midnight rollover, and process_price respects market
+  h.record_view('998107:0', { 750, 20 })
+  local saved_str = a.faction_data.history['998107:0']
+  h.invalidate_cache()
+  local p7, d7, s7 = h.latest('998107:0')
+  check('0.10.0.1: record_view persists #seen timestamp in SavedVariables across reload',
+    saved_str ~= nil and p7 == 750 and d7 == 0 and type(s7) == 'number' and s7 <= 5)
+
+  -- Midnight rollover: a scan 1 hour ago on yesterday's calendar day keeps its seen timestamp (1h blue, not 1d orange)
+  h.write_record('998108:0', {day = d - 1, low = 600, market = 600, units = 15, seen = now - 3600, points = {}})
+  h.invalidate_cache()
+  local p8, d8, s8 = h.latest('998108:0')
+  check('0.10.0.1: midnight rollover keeps seen timestamp (1h blue) while AuxForeverAPI stays in days',
+    p8 == 600 and d8 == 1 and type(s8) == 'number' and s8 >= 3595 and s8 <= 3605
+    and value_line_for(998108):find('  ' .. a.color.blue('1h'), 1, true) ~= nil
+    and select(2, G.AuxForeverAPI.GetLatestPrice(998108)) == 1)
+
+  -- process_price sets seen when no market exists yet, but does not overwrite an older market's seen timestamp
+  h.write_record('998109:0', {day = d, low = 900, market = 1000, units = 20, seen = now - 5 * 3600, points = {}})
+  h.process_price('998109:0', 800, 1)
+  h.invalidate_cache()
+  local p9, _, s9 = h.latest('998109:0')
+  check('0.10.0.1: process_price preserves existing market seen timestamp when market is already set',
+    p9 == 1000 and type(s9) == 'number' and s9 >= 5 * 3600 - 5)
+  h.process_price('998110:0', 400, 1)
+  h.invalidate_cache()
+  local p10, _, s10 = h.latest('998110:0')
+  check('0.10.0.1: process_price records seen timestamp when no market exists yet',
+    p10 == 400 and type(s10) == 'number' and s10 <= 5)
+
+  -- 5. Companion App prices use meta.updated for age & color, and newer local scan still beats Companion after /reload
+  set(G, 'GetCurrentRegionName', function() return 'US' end)
+  set(G, 'UnitFactionGroup', function() return 'Alliance' end)
+  set(G, 'C_GameRules', { IsGameRuleActive = function() return false end })
+  set(G, 'AUX_COMPANION_DATA', {
+    version = 1,
+    region = 'us',
+    updated = now - 5 * 3600,
+    markets = {
+      ['normal-alliance'] = {
+        house = 111,
+        updated = now - 5 * 3600,
+        count = 2,
+        items = {
+          [998111] = { 300, 280, 320, 40, 14 },
+          [998107] = { 999, 900, 950, 10, 14 },
+        },
+      },
+    },
+  })
+  h.invalidate_cache()
+  check('0.10.0.1: Companion item tooltip shows green 5h from snapshot timestamp',
+    value_line_for(998111):find('  ' .. a.color.green('5h'), 1, true) ~= nil)
+  local p7_comp, _, s7_comp = h.latest('998107:0')
+  check('0.10.0.1: newer local scan beats older Companion snapshot even after reload/cache clear',
+    p7_comp == 750 and type(s7_comp) == 'number' and s7_comp <= 5)
+  local rep_comp = table.concat(h.report('998111:0', function(c) return money.to_string(c, nil, true) end), '\n')
+  check('0.10.0.1: /aux price report uses granular age (seen 5h ago)',
+    rep_comp:find('Value in tooltips (latest look, seen 5h ago):', 1, true) ~= nil)
+
+  -- 6. Professions Materials hover tooltip uses granular colored ages for reagents and output, gray for vendor
+  a.account_data.merchant_buy[998112] = '10#0'
+  local rlines = {}
+  local rtip = new_frame()
+  rawset(rtip, 'AddLine', function(_, t) tinsert(rlines, t) end)
+  rawset(rtip, 'AddDoubleLine', function(_, l, r) tinsert(rlines, l .. ' | ' .. r) end)
+  search.recipe_cost_tooltip(rtip, {
+    reagents = {
+      {item_id = 998101, count = 1}, -- 42m blue
+      {item_id = 998111, count = 1}, -- 5h green (Companion)
+      {item_id = 998112, count = 1}, -- vendor gray
+    },
+    output = {item_id = 998105, count = 1}, -- 14d 3h red
+  })
+  local rall = table.concat(rlines, '\n')
+  check('0.10.0.1: Professions hover tooltip colors reagent and output ages and keeps vendor gray',
+    rall:find(a.color.blue('42m'), 1, true) ~= nil
+    and rall:find(a.color.green('5h'), 1, true) ~= nil
+    and rall:find(a.color.label.enabled('vendor'), 1, true) ~= nil
+    and rall:find(a.color.red('14d 3h'), 1, true) ~= nil)
+
+  -- 7. SavedVariables migration preserves newest #seen timestamp when merging 6-field history lines
+  local sv_seen = {
+    realm = {},
+    character = {},
+    faction = {
+      ['CAMWOW US1 Realm 1|Alliance'] = {
+        history_version = 3,
+        history = { ['998199:0'] = format('%d#100#120#10#%d@110@8#%d', d, d - 1, now - 7200) },
+      },
+      ['CAMWOW US1 Realm 2|Alliance'] = {
+        history_version = 3,
+        history = { ['998199:0'] = format('%d#90#130#12#%d@115@5#%d', d, d - 2, now - 1800) },
+      },
+    },
+  }
+  local did_seen = a.migrate_saved_data(sv_seen, 'US-Normal', 'Alliance', 'Test', 'Test')
+  local merged_seen = sv_seen.faction['US-Normal|Alliance'] and sv_seen.faction['US-Normal|Alliance'].history['998199:0']
+  check('0.10.0.1: migration keeps newest #seen timestamp when merging 6-field v3 lines',
+    did_seen == true and merged_seen ~= nil and merged_seen:find('#' .. tostring(now - 1800) .. '$') ~= nil)
+
+  -- Clean up
+  a.account_data.merchant_buy[998112] = nil
+  for id = 998101, 998111 do a.faction_data.history[id .. ':0'] = nil end
+  for i = #saved, 1, -1 do rawset(saved[i][1], saved[i][2], saved[i][3]) end
+  h.invalidate_cache()
+end)
+
+-- 0.10.0.1 build 2 (FB-080 & FB-081, jebbush): sold stackable auctions carry total incoming payout in
+-- buyoutAmount (not per-unit), and Auctions tab header displays total "Gold in mail" when sold rows exist.
+try('0.10.0.1 FB-080 & FB-081: sold stack prices do not double-multiply and Auctions header totals Gold in mail', function()
+  local info = loadstring("select(2, ...) 'aux.util.info'; return _M")('auxForever', addon)
+  local auctions = loadstring("select(2, ...) 'aux.tabs.auctions'; return _M")('auxForever', addon)
+  local a = loadstring("select(2, ...) 'aux'; return _M")('auxForever', addon)
+  local saved = {}
+  local function set(t, k, v) saved[#saved + 1] = {t, k, rawget(t, k)}; rawset(t, k, v) end
+  local orig_get_item = G.GetItemInfo
+  set(G, 'GetItemInfo', function(id)
+    if id == 14047 or tostring(id):find('item:14047', 1, true) then
+      return 'Runecloth', '|cffffffff|Hitem:14047::::::0:0|h[Runecloth]|h|r', 1, 40, 0, 'Trade Goods', 'Cloth', 20, '', 132903, 400
+    elseif id == 14048 or tostring(id):find('item:14048', 1, true) then
+      return 'Spellbinder Gloves', '|cff1eff00|Hitem:14048::::::0:0|h[Spellbinder Gloves]|h|r', 2, 35, 30, 'Armor', 'Cloth', 1, 'INVTYPE_HAND', 132950, 2500
+    end
+    return orig_get_item(id)
+  end)
+
+  local function plain(s)
+    return tostring(s or ''):gsub('|c%x%x%x%x%x%x%x%x', ''):gsub('|r', ''):gsub('FONT_COLOR_CODE_CLOSE', '')
+  end
+
+  -- 1. FB-080: jebbush's exact case: 204 Runecloth sold for 10g 22s 04c total (5s 01c each)
+  local sold_stack = info.owned_record{
+    auctionID = 99801,
+    itemKey = {itemID = 14047, itemSuffix = 0, itemLevel = 0},
+    status = Enum.AuctionStatus.Sold,
+    quantity = 204,
+    buyoutAmount = 102204, -- 10g 22s 04c total incoming payout
+    timeLeftSeconds = 1800,
+  }
+  check('FB-080: sold stack keeps buyoutAmount as total (10g 22s 04c, not multiplied by 204)',
+    sold_stack ~= nil and sold_stack.buyout_price == 102204 and sold_stack.count == 204)
+  check('FB-080: sold stack computes per-item unit price (5s 01c)',
+    sold_stack ~= nil and math.ceil(sold_stack.unit_buyout_price) == 501)
+
+  -- 2. Active stack still treats buyoutAmount as per-unit
+  local active_stack = info.owned_record{
+    auctionID = 99802,
+    itemKey = {itemID = 14047, itemSuffix = 0, itemLevel = 0},
+    status = Enum.AuctionStatus.Active,
+    quantity = 204,
+    buyoutAmount = 501, -- 5s 01c per item
+    timeLeftSeconds = 28800,
+  }
+  check('FB-080: active stack still multiplies per-unit buyoutAmount by quantity',
+    active_stack ~= nil and active_stack.buyout_price == 102204 and math.ceil(active_stack.unit_buyout_price) == 501)
+
+  -- 3. Bid-only sold gear auction (no buyoutAmount, won via bidAmount)
+  local sold_bid = info.owned_record{
+    auctionID = 99803,
+    itemKey = {itemID = 14048, itemSuffix = 0, itemLevel = 0},
+    itemLink = '|cff1eff00|Hitem:14048::::::0:0|h[Spellbinder Gloves]|h|r',
+    status = Enum.AuctionStatus.Sold,
+    quantity = 1,
+    bidAmount = 15000, -- 1g 50s
+    timeLeftSeconds = 900,
+  }
+  check('FB-080: bid-only sold auction keeps bidAmount as total and row_total returns it',
+    sold_bid ~= nil and sold_bid.high_bid == 15000
+    and auctions.row_total and auctions.row_total(sold_bid) == 15000)
+
+  -- 4. FB-081: Auctions tab header displays total "Gold in mail" across sold auctions only
+  local sold_two = info.owned_record{
+    auctionID = 99804,
+    itemKey = {itemID = 14048, itemSuffix = 0, itemLevel = 0},
+    itemLink = '|cff1eff00|Hitem:14048::::::0:0|h[Spellbinder Gloves]|h|r',
+    status = Enum.AuctionStatus.Sold,
+    quantity = 1,
+    buyoutAmount = 250000, -- 25g
+    timeLeftSeconds = 1200,
+  }
+  local prev_records = auctions.listing.records
+  auctions.listing:SetDatabase({active_stack, sold_stack, sold_bid, sold_two})
+  local mail_total, mail_count = auctions.sold_gold()
+  check('FB-081: sold_gold sums sold auctions only (10g22s04c + 1g50s + 25g = 36g72s04c across 3 sold)',
+    mail_total == 367204 and mail_count == 3)
+  auctions.update_controls()
+  check('FB-081: Auctions header shows Gold in mail total when sold auctions exist',
+    auctions.mail_label ~= nil and plain(auctions.mail_label:GetText()) == 'Gold in mail: 36g 72s 04c')
+
+  -- Idempotence: repeated update_controls calls do not touch mail_label when unchanged
+  local mail_sets = 0
+  local orig_set_text = auctions.mail_label.SetText
+  rawset(auctions.mail_label, 'SetText', function(self, txt) mail_sets = mail_sets + 1; return orig_set_text(self, txt) end)
+  auctions.update_controls()
+  rawset(auctions.mail_label, 'SetText', nil)
+  check('FB-081: update_controls does not redraw mail_label when unchanged', mail_sets == 0)
+
+  -- When no auctions are sold, mail_label clears cleanly
+  auctions.listing:SetDatabase({active_stack})
+  auctions.update_controls()
+  check('FB-081: mail_label clears when no sold auctions exist',
+    auctions.mail_label ~= nil and plain(auctions.mail_label:GetText()) == '')
+
+  auctions.listing:SetDatabase(prev_records or {})
+  auctions.update_controls()
+  for i = #saved, 1, -1 do rawset(saved[i][1], saved[i][2], saved[i][3]) end
+end)
+
+-- 0.10.0.1 build 2 (FB-082 & FB-083, user_vtclfg65t6y8kk7p): Sniper redraws when hovering empty table
+-- or empty space below rows (pausing only over visible unpinned rows), and supports Alt-click shortcuts.
+try('0.10.0.1 FB-082 & FB-083: Sniper renders deals over empty space and supports Alt-click buy/bid', function()
+  local req = loadstring("select(2, ...) 'aux.test_fb082'; return require")('auxForever', addon)
+  local a = loadstring("select(2, ...) 'aux'; return _M")('auxForever', addon)
+  local sniper = loadstring("select(2, ...) 'aux.tabs.sniper'; return _M")('auxForever', addon)
+  local bar = req 'aux.gui.buy_bar'
+  local items = {
+    {id = 998201, name = 'Dreamfoil', min = 500, qty = 10, sell = 1000, auctions = {{buyout = 500, qty = 10}}},
+    {id = 998202, name = 'Runed Blade', min = 2000, qty = 1, sell = 5000, auctions = {{buyout = 2000, min_bid = 1500}}},
+  }
+  local run, restore = fake_ah(items)
+  local saved = {}
+  local function set(t, k, v) saved[#saved + 1] = {t, k, rawget(t, k)}; rawset(t, k, v) end
+  local prev_profit = a.account_data.sniper_profit
+  local prev_shortcuts = a.account_data.action_shortcuts
+  a.account_data.sniper_profit = 1
+  sniper.clear_deals()
+  a.set_tab(2)
+
+  -- Give Sniper listing 5 rows of geometry so empty-table vs hovered-row checks match in-game frames
+  G.__geometry = {size = 29 + 19 * 5, edge = 100}
+  sniper.listing.__scripts.OnSizeChanged(sniper.listing)
+  G.__geometry = nil
+  sniper.update_deals()
+
+  -- 1. FB-082: mouse parked over the empty Deals table must NOT pause redraws
+  rawset(sniper.frame.listing.list, 'IsMouseOver', function() return true end)
+  check('FB-082: empty table under mouse does not count as hovering a moving row',
+    sniper.mouse_on_moving_row and sniper.mouse_on_moving_row() == false)
+
+  local r0 = sniper.round
+  sniper.start()
+  for _ = 1, 300 do run(1) if sniper.round > r0 then break end end
+  run(15)
+  check('FB-082: newly found deals render immediately while mouse rests on empty Sniper table',
+    #sniper.listing.records >= 2 and sniper.deals_changed == false)
+
+  -- 2. Mouse in empty space below the 2 visible rows (rows 3..5 hidden) must NOT pause redraws
+  sniper.deals_changed = true
+  run(15)
+  check('FB-082: mouse in empty space below visible rows still allows table updates',
+    sniper.deals_changed == false)
+
+  -- 3. Mouse directly over a visible unpinned row DOES pause redraws so rows do not jump under click
+  local row1 = sniper.listing.rows[1]
+  rawset(row1, 'IsMouseOver', function() return true end)
+  check('FB-082: mouse directly over visible unpinned row still pauses redraws',
+    sniper.mouse_on_moving_row and sniper.mouse_on_moving_row() == true)
+  sniper.deals_changed = true
+  run(15)
+  check('FB-082: pending deal update waits while mouse hovers visible unpinned row',
+    sniper.deals_changed == true)
+  rawset(row1, 'IsMouseOver', nil)
+  rawset(sniper.frame.listing.list, 'IsMouseOver', nil)
+  run(15)
+  check('FB-082: pending deal update flushes once mouse leaves row',
+    sniper.deals_changed == false)
+
+  -- 4. FB-083: Alt-click on Sniper deal buys/bids only when action_shortcuts is on and row is checked
+  sniper.stop()
+  check('FB-083: Sniper listing advertises Alt-click hint',
+    type(sniper.listing.alt_hint) == 'string' and sniper.listing.alt_hint:find('Alt-click: buy', 1, true) ~= nil)
+
+  local alt_down = true
+  set(G, 'IsAltKeyDown', function() return alt_down end)
+  local primary_clicks, bid_clicks = 0, 0
+  set(bar, 'primary_click', function() primary_clicks = primary_clicks + 1 end)
+  set(bar, 'bid_click', function() bid_clicks = bid_clicks + 1 end)
+
+  -- With action_shortcuts off, Alt-click does not trigger buy_bar
+  a.account_data.action_shortcuts = false
+  local target_row = sniper.listing.rows[1]
+  sniper.listing.OnClick(target_row, 'LeftButton')
+  run(5)
+  check('FB-083: Alt-click does not buy when action_shortcuts is off', primary_clicks == 0)
+
+  -- Turn action_shortcuts on: Alt-click on an UNSELECTED row selects it without buying immediately
+  sniper.listing:SetSelectedRecord()
+  run(5)
+  a.account_data.action_shortcuts = true
+  sniper.listing.OnClick(target_row, 'LeftButton')
+  check('FB-083: first Alt-click on unselected Sniper row selects it without prematurely buying',
+    sniper.listing:GetSelection() ~= nil and sniper.listing:GetSelection().record == target_row.record and primary_clicks == 0)
+
+  -- Next frame loads the deal into the buy bar (checked == record); second Alt-click buys!
+  run(5)
+  sniper.listing.OnClick(target_row, 'LeftButton')
+  check('FB-083: Alt-left-click on active selected Sniper deal calls buy_bar.primary_click',
+    primary_clicks == 1)
+  sniper.listing.OnClick(target_row, 'RightButton')
+  check('FB-083: Alt-right-click on active selected Sniper deal calls buy_bar.bid_click',
+    bid_clicks == 1)
+
+  -- Clean up
+  sniper.listing:SetSelectedRecord()
+  run(2)
+  G.__geometry = {size = 0, edge = nil}
+  sniper.listing.__scripts.OnSizeChanged(sniper.listing)
+  G.__geometry = nil
+  a.account_data.sniper_profit = prev_profit
+  a.account_data.action_shortcuts = prev_shortcuts
+  sniper.clear_deals()
+  a.set_tab(1)
+  for i = #saved, 1, -1 do rawset(saved[i][1], saved[i][2], saved[i][3]) end
+  restore()
 end)
 
 -- what players do while the auction house is still answering: a slow auction house that answers
