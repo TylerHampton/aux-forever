@@ -15,24 +15,35 @@ local persistence = require 'aux.util.persistence'
 --   units       how many units that complete view listed
 --   points      up to 14 past days: day number, that day's price (its market price, or its lowest
 --               price when no complete view was seen that day) and its units
+--   seen        optional Unix timestamp of the latest recorded price (0.10.0.1; preserved across
+--               midnight rollovers so tooltips show exact minutes/hours/days even after /reload)
 -- The usual price ("Value") is the weighted median of the past days' prices; a day's weight halves
 -- every 7 days of age, so recent days count more. One cheap auction moves the market price only a
 -- little, where it used to set the whole day.
 
-local history_schema = {'tuple', '#', {day='number'}, {low='number'}, {market='number'}, {units='number'}, {points={'list', ';', {'tuple', '@', {day='number'}, {value='number'}, {units='number'}}}}}
+local history_schema = {'tuple', '#', {day='number'}, {low='number'}, {market='number'}, {units='number'}, {points={'list', ';', {'tuple', '@', {day='number'}, {value='number'}, {units='number'}}}}, {seen='number'}}
 -- the 0.4 format (history_version 2): when the day ends (a timestamp), today's lowest, past lows
 local old_schema = {'tuple', '#', {next_push='number'}, {daily_min_buyout='number'}, {data_points={'list', ';', {'tuple', '@', {value='number'}, {time='number'}}}}}
 
 M.MARKET_SHARE = .05
 M.MAX_POINTS = 14
 M.HALF_LIFE = 7
--- a usual price whose newest data is this many days old is shown dimmed
+-- a usual price whose newest data is this many days old is shown dimmed (legacy fallback threshold)
 M.OLD_DAYS = 7
 -- companion snapshots newer than this skip Auto Full scan on AH open
 M.COMPANION_FRESH_SECONDS = 3 * 3600
+-- 0.10.0.1 (Tyler, 2026-12-02): granular scan-age cap (30d) and 5-tier freshness thresholds (hours)
+M.AGE_MAX_DAYS = 30
+M.AGE_BLUE_HOURS = 3
+M.AGE_GREEN_HOURS = 9
+M.AGE_YELLOW_HOURS = 24
+M.AGE_ORANGE_HOURS = 48
 
 local value_cache = {}
-local session_seen_at = {}
+
+local function valid_timestamp(ts)
+	return type(ts) == 'number' and ts >= 1000000000 and ts <= 4102444800 and ts or nil
+end
 
 -- the first day this faction's prices were kept by price key (0.8): gear prices from before it were
 -- one price for every ending of an item, under "id:0" (see retire_plain)
@@ -415,6 +426,7 @@ function push_record(record)
 			tremove(record.points)
 		end
 	end
+	-- Keep record.seen across midnight rollover (0.10.0.1) so a scan at 11:30 PM still shows "1h" at 12:30 AM.
 	record.day, record.low, record.market, record.units = today(), nil, nil, nil
 end
 
@@ -449,6 +461,9 @@ function M.process_price(key, buyout_price, count)
 	local item_record = read_record(key)
 	if unit_buyout_price < (item_record.low or math.huge) then
 		item_record.low = unit_buyout_price
+		if not item_record.market then
+			item_record.seen = time()
+		end
 		write_record(key, item_record)
 	end
 	mins[key] = item_record.low or unit_buyout_price
@@ -504,8 +519,8 @@ function M.record_view(item_key, flat)
 	if lowest < (record.low or math.huge) then
 		record.low = lowest
 	end
+	record.seen = time()
 	write_record(item_key, record)
-	session_seen_at[item_key] = time()
 	local mins = today_min_table()
 	mins[item_key] = record.low
 end
@@ -575,7 +590,7 @@ local function cached(item_key)
 	local entry = value_cache[item_key]
 	if not entry or entry.day ~= today() then
 		local record = read_record(item_key)
-		local seen = record.low and record.day or (record.points[1] and record.points[1].day)
+		local seen = (record.low or record.market) and record.day or (record.points[1] and record.points[1].day)
 		-- the latest price: today's (market, else lowest) when seen today, else the newest past day's
 		local latest = day_price(record) or (record.points[1] and record.points[1].value)
 		-- complete: days with a complete look (a Full scan or full search, which counts what is
@@ -585,7 +600,15 @@ local function cached(item_key)
 		for _, point in ipairs(record.points) do
 			if point.units then complete = complete + 1 end
 		end
-		entry = { value = compute_value(record), latest = latest, day = today(), days = #record.points, complete = complete, age = seen and today() - seen or nil }
+		entry = {
+			value = compute_value(record),
+			latest = latest,
+			day = today(),
+			days = #record.points,
+			complete = complete,
+			age = seen and today() - seen or nil,
+			seen_at = valid_timestamp(record.seen),
+		}
 		value_cache[item_key] = entry
 	end
 	return entry
@@ -646,40 +669,47 @@ function M.value_and_age(item_key)
 	return val, age
 end
 
--- auxForever (0.5, build 3): the price of the latest complete look at the item (its market price, or
--- its lowest when no complete look was had that day) and how many days ago that was. Tooltips and
--- the recipe cost show this: players scan, post and leave, and need the tooltip to match the
--- auction house they just saw (Tyler, 2026-10-07). The multi-day usual price (value) stays for
--- finding deals: the Sniper, the search % column and the percentage filters.
+-- auxForever (0.5, build 3; 0.10.0.1): the price of the latest complete look at the item (its
+-- market price, or its lowest when no complete look was had that day), how many calendar days ago
+-- that was (2nd return, preserved for AuxForeverAPI), and the exact age in seconds when known (3rd
+-- return, nil only for pre-0.10.0.1 local records not yet re-scanned). Tooltips and the recipe cost
+-- show this; the multi-day usual price (value) stays for finding deals.
 function M.latest(item_key)
 	local row, meta = companion_entry(item_key)
 	local local_entry = data and data[item_key] and cached(item_key) or nil
 	if not row then
-		if not local_entry then
+		if not local_entry or not local_entry.latest then
 			return
 		end
-		return local_entry.latest, local_entry.age
+		local age_sec = local_entry.seen_at and max(0, time() - local_entry.seen_at) or nil
+		return local_entry.latest, local_entry.age, age_sec
 	end
+	local now = time()
 	local comp_age = max(0, today() - meta.day)
+	local comp_age_sec = max(0, now - meta.updated)
 	if local_entry and local_entry.latest then
-		local scanned_at = session_seen_at[item_key]
-		-- Any in-game scan newer than the companion snapshot wins immediately.
+		local scanned_at = local_entry.seen_at
+		-- Any in-game scan newer than the companion snapshot wins immediately (even across /reload).
 		if scanned_at and scanned_at > meta.updated then
-			return local_entry.latest, local_entry.age
+			return local_entry.latest, local_entry.age, max(0, now - scanned_at)
 		end
-		-- A local scan from a newer calendar day than a stale companion file also wins.
-		if local_entry.age and local_entry.age < comp_age then
-			return local_entry.latest, local_entry.age
+		-- A pre-0.10.0.1 local scan (without seen_at) from a newer calendar day than a stale companion file also wins.
+		if not scanned_at and local_entry.age and local_entry.age < comp_age then
+			return local_entry.latest, local_entry.age, nil
 		end
 	end
-	return row[1], comp_age
+	return row[1], comp_age, comp_age_sec
 end
 
 -- (0.8.2 build 4: the "usually" line under Value and its 30% rule are gone; the tooltip shows the
 -- usual price as a percent on the Value line)
 
--- "today", "1 day ago", "9 days ago" (kept for /aux price)
-function M.age_text(age)
+-- "today", "1 day ago", "9 days ago" (kept for /aux price; accepts optional age_seconds since 0.10.0.1)
+function M.age_text(age, age_seconds)
+	if type(age_seconds) == 'number' then
+		local short = short_age_text(age, age_seconds)
+		return short and (short .. ' ago') or nil
+	end
 	if not age then
 		return
 	elseif age <= 0 then
@@ -690,14 +720,62 @@ function M.age_text(age)
 	return age .. ' days ago'
 end
 
--- 0.9 (Tyler): compact tooltip age: "today", "1d", "3d", "9d"
-function M.short_age_text(age)
+-- 0.9 / 0.10.0.1 (Tyler): compact tooltip age: "<1m", "42m", "5h", "1d", "14d 3h", "30d", ">30d".
+-- Falls back to day-only ("today", "1d", ..., "30d", ">30d") when age_seconds is nil (pre-0.10.0.1 records).
+function M.short_age_text(age, age_seconds)
+	if type(age_seconds) == 'number' then
+		local sec = max(0, floor(age_seconds))
+		if sec < 60 then
+			return '<1m'
+		elseif sec < 3600 then
+			return floor(sec / 60) .. 'm'
+		elseif sec < 86400 then
+			return floor(sec / 3600) .. 'h'
+		end
+		local total_hours = floor(sec / 3600)
+		if total_hours > AGE_MAX_DAYS * 24 then
+			return '>' .. AGE_MAX_DAYS .. 'd'
+		end
+		local days = floor(total_hours / 24)
+		local hours = total_hours - days * 24
+		if hours > 0 then
+			return days .. 'd ' .. hours .. 'h'
+		end
+		return days .. 'd'
+	end
 	if not age then
 		return
 	elseif age <= 0 then
 		return 'today'
+	elseif age > AGE_MAX_DAYS then
+		return '>' .. AGE_MAX_DAYS .. 'd'
 	end
 	return age .. 'd'
+end
+
+-- 0.10.0.1 (Tyler, 2026-12-02): freshness color for scan ages using the 5-tier palette from color.lua
+-- (<3h blue, 3-9h green, 9-24h yellow, 24-48h orange, >=48h red). Legacy records without age_seconds:
+-- today -> yellow, 1d -> orange, >=2d -> red.
+function M.age_color(age, age_seconds)
+	if type(age_seconds) == 'number' then
+		local sec = max(0, age_seconds)
+		if sec < AGE_BLUE_HOURS * 3600 then
+			return aux.color.blue
+		elseif sec < AGE_GREEN_HOURS * 3600 then
+			return aux.color.green
+		elseif sec < AGE_YELLOW_HOURS * 3600 then
+			return aux.color.yellow
+		elseif sec < AGE_ORANGE_HOURS * 3600 then
+			return aux.color.orange
+		end
+		return aux.color.red
+	end
+	if not age or age <= 0 then
+		return aux.color.yellow
+	elseif age == 1 then
+		return aux.color.orange
+	end
+	return aux.color.red
 end
 
 function M.market_value(item_key)
@@ -717,7 +795,7 @@ function M.today_market(item_key)
 	local local_rec = data and data[item_key] and read_record(item_key) or nil
 	local row, meta = companion_entry(item_key)
 	if local_rec and local_rec.market then
-		local scanned_at = session_seen_at[item_key]
+		local scanned_at = valid_timestamp(local_rec.seen)
 		if not row or (scanned_at and scanned_at > meta.updated) then
 			return local_rec.market, local_rec.units
 		end
@@ -797,9 +875,9 @@ function M.report(item_key, money_text)
 		return {'No price history for this item yet.'}
 	end
 	local lines = {}
-	local lat, lat_age = latest(item_key)
+	local lat, lat_age, lat_age_sec = latest(item_key)
 	local val, days = value_and_complete_days(item_key)
-	tinsert(lines, format('Value in tooltips (latest look, seen %s): %s', age_text(lat_age) or '?', lat and money_text(lat) or '?'))
+	tinsert(lines, format('Value in tooltips (latest look, seen %s): %s', age_text(lat_age, lat_age_sec) or '?', lat and money_text(lat) or '?'))
 	if comp_row and comp_info then
 		local comp_age = companion_age_text(max(0, time() - comp_info.updated))
 		local listed = (type(comp_row[4]) == 'number' and comp_row[4] >= 0) and comp_row[4] or 0

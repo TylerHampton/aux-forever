@@ -186,6 +186,11 @@ For whoever fixes or builds from it:
 | [FB-077](#fb-077-total-column-in-the-auctions-tab-qty-x-price-per-item) | 2026-11-29 | ThePurplePhoenixx | request | Auctions | n/a | Add a Total column (qty x price per item) in the Auctions tab | built 0.10 (released 2026-12-01) |
 | [FB-078](#fb-078-bagpad-addon-integration-for-ah-prices-in-backpack-detail-panel) | 2026-11-29 | user_jl76jdehc3cd9mqn | request | Other | n/a | Work with BagPad Forever addon so AH prices show on backpack items | new (researched; BagPad reads Auctionator.API.v1) |
 | [FB-079](#fb-079-recipe-profit-list-window-across-all-known-recipes-like-auctionmaster) | 2026-11-29 | user_8x4058mi6z7xu8yp | request | Recipe search | n/a | A window viewing a sortable list of crafting profits across all known recipes (like AuctionMaster) | new |
+| [FB-080](#fb-080-sold-stackable-auctions-multiply-total-price-by-quantity-again-in-auctions-tab) | 2026-12-02 | jebbush | bug | Auctions | S2 | Sold stackable auctions show total sale payout as per-item price and multiply it by quantity again in Total | fixed 0.10.0.1 (released 2026-12-02) |
+| [FB-081](#fb-081-total-gold-in-mail-shown-at-the-top-of-the-auctions-tab) | 2026-12-02 | jebbush | request | Auctions | n/a | Show total gold in mail across sold auctions at the top of the Auctions tab | built 0.10.0.1 (released 2026-12-02) |
+| [FB-082](#fb-082-sniper-deals-stay-hidden-until-switching-tabs-when-mouse-hovers-empty-table) | 2026-12-02 | user_vtclfg65t6y8kk7p | bug | Sniper | S2 | Sniper finds deals in the background but keeps the list blank until switching tabs when mouse hovers the empty Deals area | fixed 0.10.0.1 (released 2026-12-02) |
+| [FB-083](#fb-083-buyout-shortcut-and-keybind-discoverability-on-sniper-tab) | 2026-12-02 | user_vtclfg65t6y8kk7p | request | Sniper | n/a | Buyout shortcut/keybind on Sniper mode (keybinds already exist in Options > Keybindings; Sniper lacked Alt-click action shortcut) | built 0.10.0.1 (released 2026-12-02; Alt-click added, keybinds in 0.9) |
+| [FB-084](#fb-084-configurable-live-scan-interval-05s-1s-2s) | 2026-12-02 | user_vtclfg65t6y8kk7p | request | Live | n/a | Option to change Live scan interval (0.5s / 1s / 2s like Classic aux) | new (planned 0.10.1) |
 
 ## Players
 
@@ -251,7 +256,7 @@ Who gives feedback, so a reader can weigh it. Add a player the first time they a
 - **user_q6cn8g517mpcvp2f**: CurseForge commenter (a name CurseForge generated; in-game name
   unknown). Asked for FB-053. Plays with a controller.
 - **jebbush**: CurseForge commenter (CurseForge name; in-game name unknown). Asked for FB-054,
-  FB-057 and FB-058.
+  FB-057, FB-058 and FB-081; reported FB-080.
 - **khorrs**: CurseForge commenter (CurseForge name; in-game name unknown). Reported FB-055 (a
   reply under Tremulent's comment) and asked for FB-063. Used aux before Forever to snipe undercuts.
 - **user_kc0ds7pqedmptpep**: CurseForge commenter (a name CurseForge generated; in-game name
@@ -294,6 +299,9 @@ Who gives feedback, so a reader can weigh it. Add a player the first time they a
 - **user_8x4058mi6z7xu8yp**: CurseForge commenter (a name CurseForge generated; in-game name
   unknown). Prefers auxForever's interface over AuctionMaster and misses AuctionMaster's recipe
   profit window (FB-079).
+- **user_vtclfg65t6y8kk7p**: CurseForge commenter (a name CurseForge generated; in-game name
+  unknown). Active Sniper and Live scan user (used Classic aux before Forever); reported FB-082 and
+  asked for FB-083 and FB-084.
 - **Garsterson**: Tyler's brother. Found the gear posting error fixed in 0.1.1 (earlier docs call
   him "Tyler's brother"). His feedback so far reaches the log as Tyler's retelling, not his own
   words.
@@ -3828,6 +3836,149 @@ Unknowns: whether the player mainly wants profit ranking for the currently open 
 Ask Tyler:
 1. Does a **Craft Profits** recipe list fit auxForever's vision (for `0.9.2` or `0.10`, mockup first), or would you rather keep auxForever focused on AH tasks and let profession addons read our prices?
 2. If you want it, would you prefer it as a button/view tied to the **Shopping List** & Professions window, or as a third tab inside the **History** pop-out?
+
+### FB-080: Sold stackable auctions multiply total price by quantity again in Auctions tab
+
+- Received: 2026-12-02 (posted 1 hour before Tyler's screenshot)
+- From: jebbush (1 report)
+- Where: CurseForge comment on the auxForever project page
+- Source: [source](feedback/sources/2026-12-02-curseforge-comments.md)
+- Version: `0.10` (mentions the new sold total column added in `0.10`)
+- Type: bug
+- Area: Auctions
+- Severity: S2 (shows wildly wrong per-item price and 204x inflated Total on sold stacks)
+- Status: fixed 0.10.0.1 (released 2026-12-02)
+- Proposed: `0.10.0.1` hotfix
+
+Said:
+> theres a bug on the sold auctions tab, for example i posted 204 runecloth at a time for 10g 22s total, but the auction tab shows it as 10g 22s per item with a sold total of 2084g 96s, it is calculating the total money wrong for sold auctions when you post stacks at once.
+
+Steps / setup: post a multi-unit commodity stack (204 Runecloth for 10g 22s total, ~5s 01c each) and view it after it sells in the Auctions tab. Expected: `Your price (per item)` shows ~5s 01c and `Total` shows 10g 22s. Got: `Your price (per item)` shows 10g 22s and `Total` shows 2084g 96s (`10g 22s 04c * 204 = 2084g 96s 16c`).
+
+Tyler's notes: replied "@jebbush thank you and yes" on CurseForge and approved bundling into `0.10.0.1` on 2026-12-02.
+
+Recorder's notes:
+- Fact (`[Code]`, `Gethe/wow-ui-source` `Blizzard_AuctionHouseTableBuilder.lua` + `Ketho/BlizzardInterfaceResources` `enUS.lua`, branch `forever`): in Blizzard's All Auctions list, when `rowData.status == Enum.AuctionStatus.Sold`, Blizzard replaces the Bid column with `AUCTION_HOUSE_INCOMING_AMOUNT` (`"Incoming Amount:"`) and displays `rowData.buyoutAmount` directly as the total incoming payout for that sale, rather than a per-unit price.
+- Fact (`[Code]`, `auxForever/util/info.lua:404-408`): `info.owned_record` multiplied `owned.buyoutAmount * quantity` and `owned.bidAmount * quantity` unconditionally, even when `owned.status == Enum.AuctionStatus.Sold`. Note that `FB-077` had explicitly flagged sold-commodity `buyoutAmount` semantics as an Unknown before `0.10` shipped.
+- Fix: when `owned.status == Enum.AuctionStatus.Sold`, treat `owned.buyoutAmount` and `owned.bidAmount` as total amounts (do not multiply by `quantity`), so `record.buyout_price` holds the exact total and `set_prices` divides by `count` to compute `record.unit_buyout_price`. Also fall back to `high_bid`/`bid_price` in `row_total` for bid-only sold auctions.
+
+Unknowns: whether Forever's `Incoming Amount:` (`owned.buyoutAmount` on sold auctions) is net of the 5% AH cut + deposit or gross (experiment E1 in `docs/forever-auction-house.md`); displaying the exact value Blizzard reports matches Blizzard's own Auctions tab either way.
+
+Ask Tyler: test on one sold multi-unit stack in `0.10.0.1 build 2`.
+
+### FB-081: Total gold in mail shown at the top of the Auctions tab
+
+- Received: 2026-12-02 (posted 1 hour before Tyler's screenshot)
+- From: jebbush (1 request)
+- Where: CurseForge comment on the auxForever project page
+- Source: [source](feedback/sources/2026-12-02-curseforge-comments.md)
+- Version: `0.10`
+- Type: request
+- Area: Auctions
+- Severity: n/a
+- Status: built 0.10.0.1 (released 2026-12-02)
+- Proposed: `0.10.0.1` hotfix (pairs directly with `FB-080` and Tyler already agreed on CurseForge)
+
+Said:
+> also could you add a total amount of gold in mail visual in the auctions tab, like if i have 50 auctions sold in the mail at the top it shows "Gold in mail: 943g 64s 50c"
+
+Steps / setup: viewing the Auctions tab with sold auctions awaiting mail delivery; wants an at-a-glance total at the top showing how much gold is coming in from sold auctions.
+
+Tyler's notes: replied "@jebbush thank you and yes" on CurseForge and approved bundling into `0.10.0.1` on 2026-12-02.
+
+Recorder's notes:
+- Fact (`[Code]`, `auxForever/tabs/auctions/frame.lua:166-200`): the 40px top header has two stacked lines on the left (`summary_label` + `checked_label`) and a single centered line on the right (`next_label` next to `cancel_undercut_button`).
+- Design: place `mail_label` (`Gold in mail: <amount>`, with `Gold in mail: ` in Sold blue and coin-colored gold/silver/copper) on the top-right line directly opposite `summary_label`, anchored to `cancel_undercut_button` `TOPLEFT (-10, 2)`, and stack `next_label` cleanly underneath it whenever sold gold > 0 (reverting `next_label` to centered when 0 sold auctions exist). Keeps generous horizontal spacing even at `MIN_WIDTH = 1000` and only updates widgets when values change.
+
+Unknowns: none (depends on `FB-080` so sold stack totals sum accurately).
+
+Ask Tyler: verify layout at both normal and smallest window width (`1000px`) in `0.10.0.1 build 2`.
+
+### FB-082: Sniper deals stay hidden until switching tabs when mouse hovers empty table
+
+- Received: 2026-12-02 (posted 8 hours before Tyler's screenshot)
+- From: user_vtclfg65t6y8kk7p (1 report)
+- Where: CurseForge comment on the auxForever project page
+- Source: [source](feedback/sources/2026-12-02-curseforge-comments.md)
+- Version: unknown (`0.9` or `0.10`)
+- Type: bug
+- Area: Sniper
+- Severity: S2 (new deals are found silently in the background and never rendered on screen until the cursor leaves the Deals box or the player switches tabs)
+- Status: fixed 0.10.0.1 (released 2026-12-02)
+- Proposed: `0.10.0.1` hotfix
+
+Said:
+> there is one more thing something like a bug or so no idea when i use sniper for example i scan consumes on deal low procent its empty list when i switch to search than back to sniper it shows the list what addons found but only when i swtich search than sniper mode back idk its like it finds but its not showing the items and on found section it records the timer 3m ago or 40sec ago but in that time i dont see them i have to switch always that sniper tab to see what it found :D its weird if u can fix that one will be op aswell and add buyout shortkey on sniper mode <3 lets goo ! :D
+
+Steps / setup: open Sniper, watch Consumables with a low deal percent, leave the Deals list empty while scanning. Expected: found deals appear in the table as soon as Sniper finds them. Got: the list stays blank even though Sniper found deals 40s to 3m earlier; switching to Search and back to Sniper immediately shows the found deals with old `Found` timers (`40s ago`, `3m ago`).
+
+Tyler's notes: passed on 2026-12-02; approved bundling the fix into `0.10.0.1`.
+
+Recorder's notes:
+- Fact (`[Code]`, `auxForever/tabs/sniper/core.lua:900-943`): `update()` skips calling `update_deals()` whenever `mouse_on_moving_row()` returns true. When no deal is selected (`not checked`), `mouse_on_moving_row()` had `elseif not checked then return true`, which paused all table redraws whenever the cursor was anywhere inside `frame.listing.list` (most of the window), including when the table had zero visible rows or the cursor sat on blank space below rows or on column headers. Switching away and back ran `tab.OPEN()`, which calls `update_deals()` unconditionally, revealing all deals collected minutes earlier.
+- Fix: remove `elseif not checked then return true` and check visible populated rows in `listing.rows`, returning `not (checked and row.record.row_pin)` only when the mouse is actually hovering over a visible deal row. Empty table, headers, and blank space return `false` so new deals render right away.
+
+Unknowns: none.
+
+Ask Tyler: verify deals appear while hovering the empty Sniper Deals box in `0.10.0.1 build 2`.
+
+### FB-083: Buyout shortcut and keybind discoverability on Sniper tab
+
+- Received: 2026-12-02 (posted 8 hours before Tyler's screenshot, mentioned in both comments)
+- From: user_vtclfg65t6y8kk7p (1 request; also ux: did not discover existing `0.9` Buy keybinds)
+- Where: CurseForge comment on the auxForever project page
+- Source: [source](feedback/sources/2026-12-02-curseforge-comments.md)
+- Version: unknown (`0.9` or `0.10`)
+- Type: request
+- Area: Sniper
+- Severity: n/a
+- Status: built 0.10.0.1 (released 2026-12-02; Alt-click added to Sniper, keyboard/mousewheel Buy keybinds already in `0.9`)
+- Proposed: `0.10.0.1` (Alt-click parity on Sniper) + keep keybind hint in mind for `0.10.1`
+
+Said:
+> Hey Please if its possible add on Sniper mode Shortcut Buy option so when i snipe my items to buy them faster as other player :( i always missing the items ...
+> (second comment) ... and add buyout shortkey on sniper mode <3 lets goo ! :D
+
+Steps / setup: sniping competitive deals on the Sniper tab and missing items while moving the mouse down to the Buy button; wants a faster buyout shortcut / hotkey on Sniper.
+
+Tyler's notes: passed on 2026-12-02; approved for `0.10.0.1`.
+
+Recorder's notes:
+- Fact (`[Code]`, `auxForever/Bindings.xml` and `auxForever/gui/buy_bar.lua:683-743`): `0.9` (`FB-063`) already added four keybinds in `Options > Keybindings > auxForever` (`Buy`, `Confirm purchase`, `Cancel / decline purchase`, `Buy or confirm`), and they already work on the Sniper tab once a deal is selected. Under the feedback rule ("I didn't know you could do X is a finding about the addon"), nothing on the Sniper screen mentions those keybinds.
+- Fact (`[Code]`, `auxForever/tabs/sniper/frame.lua:187-195` vs `tabs/search/frame.lua:495-514`, `tabs/auctions/frame.lua:152-157`, `tabs/bids/frame.lua:24-26`): Search, Auctions, and Bids all support Alt-click on the selected row when `/aux action shortcuts` is turned on, whereas Sniper did not.
+- Fix in `0.10.0.1 build 2`: add `alt_click_deal` and `listing.alt_hint` to Sniper so Alt-click (buy) and Alt-right-click (bid) work on the active selected deal when `/aux action shortcuts` is on (guarding `record == checked` so Alt-clicking an unselected row first selects/loads it instead of acting on the previous selection). Also let the player know in CurseForge comments about `Options > Keybindings > auxForever`.
+
+Unknowns: whether the player wants Alt-click on the row or a keyboard/mousewheel keybind; supporting both covers either workflow.
+
+Ask Tyler: none (Alt-click parity included in `0.10.0.1 build 2`).
+
+### FB-084: Configurable Live scan interval (0.5s / 1s / 2s)
+
+- Received: 2026-12-02 (posted 8 hours before Tyler's screenshot)
+- From: user_vtclfg65t6y8kk7p (1 request)
+- Where: CurseForge comment on the auxForever project page
+- Source: [source](feedback/sources/2026-12-02-curseforge-comments.md)
+- Version: unknown (`0.9` or `0.10`)
+- Type: request
+- Area: Live
+- Severity: n/a
+- Status: new (planned `0.10.1`)
+- Proposed: `0.10.1`
+
+Said:
+> ... and livescan if u can create an option to change 0.5 sec / 1sec / 2sec it will be nice aswell like old classic Aux
+
+Steps / setup: uses Live scan on the Search tab and wants to choose the pause between rounds (`0.5s`, `1s`, or `2s`) instead of a fixed `2s` pause.
+
+Tyler's notes: passed on 2026-12-02; deferred past the `0.10.0.1` hotfix.
+
+Recorder's notes:
+- Fact (`[Code]`, `auxForever/tabs/search/results.lua:313`): `LIVE_INTERVAL` is currently hardcoded to `2` seconds (lowered from 5s in `0.8.2.2`, `FB-055`).
+- Fact (`[Seen]` / `[Code]`, `docs/forever-auction-house.md`, Section 9): Forever's throttle (`IsThrottledMessageSystemReady`) limits requests to roughly 0.4s to 0.73s per request (`[Seen]`), and Blizzard's docs note at most 100 item searches per minute (`[Code]`). Because `core/scan.lua` waits on `IsThrottledMessageSystemReady`, a `0.5s` or `1s` pause option is safe for narrow single-item Live scans, though actual round speed still respects Blizzard's throttle.
+
+Unknowns: whether the player wants the interval switch in Settings (under Search/Live) or right next to the Live button.
+
+Ask Tyler: decide placement (`Settings` vs compact dropdown near `Live`) when scheduling `0.10.1`.
 
 ## Before this log
 

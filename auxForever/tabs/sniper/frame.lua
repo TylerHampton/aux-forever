@@ -184,8 +184,14 @@ listing.one_row_each = true
 listing.keep_selection_only = true
 listing:SetSort(-1)
 listing:Reset()
+listing.alt_hint = 'Alt-click: buy' .. gui.HINT_SEPARATOR .. 'Alt-right-click: bid'
 listing:SetHandler('OnClick', function(row, button)
-    if button == 'LeftButton' then
+    if IsAltKeyDown() and aux.account_data.action_shortcuts then
+        local selection = listing:GetSelection()
+        if selection and selection.record == row.record then
+            alt_click_deal(row.record, button)
+        end
+    elseif button == 'LeftButton' then
         click_deal(row.record)
     elseif button == 'RightButton' then
         local item_id = row.record.item_id

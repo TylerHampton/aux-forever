@@ -897,18 +897,20 @@ end
 -- stay in place (pin_rows), so the mouse may rest there: Tyler, 0.8.2 build 7, "I can hear sounds
 -- like new entries should be popping up but they dont show up until I unselect" (the mouse stays on
 -- the row just clicked). A row below the selected one can still move, and waits.
-function mouse_on_moving_row()
+-- 0.10.0.1 (FB-082, user_vtclfg65t6y8kk7p): only pause table redraws when the mouse is actually
+-- over a visible deal row that could shift under the cursor. Previously `not checked` returned true
+-- for the entire `frame.listing.list` box, so hovering an empty table or empty space below rows
+-- hid newly found deals until the player moved the mouse out or switched tabs.
+function M.mouse_on_moving_row()
     if not frame.listing.list:IsMouseOver() then
         return false
-    elseif not checked then
-        return true
     end
     for _, row in pairs(listing.rows) do
         if row.record and row:IsVisible() and row:IsMouseOver() then
-            return not row.record.row_pin
+            return not (checked and row.record.row_pin)
         end
     end
-    return false -- the header or the empty space under the rows
+    return false -- empty table, the header, or the empty space under the rows
 end
 
 -- every frame while the tab is shown
@@ -1218,6 +1220,21 @@ end
 function M.click_deal(record)
     if record and record == checked then
         listing:SetSelectedRecord()
+    end
+end
+
+-- 0.10.0.1 (FB-083, user_vtclfg65t6y8kk7p): Alt-click shortcut on the active selected Sniper deal
+-- (when /aux action shortcuts is enabled), matching Search, Auctions, and Bids. Guards on
+-- record == checked so Alt-clicking an unselected row selects and loads it into the buy bar first
+-- rather than acting on a previous selection.
+function M.alt_click_deal(record, button)
+    if not record or record ~= checked then
+        return
+    end
+    if button == 'LeftButton' then
+        buy_bar.primary_click()
+    elseif button == 'RightButton' then
+        buy_bar.bid_click()
     end
 end
 

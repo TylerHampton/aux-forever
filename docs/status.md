@@ -1,7 +1,8 @@
 # Status
 
-Last updated 2026-12-01, Tyler's time (**`0.10`** released on `main` 2026-12-01; **auxForever
-Companion `v1.0.0`** released on `TylerHampton/aux-forever-companion`).
+Last updated 2026-12-02, Tyler's time (**`0.10.0.1`** released on `main` 2026-12-02; **auxForever
+Companion `v1.0.0`** live, **`v1.0.1`** opt-in startup candidate built on `gemini/companion-v1.0.1`
+awaiting Tyler's Windows test + VirusTotal check).
 
 Keep this file short: where things stand, the next step, open questions. When a version is
 released, move its notes to `docs/status-history.md` (everything before 2026-11-20 and 0.9's
@@ -9,45 +10,54 @@ build-by-build log are there).
 
 ## Start here (next session)
 
-**Released:** **0.10** on 2026-12-01 on `main` (PR #48 squash-merged at `7f02831`, Release
-workflow run `46814423466`: tag `v0.10`, GitHub pre-release, CurseForge Beta file `9962090`).
-All 15/15 in-game and Companion App checks passed with 0 failures (`TESTING.md`); 1,725 automated
-checks in New and Classic looks, 0 unknown globals, 450 random-player fuzz runs with 0 errors.
-Release notes: `docs/changelog.md` ("0.10"). Highlights:
-- Optional **auxForever Companion `v1.0.0`** (`TylerHampton/aux-forever-companion`, PR #2 merged at
-  `96c8c97`, Release run `46814257859`, `92.5 KB`, SHA-256 `ccb4dea0...`): System Tray hourly
-  default installing nothing in Windows, Manual Only, opt-in Windows Task with confirmation and
-  1-click removal, plain-text PowerShell script, cryptographic GitHub Build Provenance Attestation
-  (`#75020381`), **0/69 clean VirusTotal report**, SignPath Foundation free Windows signing
-  application submitted 2026-12-01, and unattended hourly `cron-job.org` publisher verified live on
-  schedule (`46815970265` at `:17:02`, 2m 10s across all 36 markets).
-- **Crafting Shopping List** 4th Search sub-tab + opt-in **Alt Inventory** (`FB-023`, `FB-070`, off
-  by default).
-- **Parent realm / ruleset SavedVariables & Forever surnames fix (`FB-065`, marcus4555, S1)** plus
-  32-bit `%d` overflow guard in `merge_history_line`.
-- **Recipe item tooltip fix (`FB-076`, reebs071)**, **Blizzard UI full-scale off-screen parking
-  (`FB-073`, user_dukecs8kvla8mj40 & marstech1)**, **Waylaid Crate: Apprentice Curiosities fix
-  (`FB-072`, sarrathsilentstrider)**, **Auctions tab `Total` column (`FB-077`, ThePurplePhoenixx)**,
-  and **Post tab partial quantity persistence (`FB-071`, user_xfnva6wai40ziruy)**.
+**Released (`0.10.0.1` on 2026-12-02 on `main`, PR #51 `308c965`, Release run `47033874275`, tag `v0.10.0.1`, CurseForge Beta file `9982589`):**
+- **Granular scan-age timestamps & freshness colors:** `<1m`, `1m` to `59m`, `1h` to `23h`, `1d` /
+  `14d 3h`, capped at `>30d`, using the 5-tier color palette (`<3h` blue, `3-9h` green, `9-24h`
+  yellow, `24-48h` orange, `48h+` red, New and Classic looks) in item tooltips (`Value:` line),
+  Professions **Materials** hover tooltips, and `/aux price`, plus persisted `#seen` Unix timestamps
+  on local scans across `/reload` and midnight. `AuxForeverAPI` stays day-based for other addons.
+- **Sold stack math fix (`FB-080`, jebbush):** `info.owned_record` no longer multiplies Blizzard's
+  sold `"Incoming Amount:"` (`buyoutAmount` / `bidAmount`) by stack quantity; `Total` shows the real
+  sale payout and `Your price (per item)` divides down cleanly. Bid-only sold auctions fall back to
+  the winning bid.
+- **Auctions tab `Gold in mail:` total (`FB-081`, jebbush):** Displays total gold across sold
+  auctions cleanly in the top right of the Auctions header whenever sold auctions exist.
+- **Sniper hidden-deals fix (`FB-082`, user_vtclfg65t6y8kk7p):** `mouse_on_moving_row` now pauses
+  table redraws only when hovering an actual visible unpinned deal row, never on an empty table,
+  headers, or blank space below rows.
+- **Sniper Alt-click shortcut (`FB-083`, user_vtclfg65t6y8kk7p):** Alt-click (buy) and
+  Alt-right-click (bid) on the active selected Sniper deal when `/aux action shortcuts` is enabled,
+  matching Search, Auctions, and Bids.
+- Tests: 1,766 checks passing in both New and Classic looks, 0 unknown globals, 200 random-player
+  fuzz runs with 0 errors; 7/7 tested in-game checks passed (`TESTING.md`).
 
-**Earlier releases:** **0.9.0.1** on 2026-11-23 (`main` `94100dd`, tag `v0.9.0.1`, CurseForge Beta
-`9771064`) and **0.9** on 2026-11-22 (`main` `4c4d3a9`, tag `v0.9`, CurseForge Beta `9747981`).
+**Active Companion App candidate (`gemini/companion-v1.0.1` on `TylerHampton/aux-forever-companion`, awaiting Tyler's Windows test + VirusTotal check):**
+- Opt-in **"Start minimized in tray with Windows"** checkbox (off by default, `HKCU\...\Run`,
+  `--minimized` quiet tray launch, Glass Box confirmation dialog, 1-click removal, auto-cleanup on
+  mode switch). `102 KB`, 14/14 C# tests and 7/7 Python tests passing, SHA-256 `b38a7789...`.
 
 **CurseForge front page updated (2026-12-01):** Companion App banner (`docs/images/companion-banner.png`,
 102 KB) and policy-compliant CurseForge copy (`docs/curseforge-description.md`) merged on `main`
 (PR #49 `edd8299`, PR #50 `f79ec06`).
 
-**Next step (next session):**
-- **SignPath Foundation follow-up (when approval email arrives):** wire SignPath into
-  `TylerHampton/aux-forever-companion/.github/workflows/release.yml`, add their required credit line
-  to `README.md`, and release Windows-signed `v1.0.1` (and update the Companion banner footer if
-  desired).
-- **Start `0.10.1` work on `gemini/0.10.1`:** pick first item with Tyler (History pop-out
-  `FB-069`/`FB-074`/`FB-030` Option A mockup already approved, Posting rules `FB-031` mockup first,
-  buy-all-in-tier keybind `FB-075`, Waylaid Crate Favor/Writs `FB-059`/`FB-042`/`FB-020`, or BagPad
-  Forever `FB-078` outreach).
+**Earlier releases:** **0.10** on 2026-12-01 (`main` `7f02831`, tag `v0.10`, CurseForge Beta
+`9962090`; Companion `v1.0.0` `96c8c97`, 0/69 clean VirusTotal), **0.9.0.1** on 2026-11-23 (`main`
+`94100dd`, tag `v0.9.0.1`, CurseForge Beta `9771064`), and **0.9** on 2026-11-22 (`main` `4c4d3a9`,
+tag `v0.9`, CurseForge Beta `9747981`).
 
-**After `0.10` ships (`0.10.1` and side items):**
+**Next step (2026-12-02):**
+- Test and VirusTotal-check `auxForeverCompanion v1.0.1` (`gemini/companion-v1.0.1`), then merge and
+  release `v1.0.1` (and wire SignPath Foundation Windows code signing once the approval email
+  arrives).
+- Start `0.10.1` on `gemini/0.10.1`:
+  - Sniper speedups + Companion App integration (feed fresh Companion `market` prices into Sniper's
+    pre-filter, clear Sniper's stale Full scan notice when Companion App is fresh, plus E10 / E11a /
+    E11b speedups from `docs/sniper-research-pointblanksniper.md`).
+  - History pop-out (`FB-069`, `FB-074`, `FB-030`, Option A approved), Posting rules (`FB-031`),
+    Buy-all-in-tier keybind (`FB-075`), Live scan interval (`FB-084`), Waylaid Crate Favor/Writs
+    (`FB-059`/`FB-042`/`FB-020`), and BagPad Forever outreach (`FB-078`).
+
+**After `0.10.0.1` (`0.10.1` and side items):**
 - **History pop-out (`FB-069`, `FB-074`, `FB-030`):** Option A floating pop-out already approved
   by Tyler on 2026-11-29 (`docs/mockups/history-popout-2026-11-29.html`). Top-right **History**
   button + `/aux history`, **Ledger** first (clean 3 summary cards + Trades/By Item table, no
@@ -56,16 +66,13 @@ Release notes: `docs/changelog.md` ("0.10"). Highlights:
   selection toggle).
 - **Posting rules based on usual price (`FB-031`):** sleeker floor/normal/ceiling UX (mockup first;
   visual price ladder notes in `docs/tsm-research-4.15.md`).
-- **Buy-all-in-tier commodity keybind (`FB-075`), Auctions polish, and Waylaid Crate Favor / Writs
-  (`FB-059`, `FB-042`, `FB-020`, pending in-game turn-in screenshots + mockup).**
+- **Buy-all-in-tier commodity keybind (`FB-075`), Live scan interval (`FB-084`), Auctions polish,
+  and Waylaid Crate Favor / Writs (`FB-059`, `FB-042`, `FB-020`, pending in-game turn-in screenshots
+  + mockup).**
 - **BagPad Forever outreach (`FB-078`, zero code):** short message to `TheFerdinandGamer` with our
   `docs/api.md` `AuxForeverAPI` snippet.
-- **Parked for `0.11` (final beta before `1.0`):** Recipe profit list (`FB-079`), granular scan-age
-  timestamps & cleaner tooltips, Neutral AH (pending E2), Full scan / Sniper speed pass, 1.0
-  readiness (`docs/roadmap.md`).
-
-**Tyler, when convenient:** paste `docs/curseforge-description.md` into the CurseForge project page
-(or update it together with the `0.10` release).
+- **Parked for `0.11` (final beta before `1.0`):** Recipe profit list (`FB-079`), Neutral AH
+  (pending E2), Full scan / Sniper speed pass, 1.0 readiness (`docs/roadmap.md`).
 
 **TSM 4.15.9 & Desktop App research complete (2026-11-24, `docs/tsm-research-4.15.md`):**
 - Studied all 9 active public `TradeSkillMaster` GitHub repos AND TSM 4.15.9's Forever addon
