@@ -1,7 +1,8 @@
 # Status
 
-Last updated 2026-12-02, Tyler's time (**`0.10.0.1`** live on `main`; **auxForever Companion
-`v1.0.1`** live on `main` with opt-in Start with Windows; next work starts on `gemini/0.10.1`).
+Last updated 2026-12-05, Tyler's time (**`0.10.0.1`** live on `main`; **auxForever Companion
+`v1.0.1`** live on `main` with opt-in Start with Windows; 2026-12-05 feedback batch `FB-085` to
+`FB-090` logged on `gemini/0.10.1`, awaiting Tyler's scope call).
 
 Keep this file short: where things stand, the next step, open questions. When a version is
 released, move its notes to `docs/status-history.md` (everything before 2026-11-20 and 0.9's
@@ -50,14 +51,20 @@ Companion `v1.0.1` and SignPath wording (Tyler can paste whenever convenient).
 `94100dd`, tag `v0.9.0.1`, CurseForge Beta `9771064`), and **0.9** on 2026-11-22 (`main` `4c4d3a9`,
 tag `v0.9`, CurseForge Beta `9747981`).
 
-**Next step (2026-12-02):**
-- Start `0.10.1` on `gemini/0.10.1`:
+**Next step (2026-12-05):**
+- Triage 2026-12-05 CurseForge feedback batch (`FB-085` to `FB-090`, plus `FB-043`/`FB-078` follow-up)
+  with Tyler: confirm one local Full scan in game (`FB-085`; Companion work did not touch `scan.lua`),
+  and decide which quick fixes ship in `0.10.0.2` vs `0.10.1` (Full scan throttle/retry + passive
+  capture `FB-085`/`FB-090`, opt-in `Usual` and `Listed` tooltip lines `FB-086`/`FB-088`,
+  `/aux price reset` `FB-087`, clean `Blizzard UI` toggle hiding aux with a 1-click return button
+  for Upgrade Scout and other `LibAHTab` addons `FB-089`).
+- Continue `0.10.1` on `gemini/0.10.1`:
   - Sniper speedups + Companion App integration (feed fresh Companion `market` prices into Sniper's
     pre-filter, clear Sniper's stale Full scan notice when Companion App is fresh, plus E10 / E11a /
     E11b speedups from `docs/sniper-research-pointblanksniper.md`).
   - History pop-out (`FB-069`, `FB-074`, `FB-030`, Option A approved), Posting rules (`FB-031`),
     Buy-all-in-tier keybind (`FB-075`), Live scan interval (`FB-084`), Waylaid Crate Favor/Writs
-    (`FB-059`/`FB-042`/`FB-020`), and BagPad Forever outreach (`FB-078`).
+    (`FB-059`/`FB-042`/`FB-020`), and BagPad / crate addon outreach (`FB-078`).
 
 **After `0.10.0.1` (`0.10.1` and side items):**
 - **History pop-out (`FB-069`, `FB-074`, `FB-030`):** Option A floating pop-out already approved
