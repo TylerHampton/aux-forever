@@ -160,7 +160,7 @@ For whoever fixes or builds from it:
 | [FB-051](#fb-051-sometimes-a-purchase-happens-twice) | 2026-11-17 | Tremulent | bug | Buy bar | S1 | Sometimes a purchase happens twice | fixed 0.8.2.2 (released 2026-11-20) |
 | [FB-052](#fb-052-aux-post-bid-on-turns-bid-prices-off) | 2026-11-17 | joker2206 | bug | Settings | S3 | `/aux post bid on` turns bid prices off | fixed 0.8.2.2 (released 2026-11-20) |
 | [FB-053](#fb-053-a-controller-button-to-refresh-or-search) | 2026-11-17 | user_q6cn8g517mpcvp2f | request | Other | n/a | A controller button to refresh or search | new |
-| [FB-054](#fb-054-bag-searching-cannot-sort-by-bag-slots) | 2026-11-17 | jebbush | request | Post | n/a | Bag searching: cannot sort by bag slots | new |
+| [FB-054](#fb-054-bag-searching-cannot-sort-by-bag-slots) | 2026-11-17 (clarified 2026-12-08) | jebbush | request | Search | n/a | Container/bag searching is missing a Slots column to sort bags by slot size | new (clarified 2026-12-08; Blizzard uses C_AuctionHouse.GetExtraBrowseInfo) |
 | [FB-055](#fb-055-too-slow-to-keep-up-with-quickly-changing-prices-and-snipe-undercuts) | 2026-11-17 | khorrs; Tyler | ux | Sniper | n/a | Too slow to keep up with quickly changing prices and snipe undercuts | built 0.8.2.2 + Narrower Sniper 0.9 (released 2026-11-22) |
 | [FB-056](#fb-056-many-lua-errors-warning-during-a-dungeon-possibly-on-conjured-water) | 2026-11-20 | user_kc0ds7pqedmptpep | bug | Other | S1 | Many Lua errors warning during a dungeon, possibly when conjured water was created | fixed 0.9 (released 2026-11-22) |
 | [FB-057](#fb-057-settings-interface-accessible-outside-the-auction-house-options--addons) | 2026-11-20 | LLanwrst, jebbush | request | Settings | n/a | Settings interface accessible outside the auction house (Options > AddOns) | built 0.9 (released 2026-11-22) |
@@ -197,6 +197,8 @@ For whoever fixes or builds from it:
 | [FB-088](#fb-088-tooltip-option-showing-how-many-units-are-listed-on-the-ah) | 2026-12-05 | deep_structure | request | Settings (tooltips) | n/a | Opt-in tooltip option showing how many units are currently listed on the AH | new |
 | [FB-089](#fb-089-blizzard-ui-button-leaves-both-windows-open-when-using-addon-ah-tabs-like-upgrade-scout) | 2026-12-05 | user_zp0qyjf6fnf6fjsr | ux | Window | S2 | Third-party AH tabs (Upgrade Scout) do not appear in aux, and clicking Blizzard UI leaves both windows open and overlapping | new |
 | [FB-090](#fb-090-use-ahdb-scanned-prices-instead-of-running-a-separate-aux-scan) | 2026-12-05 | BKMorpheus | request | Other (price data) | n/a | Use AHDB scanned prices instead of needing aux's own Full scan | new |
+| [FB-091](#fb-091-sniper-says-needs-3-days-of-full-scans-despite-weeks-of-scanning) | 2026-12-08 | takoh | ux | Sniper | S2 | Sniper says "needs 3 days of Full scans" even after weeks of scanning | new (empty_label always shows 3-day note; history_notice ignores Companion and resets on /reload) |
+| [FB-092](#fb-092-buying-a-bank-tab-blocked-with-blizzard-ui-taint-popup-on-latest-version) | 2026-12-08 | Zetal | bug | Other (Bank) | S1 | Buying a bank tab fails with "auxForever has been blocked from an action only available to the Blizzard UI" on latest version | new (investigated Blizzard BankFrame + aux 0.10 UpdateUIPanelPositions and StaticPopup taint paths) |
 
 ## Players
 
@@ -318,6 +320,10 @@ Who gives feedback, so a reader can weigh it. Add a player the first time they a
   unknown). Uses Upgrade Scout alongside auxForever; reported FB-089.
 - **BKMorpheus**: CurseForge commenter (CurseForge name; in-game name unknown). Uses AHDB alongside
   auxForever; asked for FB-090.
+- **takoh**: CurseForge commenter (CurseForge name; in-game name unknown). Scans the AH regularly
+  and uses Sniper; reported FB-091.
+- **Zetal**: CurseForge commenter (CurseForge name; in-game name unknown). Reported FB-092 (bank
+  tab purchase blocked on the latest version).
 - **Garsterson**: Tyler's brother. Found the gear posting error fixed in 0.1.1 (earlier docs call
   him "Tyler's brother"). His feedback so far reaches the log as Tyler's retelling, not his own
   words.
@@ -2714,27 +2720,37 @@ button that searches again on Search and starts or stops on the Sniper covers bo
 
 ### FB-054: Bag searching: cannot sort by bag slots
 
-- Received: 2026-11-17 (posted about 15 hours before)
+- Received: 2026-11-17 (clarified 2026-12-08)
 - From: jebbush
-- Where: CurseForge comment on the auxForever project page
-- Source: [source](feedback/sources/2026-11-17-tremulent-joker2206-user_q6cn8g517mpcvp2f-jebbush-curseforge.md)
+- Where: CurseForge comments on the auxForever project page
+- Source: [source (2026-11-17)](feedback/sources/2026-11-17-tremulent-joker2206-user_q6cn8g517mpcvp2f-jebbush-curseforge.md),
+  [source (2026-12-08)](feedback/sources/2026-12-08-curseforge-comments.md)
 - Version: unknown
 - Type: request
-- Area: Post
+- Area: Search
 - Severity: n/a
-- Status: new
-- Proposed: not yet (unclear what is asked)
+- Status: new (clarified 2026-12-08)
+- Proposed: 0.10.1 (or 0.10.0.2 if simple)
 
-Said:
+Said (2026-11-17):
 > Bag searching could use an update, cannot sort by bag slots
 
-Recorder's notes:
-- Inference: "bag searching" is likely the Post tab's list of bag items, which is sorted by item
-  name (Code, `tabs/post/core.lua`), not by where items sit in the bags. It could also mean
-  searching from a bag item (right-click), which has no sorting.
-- Ask Tyler: whether he knows what the player meant. Players are not asked (rules above).
+Said (2026-12-08 clarification):
+> Searching for containers like red mageweave bag or travelers bag is still missing the "slot" column that regualr blizz ui has to let you sort every bag for sale by slot size.
 
-Unknowns: which screen; what order they expect (bag 1 slot 1 first is the likely reading).
+Steps / setup: searching the auction house for containers/bags (such as Red Mageweave Bag or Traveler's Backpack) and trying to sort results by number of bag slots, as Blizzard's default AH Browse list allows.
+
+Tyler's notes: passed on 2026-12-08.
+
+Recorder's notes:
+- Earlier 2026-11-17 inference that "bag searching" meant the Post tab's bag list is superseded by jebbush's 2026-12-08 clarification.
+- Fact (`[Code]`, `Gethe/wow-ui-source` branch `forever`, `Blizzard_AuctionHouseUI/Camelot/Blizzard_AuctionData.lua` and `Shared/Blizzard_AuctionHouseTableBuilder.lua:808-846,1061-1064`): Blizzard's Containers category sets its detail column header to `AUCTION_HOUSE_BROWSE_HEADER_CONTAINER_SLOTS` and reads the slot count from `C_AuctionHouse.GetExtraBrowseInfo(itemKey)` (re-reading when `EXTRA_BROWSE_INFO_RECEIVED` fires). Both API symbols exist on Forever (`tests/forever_api.lua`).
+- Fact (`[Code]`, `auxForever/util/info.lua:161,173` and `auxForever/gui/auction_listing.lua:164-177`): aux explicitly clears `item_level` for `INVTYPE_BAG` and `INVTYPE_QUIVER` (`NO_ITEM_LEVEL`), leaving the `iLvl` column blank for every bag row.
+- Clean design options: reuse the existing `iLvl` column slot (switching its header to `Slots` on pure container searches, or `iLvl / Slots` when bags appear) using `C_AuctionHouse.GetExtraBrowseInfo(itemKey)` with tooltip `(%d+) Slot` fallback for Full item rows so players can sort containers by slot size without squeezing another column into the Search table.
+
+Unknowns: `[Unknown]` whether `C_AuctionHouse.GetExtraBrowseInfo(itemKey)` returns slot counts in game for both Fast browse keys and Full search item keys on Forever (a 1-minute in-game check or tooltip fallback covers both).
+
+Ask Tyler: want bag slot counts shown and sortable in the `iLvl` column (switching header to `Slots` on container searches) in `0.10.0.2` or `0.10.1`?
 
 ### FB-055: Too slow to keep up with quickly changing prices and snipe undercuts
 
@@ -4197,6 +4213,68 @@ Recorder's notes:
 Unknowns: whether BKMorpheus knows about the auxForever Companion App, and whether passive `REPLICATE_ITEM_LIST_UPDATE` capture alongside AHDB runs smoothly in game.
 
 Ask Tyler: want passive `REPLICATE_ITEM_LIST_UPDATE` capture (works for AHDB, Auctionator, and any scanner addon cleanly), or keep local scans + Companion App separate and reply pointing to the Companion App?
+
+### FB-091: Sniper says "needs 3 days of Full scans" despite weeks of scanning
+
+- Received: 2026-12-08 (posted 8 hours before Tyler's screenshot)
+- From: takoh (1 report)
+- Where: CurseForge comment on the auxForever project page
+- Source: [source](feedback/sources/2026-12-08-curseforge-comments.md)
+- Version: unknown
+- Type: ux (and possible history accumulation issue if scans did not reach 3 complete days)
+- Area: Sniper
+- Severity: S2 (player sees a 3-day Full scan requirement every time Sniper has no deals or right after `/reload`, even with weeks of scans)
+- Status: new (confirmed empty-state bug and `/reload`/Companion gap in code)
+- Proposed: `0.10.0.2`
+
+Said:
+> I'm not sure if I'm using it right, but the Sniper tool has never worked for me. Says 'needs 3 days of Full scans' but I've been scanning the AH for weeks now lol
+
+Steps / setup: has been scanning the AH for weeks and tries the Sniper tool, which says it needs 3 days of Full scans.
+
+Tyler's notes: passed on 2026-12-08.
+
+Recorder's notes:
+- Fact (`[Code]`, `auxForever/tabs/sniper/frame.lua:701`): whenever the Sniper is running and `#shown == 0` (no current deals), `empty_label` **unconditionally** displays `'No deals yet. Watching ' .. watching .. '.\nUsual-price deals need ' .. MIN_DAYS .. ' days of Full scans.'` even when the player already has weeks of Full scans or Companion App data. Below-vendor deals also show in that state, while usual-price deals already meet `MIN_DAYS`.
+- Fact (`[Code]`, `auxForever/tabs/sniper/core.lua:224-239`): `history_days` resets to `0` on every `/reload` until a running Sniper round finishes judging items (`item_facts`), and `history_notice()` checks only local `aux.account_data.replicate_time` while ignoring `history.companion_status()`. A player who opens Sniper right after `/reload` (or who relies on the Companion App with `replicate_time == 0`) sees `'Deals against the usual price start after 3 days of Full scans; you have 0 so far.'`.
+- Checked `auxForever/core/history.lua` (`history_schema` 6th `#seen` field added in `0.10.0.1`) and `auxForever/aux-addon.lua` (`parse_v3_history`, `merge_history_line`): `point.units` is preserved cleanly and was not broken by `0.10` or `0.10.0.1`.
+- Inference: two real pre-existing causes could also have kept `takoh` below 3 `complete` days in local SavedVariables: (a) before `0.10` (released Dec 1), Forever's `GetRealmName()` subrealm changes and blanking (`FB-065`, Nov 20) split local history across keys until `0.10` merged them, and (b) running searches instead of clicking `Full scan` does not mark `units` (`complete` days) on items the search did not visit.
+- Clean fix (works in all cases): only show the 3-day Full scan note in `empty_label` when Sniper actually has fewer than `MIN_DAYS` complete days (across local history or Companion App data), and initialize Sniper's known complete days / Companion check on open so `history_notice()` is accurate immediately after `/reload`.
+
+Unknowns: whether `takoh` has 3+ local Full scan days on disk, uses the Companion App, or hit only the unconditional `empty_label` text. Fixing both `empty_label` and `history_notice()` handles every case cleanly without asking the player.
+
+Ask Tyler: include the Sniper empty-label and Companion awareness fix in `0.10.0.2`?
+
+### FB-092: Buying a bank tab blocked with Blizzard UI taint popup on latest version
+
+- Received: 2026-12-08 (posted 1 day before Tyler's screenshot)
+- From: Zetal (1 report)
+- Where: CurseForge comment on the auxForever project page
+- Source: [source](feedback/sources/2026-12-08-curseforge-comments.md)
+- Version: latest (`0.10.0.1` likely)
+- Type: bug
+- Area: Other (Bank)
+- Severity: S1 (blocks buying a bank tab/slot with an `ADDON_ACTION_BLOCKED` Blizzard UI popup until auxForever is disabled)
+- Status: new (investigated Blizzard BankFrame + aux 0.10/0.10.0.1 diff; found concrete taint suspects in auxForever)
+- Proposed: hotfix (`0.10.0.2`)
+
+Said:
+> When I try to buy a bank tab on the latest version, I get an error popup from WoW saying that "auxForever has been blocked from an action only available to the Blizzard UI." Have to disable the addon to buy bank tabs.
+
+Steps / setup: on the latest version (`0.10.0.1`), opens the bank, clicks to buy a bank tab/slot, and gets WoW's `"auxForever has been blocked from an action only available to the Blizzard UI"` popup; disabling auxForever lets them buy the bank tab.
+
+Tyler's notes: passed on 2026-12-08.
+
+Recorder's notes:
+- Fact (`[Code]`, `Gethe/wow-ui-source` branch `forever`, `Blizzard_UIPanels_Game/Camelot/BankFrame.lua:1-22,435-440`, `Mainline/BankFrameTemplates.lua:52-65,97-102`, `Blizzard_APIDocumentationGenerated/BankDocumentation.lua:311-320`): clicking Purchase on Blizzard's Bank frame shows `StaticPopup_Show("CONFIRM_BUY_BANK_TAB", ...)` whose `OnAccept` calls `C_Bank.PurchaseBankTab(data.bankType)`. That API is restricted (`HasRestrictions = true`, `SecretArguments = "AllowedWhenUntainted"`), so any taint reaching `UIParentPanelManager` / `BankFrame` (tainting `BankPanel.bankType`) or `StaticPopup` blocks the purchase with `"<AddOn> has been blocked from an action only available to the Blizzard UI"`.
+- Suspect 1 (`[Code]`, added in `0.10` `7f02831` for `FB-073`): `auxForever/aux-addon.lua:864` calls Blizzard's global `UpdateUIPanelPositions(AuctionHouseFrame)` directly from addon code inside `restore_blizzard_points()`, and `aux-addon.lua:943-948,990-994` re-parks `AuctionHouseFrame` inside `UpdateUIPanelPositions` and `SetPoint` hooks. On Forever (`[Outside]`, Blizzard Forums bug report `2414318`, Nov 13, 2026), addon calls to `UpdateUIPanelPositions` taint `UIParentPanelManager` and trigger `"has been blocked from an action only available to the Blizzard UI"` on unrelated panels, and removing that call stopped the block. The call at line 864 is unnecessary because the fallback `SetPoint` directly below it already restores the position cleanly.
+- Suspect 2 (`[Code]` + `[Outside]`): `auxForever` uses Blizzard's shared `StaticPopup_Show` (`gamepad.lua:585`, `frame.lua:953-969`, `tabs/post/core.lua:87,92`, `tabs/search/saved.lua:146`, `results.lua:359,761`) and calls `StaticPopup_Hide('AUX_POST_CONFIRM')` unconditionally on every Post click (`tabs/post/core.lua:555` -> `gamepad.lua:629`). On Blizzard's 11.2+ `Blizzard_StaticPopup` implementation (the same file Forever uses `[Code]`), addon `StaticPopup` usage is a documented cause of `PurchaseBankTab()` taint (`[Outside]`, Blizzard Forums `2141959`). Because auxForever already has its own self-contained popup dialog (`gamepad.lua`, `create_dialog`), routing all `AUX_*` popups through aux's own dialog and removing the unconditional `StaticPopup_Hide` on Post avoids touching Blizzard's `StaticPopup` system altogether.
+- Suspect 3 (`[Code]`, added in `0.10`): `auxForever/core/inventory.lua:278-299` listens for `BANKFRAME_OPENED` and `BANK_TABS_CHANGED` when opt-in `alt_inventory` is turned on (off by default). It uses only read-only `C_Container` calls on a private listener frame, so it should not taint `BankFrame`, though deferring `scan_bank()` via `C_Timer.After(0, ...)` avoids running synchronously inside `BankFrameMixin:OnShow`.
+- Checked all `.lua` files in `auxForever/`: every module starts with `select(2, ...)` (aside from `compat.lua` and `libs/package.lua`), so no bare globals leak to `_G`. Bag addons raw-hooking `OpenAllBags` (e.g. ArkInventory Forever issue `#2190` `[Outside]`) also trigger the same `PurchaseBankTab` block, though `Zetal` explicitly noted disabling `auxForever` let them buy bank tabs.
+
+Unknowns: `[Unknown]` which exact taint vector fired in `Zetal`'s session (`UpdateUIPanelPositions` vs `StaticPopup` vs `inventory.lua` vs interaction with another addon), since we have no in-game `taint.log` yet. Removing all three vectors in `auxForever` fixes the block without needing to follow up with the player.
+
+Ask Tyler: approve shipping the `FB-092` taint cleanup in `0.10.0.2` right away? If Tyler has an alt that has not bought all bank bag slots yet, testing one bank slot purchase with `/console taintLog 2` (or testing the `0.10.0.2` build) can confirm it `[Seen]`.
 
 ## Before this log
 

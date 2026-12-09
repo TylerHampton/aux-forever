@@ -1,8 +1,9 @@
 # Status
 
-Last updated 2026-12-05, Tyler's time (**`0.10.0.1`** live on `main`; **auxForever Companion
+Last updated 2026-12-08, Tyler's time (**`0.10.0.1`** live on `main`; **auxForever Companion
 `v1.0.1`** live on `main` with opt-in Start with Windows; 2026-12-05 feedback batch `FB-085` to
-`FB-090` logged on `gemini/0.10.1`, awaiting Tyler's scope call).
+`FB-090` and 2026-12-08 batch `FB-091`, `FB-092`, clarified `FB-054` logged on `gemini/0.10.1`,
+awaiting Tyler's scope call on a `0.10.0.2` hotfix vs `0.10.1`).
 
 Keep this file short: where things stand, the next step, open questions. When a version is
 released, move its notes to `docs/status-history.md` (everything before 2026-11-20 and 0.9's
@@ -51,13 +52,19 @@ Companion `v1.0.1` and SignPath wording (Tyler can paste whenever convenient).
 `94100dd`, tag `v0.9.0.1`, CurseForge Beta `9771064`), and **0.9** on 2026-11-22 (`main` `4c4d3a9`,
 tag `v0.9`, CurseForge Beta `9747981`).
 
-**Next step (2026-12-05):**
-- Triage 2026-12-05 CurseForge feedback batch (`FB-085` to `FB-090`, plus `FB-043`/`FB-078` follow-up)
-  with Tyler: confirm one local Full scan in game (`FB-085`; Companion work did not touch `scan.lua`),
-  and decide which quick fixes ship in `0.10.0.2` vs `0.10.1` (Full scan throttle/retry + passive
-  capture `FB-085`/`FB-090`, opt-in `Usual` and `Listed` tooltip lines `FB-086`/`FB-088`,
-  `/aux price reset` `FB-087`, clean `Blizzard UI` toggle hiding aux with a 1-click return button
-  for Upgrade Scout and other `LibAHTab` addons `FB-089`).
+**Next step (2026-12-08):**
+- Triage the 2026-12-05 (`FB-085` to `FB-090`) and 2026-12-08 (`FB-091`, `FB-092`, clarified
+  `FB-054`) feedback batches with Tyler and decide between a focused `0.10.0.2` hotfix first vs
+  folding fixes into `0.10.1`:
+  - Priority `S1` hotfix candidate (`FB-092`, Zetal): eliminate Blizzard UI taint paths when buying
+    a bank tab (remove `UpdateUIPanelPositions(AuctionHouseFrame)` call in `aux-addon.lua`, route
+    `AUX_*` popups through aux's own dialog instead of `StaticPopup_Show`/`StaticPopup_Hide`, and
+    defer `inventory.scan_bank()` cleanly).
+  - Quick hotfix candidates alongside it: Sniper 3-day `empty_label` / Companion awareness
+    (`FB-091`, takoh), Full scan throttle/retry hardening (`FB-085`, REWSTON), clean `Blizzard UI`
+    window toggle (`FB-089`, Upgrade Scout / `LibAHTab`), opt-in `Usual` and `Listed` tooltip lines
+    (`FB-086`, `FB-088`), `/aux price reset <item>` (`FB-087`), and container/bag `Slots` column in
+    Search (`FB-054`, jebbush).
 - Continue `0.10.1` on `gemini/0.10.1`:
   - Sniper speedups + Companion App integration (feed fresh Companion `market` prices into Sniper's
     pre-filter, clear Sniper's stale Full scan notice when Companion App is fresh, plus E10 / E11a /
@@ -113,8 +120,8 @@ Protection" tooltips (FB-045, not tried).
 **Open questions for Tyler (low priority, none blocking `0.10`):**
 1. When ready to message BagPad's author (`FB-078`), want a short copy-paste note with our
    `AuxForeverAPI` snippet?
-2. `FB-054` (jebbush, "cannot sort by bag slots"), `FB-053` (gamepad triggers), `FB-046` (Bagnon),
-   and `E1` / `E4` sale & expiry mail screenshots (useful before building `0.10.1` Ledger).
+2. `FB-053` (gamepad triggers), `FB-046` (Bagnon), and `E1` / `E4` sale & expiry mail
+   screenshots (useful before building `0.10.1` Ledger).
 3. Replies to the players of the 2026-11-08 and 2026-11-16 feedback batches are not written; does
    he want them?
 
