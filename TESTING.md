@@ -8,6 +8,56 @@ saved is exported in `docs/test-results/test-page-results.md`.
 
 If BugSack shows an error at any point, copy its full text into that step's note.
 
+## Current build: 0.10.0.2 build 1 (2026-12-08)
+
+Built 2026-12-08 (Gemini Neon): packed bug-fix and QoL release combining the bank-tab Blizzard
+UI taint cleanup (`FB-092`, Zetal), clean `Blizzard UI` switch and `auxForever` return button
+(`FB-089`, user_zp0qyjf6fnf6fjsr), Sniper 3-day empty-message and Companion notice fix (`FB-091`,
+takoh), Full scan throttle/retry/Cancel scan hardening (`FB-085`, REWSTON), opt-in `Usual price`
+tooltip line and clearer `% of usual (on Value)` label (`FB-086`, DancinDamage & disculpe967),
+opt-in `AH supply` tooltip line (`FB-088`, deep_structure), `/aux price reset <item>` (`FB-087`,
+disculpe967), and sortable container `Slots` column in Search (`FB-054`, jebbush). Zip
+`auxForever-0.10.0.2-build1.zip`; **`/reload` is enough** if you already have `0.10` or `0.10.0.1`
+installed (no new files added).
+
+- [ ] 1. `Blizzard UI` clean switch (`FB-089`, `FB-092`). Extract `auxForever-0.10.0.2-build1.zip`
+      over `Interface\AddOns\auxForever` and type `/reload`. Open the auction house, confirm
+      BugSack shows no errors, and click **Blizzard UI** in the top right. Confirm aux hides
+      cleanly so Blizzard's window shows alone (no aux border sticking out behind it) and an
+      **auxForever** button appears in the top right beside Blizzard's close X. Click
+      **auxForever** and confirm aux comes back cleanly.
+- [ ] 2. Bank tab purchase without taint block (`FB-092`, if you have an alt with an unbought bank
+      tab). Turn **Inventory counts** on in Settings (gear button > **Tooltip Lines** > **Inventory
+      counts**), talk to a banker on that alt, and buy a bank tab. Confirm WoW does not show the
+      `"auxForever has been blocked from an action only available to the Blizzard UI"` popup. (Skip
+      and mark Not tested yet if all your characters already bought every bank tab.)
+- [ ] 3. Sniper 3-day note and Companion notice (`FB-091`). Open the **Sniper** tab right after
+      `/reload` and click **Start**. Before deals appear, confirm the empty table no longer shows
+      `"Usual-price deals need 3 days of Full scans."`, and confirm no orange `"Your last Full scan
+      was N days ago"` warning appears while Companion App prices are active and fresh. Click
+      **Stop** when done.
+- [ ] 4. Full scan **Cancel scan** toggle (`FB-085`). While **Full scan** at the bottom left is
+      enabled (off cooldown), click **Full scan**, confirm the button switches to **Cancel scan**
+      and stays clickable, and click **Cancel scan**. Confirm chat prints `Full scan cancelled.`
+      and **Full scan** returns right away without locking out your 15-minute cooldown.
+- [ ] 5. Opt-in `Usual price` tooltip line and clearer label (`FB-086`). Click the top-right gear
+      button, confirm `% of usual` now reads **`% of usual (on Value)`**, turn on **`Usual price`**
+      under **Tooltip Lines**, and point your mouse at **Linen Cloth** in your bags without clicking.
+      Confirm a new **`Usual:`** price line appears under `Value:`.
+- [ ] 6. Opt-in `AH supply` tooltip line (`FB-088`). In Settings under **Tooltip Lines**, turn on
+      **`AH supply`**, then point your mouse at **Linen Cloth** in your bags without clicking. Confirm
+      a new **`Listed:`** unit count appears (for example `Listed: 17,341`). Turn `Usual price` and
+      `AH supply` back off afterwards if you prefer shorter tooltips.
+- [ ] 7. Reset one item's local history (`FB-087`). Type `/aux price reset ` in chat, hold Shift
+      and click **Linen Cloth** in your bags so chat sends `/aux price reset [Linen Cloth]`, and
+      press Enter. Confirm chat reports clearing local price history for Linen Cloth (and notes if
+      Companion App hourly prices remain active).
+- [ ] 8. Search **Containers** `Slots` column (`FB-054`). In the **Search** tab under **Which items**,
+      pick **Containers** and click **Search**. Confirm the column left of **Item** changes its
+      header from **`iLvl`** to **`Slots`** and shows bag slot sizes (such as `14` or `16`), and
+      clicking the **Slots** header sorts bags by slot count. Search `linen cloth` or **Weapons**
+      afterwards and confirm the header switches back to **`iLvl`**.
+
 ## 0.10.0.1 build 2 (released 2026-12-02, 7/7 tested pass, Step 6 audited)
 
 Built 2026-12-02 (Gemini Neon): final hotfix candidate combining `build 1` (granular scan ages

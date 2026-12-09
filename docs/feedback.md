@@ -160,7 +160,7 @@ For whoever fixes or builds from it:
 | [FB-051](#fb-051-sometimes-a-purchase-happens-twice) | 2026-11-17 | Tremulent | bug | Buy bar | S1 | Sometimes a purchase happens twice | fixed 0.8.2.2 (released 2026-11-20) |
 | [FB-052](#fb-052-aux-post-bid-on-turns-bid-prices-off) | 2026-11-17 | joker2206 | bug | Settings | S3 | `/aux post bid on` turns bid prices off | fixed 0.8.2.2 (released 2026-11-20) |
 | [FB-053](#fb-053-a-controller-button-to-refresh-or-search) | 2026-11-17 | user_q6cn8g517mpcvp2f | request | Other | n/a | A controller button to refresh or search | new |
-| [FB-054](#fb-054-bag-searching-cannot-sort-by-bag-slots) | 2026-11-17 (clarified 2026-12-08) | jebbush | request | Search | n/a | Container/bag searching is missing a Slots column to sort bags by slot size | new (clarified 2026-12-08; Blizzard uses C_AuctionHouse.GetExtraBrowseInfo) |
+| [FB-054](#fb-054-bag-searching-cannot-sort-by-bag-slots) | 2026-11-17 (clarified 2026-12-08) | jebbush | request | Search | n/a | Container/bag searching is missing a Slots column to sort bags by slot size | in-progress gemini/0.10.0.2 (0.10.0.2 build 1, awaiting in-game test) |
 | [FB-055](#fb-055-too-slow-to-keep-up-with-quickly-changing-prices-and-snipe-undercuts) | 2026-11-17 | khorrs; Tyler | ux | Sniper | n/a | Too slow to keep up with quickly changing prices and snipe undercuts | built 0.8.2.2 + Narrower Sniper 0.9 (released 2026-11-22) |
 | [FB-056](#fb-056-many-lua-errors-warning-during-a-dungeon-possibly-on-conjured-water) | 2026-11-20 | user_kc0ds7pqedmptpep | bug | Other | S1 | Many Lua errors warning during a dungeon, possibly when conjured water was created | fixed 0.9 (released 2026-11-22) |
 | [FB-057](#fb-057-settings-interface-accessible-outside-the-auction-house-options--addons) | 2026-11-20 | LLanwrst, jebbush | request | Settings | n/a | Settings interface accessible outside the auction house (Options > AddOns) | built 0.9 (released 2026-11-22) |
@@ -191,14 +191,14 @@ For whoever fixes or builds from it:
 | [FB-082](#fb-082-sniper-deals-stay-hidden-until-switching-tabs-when-mouse-hovers-empty-table) | 2026-12-02 | user_vtclfg65t6y8kk7p | bug | Sniper | S2 | Sniper finds deals in the background but keeps the list blank until switching tabs when mouse hovers the empty Deals area | fixed 0.10.0.1 (released 2026-12-02) |
 | [FB-083](#fb-083-buyout-shortcut-and-keybind-discoverability-on-sniper-tab) | 2026-12-02 | user_vtclfg65t6y8kk7p | request | Sniper | n/a | Buyout shortcut/keybind on Sniper mode (keybinds already exist in Options > Keybindings; Sniper lacked Alt-click action shortcut) | built 0.10.0.1 (released 2026-12-02; Alt-click added, keybinds in 0.9) |
 | [FB-084](#fb-084-configurable-live-scan-interval-05s-1s-2s) | 2026-12-02 | user_vtclfg65t6y8kk7p | request | Live | n/a | Option to change Live scan interval (0.5s / 1s / 2s like Classic aux) | new (planned 0.10.1) |
-| [FB-085](#fb-085-full-scan-takes-over-10-minutes-and-times-out-on-forever-pvp-eu) | 2026-12-05 | REWSTON | bug | Full scan | S2 | Full scan takes over 10 minutes and times out on Forever PVP EU in recent days | new (scan.lua unchanged since 0.9; investigating throttle/cooldown) |
-| [FB-086](#fb-086-tooltip-shows-todays-value-instead-of-historical-usual-price) | 2026-12-05 | DancinDamage, disculpe967 | ux | Settings (tooltips) | n/a | Tooltip shows today's scanned price on Value and never shows the historical/usual price in gold | new (2 reports) |
-| [FB-087](#fb-087-manual-way-to-reset-an-items-historical-value) | 2026-12-05 | disculpe967 | request | Other (price history) | n/a | Manual way to reset an item's historical value when bad scans leave it stuck at 5% or 10% | new |
-| [FB-088](#fb-088-tooltip-option-showing-how-many-units-are-listed-on-the-ah) | 2026-12-05 | deep_structure | request | Settings (tooltips) | n/a | Opt-in tooltip option showing how many units are currently listed on the AH | new |
-| [FB-089](#fb-089-blizzard-ui-button-leaves-both-windows-open-when-using-addon-ah-tabs-like-upgrade-scout) | 2026-12-05 | user_zp0qyjf6fnf6fjsr | ux | Window | S2 | Third-party AH tabs (Upgrade Scout) do not appear in aux, and clicking Blizzard UI leaves both windows open and overlapping | new |
+| [FB-085](#fb-085-full-scan-takes-over-10-minutes-and-times-out-on-forever-pvp-eu) | 2026-12-05 | REWSTON | bug | Full scan | S2 | Full scan takes over 10 minutes and times out on Forever PVP EU in recent days | in-progress gemini/0.10.0.2 (0.10.0.2 build 1, awaiting in-game test) |
+| [FB-086](#fb-086-tooltip-shows-todays-value-instead-of-historical-usual-price) | 2026-12-05 | DancinDamage, disculpe967 | ux | Settings (tooltips) | n/a | Tooltip shows today's scanned price on Value and never shows the historical/usual price in gold | in-progress gemini/0.10.0.2 (0.10.0.2 build 1, awaiting in-game test) |
+| [FB-087](#fb-087-manual-way-to-reset-an-items-historical-value) | 2026-12-05 | disculpe967 | request | Other (price history) | n/a | Manual way to reset an item's historical value when bad scans leave it stuck at 5% or 10% | in-progress gemini/0.10.0.2 (0.10.0.2 build 1, awaiting in-game test) |
+| [FB-088](#fb-088-tooltip-option-showing-how-many-units-are-listed-on-the-ah) | 2026-12-05 | deep_structure | request | Settings (tooltips) | n/a | Opt-in tooltip option showing how many units are currently listed on the AH | in-progress gemini/0.10.0.2 (0.10.0.2 build 1, awaiting in-game test) |
+| [FB-089](#fb-089-blizzard-ui-button-leaves-both-windows-open-when-using-addon-ah-tabs-like-upgrade-scout) | 2026-12-05 | user_zp0qyjf6fnf6fjsr | ux | Window | S2 | Third-party AH tabs (Upgrade Scout) do not appear in aux, and clicking Blizzard UI leaves both windows open and overlapping | in-progress gemini/0.10.0.2 (0.10.0.2 build 1, awaiting in-game test) |
 | [FB-090](#fb-090-use-ahdb-scanned-prices-instead-of-running-a-separate-aux-scan) | 2026-12-05 | BKMorpheus | request | Other (price data) | n/a | Use AHDB scanned prices instead of needing aux's own Full scan | new |
-| [FB-091](#fb-091-sniper-says-needs-3-days-of-full-scans-despite-weeks-of-scanning) | 2026-12-08 | takoh | ux | Sniper | S2 | Sniper says "needs 3 days of Full scans" even after weeks of scanning | new (empty_label always shows 3-day note; history_notice ignores Companion and resets on /reload) |
-| [FB-092](#fb-092-buying-a-bank-tab-blocked-with-blizzard-ui-taint-popup-on-latest-version) | 2026-12-08 | Zetal | bug | Other (Bank) | S1 | Buying a bank tab fails with "auxForever has been blocked from an action only available to the Blizzard UI" on latest version | new (investigated Blizzard BankFrame + aux 0.10 UpdateUIPanelPositions and StaticPopup taint paths) |
+| [FB-091](#fb-091-sniper-says-needs-3-days-of-full-scans-despite-weeks-of-scanning) | 2026-12-08 | takoh | ux | Sniper | S2 | Sniper says "needs 3 days of Full scans" even after weeks of scanning | in-progress gemini/0.10.0.2 (0.10.0.2 build 1, awaiting in-game test) |
+| [FB-092](#fb-092-buying-a-bank-tab-blocked-with-blizzard-ui-taint-popup-on-latest-version) | 2026-12-08 | Zetal | bug | Other (Bank) | S1 | Buying a bank tab fails with "auxForever has been blocked from an action only available to the Blizzard UI" on latest version | in-progress gemini/0.10.0.2 (0.10.0.2 build 1, awaiting in-game test) |
 
 ## Players
 
@@ -2729,7 +2729,7 @@ button that searches again on Search and starts or stops on the Sniper covers bo
 - Type: request
 - Area: Search
 - Severity: n/a
-- Status: new (clarified 2026-12-08)
+- Status: in-progress gemini/0.10.0.2 (0.10.0.2 build 1, awaiting in-game test)
 - Proposed: 0.10.1 (or 0.10.0.2 if simple)
 
 Said (2026-11-17):
@@ -4030,7 +4030,7 @@ Ask Tyler: decide placement (`Settings` vs compact dropdown near `Live`) when sc
 - Type: bug
 - Area: Full scan
 - Severity: S2 (local Full scan times out without recording prices; Companion App or targeted searches still work)
-- Status: new (investigated code and Blizzard UI diff; scan.lua unchanged since 0.9)
+- Status: in-progress gemini/0.10.0.2 (0.10.0.2 build 1, awaiting in-game test)
 - Proposed: check in game with Tyler first; harden `replicate()` throttle/retry and passive capture in `0.10.0.2` or `0.10.1`
 
 Said:
@@ -4067,7 +4067,7 @@ Ask Tyler: test one local Full scan in game to confirm `ReplicateItems()` still 
 - Type: ux (design/labeling mismatch between player expectations and tooltip lines)
 - Area: Settings (tooltips)
 - Severity: n/a
-- Status: new (2 reports; confirmed exact behavior in code)
+- Status: in-progress gemini/0.10.0.2 (0.10.0.2 build 1, awaiting in-game test)
 - Proposed: `0.10.0.2` or `0.10.1` (add opt-in `Usual` price tooltip line + clearer Settings hints)
 
 Said (DancinDamage, 12 hours ago):
@@ -4104,7 +4104,7 @@ Ask Tyler: add an opt-in `Usual` tooltip line (off by default, `/aux tooltip usu
 - Type: request
 - Area: Other (price history)
 - Severity: n/a
-- Status: new
+- Status: in-progress gemini/0.10.0.2 (0.10.0.2 build 1, awaiting in-game test)
 - Proposed: `0.10.0.2` or `0.10.1` (`/aux price reset <item>` now, plus a Reset button in the `0.10.1` Price History pop-out)
 
 Said:
@@ -4132,7 +4132,7 @@ Ask Tyler: approve `/aux price reset <item>` (and a Reset button in the `0.10.1`
 - Type: request
 - Area: Settings (tooltips)
 - Severity: n/a
-- Status: new (Tyler already agreed to an opt-in off-by-default toggle on CurseForge)
+- Status: in-progress gemini/0.10.0.2 (0.10.0.2 build 1, awaiting in-game test)
 - Proposed: `0.10.1` (or quick hotfix batch with FB-086/FB-087)
 
 Said:
@@ -4165,7 +4165,7 @@ Ask Tyler: build an opt-in (off by default) tooltip toggle showing total listed 
 - Type: ux (bug report from player's perspective)
 - Area: Window
 - Severity: S2 (hard to navigate third-party Blizzard AH tabs like Upgrade Scout without aux popping back over them)
-- Status: new (researched Upgrade Scout source and auxForever's Blizzard UI toggle)
+- Status: in-progress gemini/0.10.0.2 (0.10.0.2 build 1, awaiting in-game test)
 - Proposed: `0.10.0.2` or `0.10.1` (make Blizzard UI cleanly hide aux and show a 1-click `auxForever` return button on Blizzard's AH frame)
 
 Said:
@@ -4224,7 +4224,7 @@ Ask Tyler: want passive `REPLICATE_ITEM_LIST_UPDATE` capture (works for AHDB, Au
 - Type: ux (and possible history accumulation issue if scans did not reach 3 complete days)
 - Area: Sniper
 - Severity: S2 (player sees a 3-day Full scan requirement every time Sniper has no deals or right after `/reload`, even with weeks of scans)
-- Status: new (confirmed empty-state bug and `/reload`/Companion gap in code)
+- Status: in-progress gemini/0.10.0.2 (0.10.0.2 build 1, awaiting in-game test)
 - Proposed: `0.10.0.2`
 
 Said:
@@ -4255,7 +4255,7 @@ Ask Tyler: include the Sniper empty-label and Companion awareness fix in `0.10.0
 - Type: bug
 - Area: Other (Bank)
 - Severity: S1 (blocks buying a bank tab/slot with an `ADDON_ACTION_BLOCKED` Blizzard UI popup until auxForever is disabled)
-- Status: new (investigated Blizzard BankFrame + aux 0.10/0.10.0.1 diff; found concrete taint suspects in auxForever)
+- Status: in-progress gemini/0.10.0.2 (0.10.0.2 build 1, awaiting in-game test)
 - Proposed: hotfix (`0.10.0.2`)
 
 Said:

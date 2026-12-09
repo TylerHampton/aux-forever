@@ -5,7 +5,7 @@ Tyler carries them with one sentence, nothing else:
 
 > **"Check the handoff."**
 
-Active branch: `gemini/0.10.1` (`0.10.0.1` and Companion `v1.0.1` released 2026-12-02 on `main`)
+Active branch: `gemini/0.10.0.2` (`0.10.0.1` and Companion `v1.0.2` released on `main`; `0.10.0.2 build 1` awaiting Tyler's in-game test)
 
 ## Rules for both agents
 

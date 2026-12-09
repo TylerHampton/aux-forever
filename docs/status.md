@@ -1,15 +1,43 @@
 # Status
 
 Last updated 2026-12-08, Tyler's time (**`0.10.0.1`** live on `main`; **auxForever Companion
-`v1.0.1`** live on `main` with opt-in Start with Windows; 2026-12-05 feedback batch `FB-085` to
-`FB-090` and 2026-12-08 batch `FB-091`, `FB-092`, clarified `FB-054` logged on `gemini/0.10.1`,
-awaiting Tyler's scope call on a `0.10.0.2` hotfix vs `0.10.1`).
+`v1.0.2`** live on `main` with PR #4 security hardening and SHA-pinned Actions; **`0.10.0.2
+build 1`** built on `gemini/0.10.0.2`, awaiting Tyler's in-game test).
 
 Keep this file short: where things stand, the next step, open questions. When a version is
 released, move its notes to `docs/status-history.md` (everything before 2026-11-20 and 0.9's
 build-by-build log are there).
 
 ## Start here (next session)
+
+**Built for in-game testing (`0.10.0.2 build 1` on `gemini/0.10.0.2`, zip `auxForever-0.10.0.2-build1.zip`, `/reload` is enough):**
+- **`FB-092` (Zetal, `S1`) bank-tab Blizzard UI taint fix:** Removed direct `UpdateUIPanelPositions`
+  call, moved all `AUX_*` popups off Blizzard's shared `StaticPopup` system onto aux's own dialog,
+  and deferred/coalesced `inventory.scan_bank()` via `C_Timer.After(0)` (needs in-game check on an
+  alt with an unbought bank tab).
+- **`FB-089` (user_zp0qyjf6fnf6fjsr, `S2`) clean `Blizzard UI` switch:** Clicking **Blizzard UI**
+  now hides `aux_frame` cleanly without closing the AH and places a 1-click **auxForever** return
+  button on Blizzard's window (prevents overlapping Upgrade Scout / `LibAHTab` tabs).
+- **`FB-091` (takoh, `S2`) Sniper 3-day note & Companion awareness:** Hides `"Usual-price deals need
+  3 days of Full scans."` once 3+ days exist (local or Companion App), updates `history_days` on
+  open/start, and checks Companion App freshness before showing stale local scan warnings.
+- **`FB-085` (REWSTON, `S2`) Full scan throttle & Cancel hardening:** Waits on `wait_throttle()`,
+  retries dropped `ReplicateItems()` up to 3x, restores `replicate_time` on cancel or unanswered
+  timeout, and turns **Full scan** into clickable **Cancel scan** while waiting.
+- **`FB-086`, `FB-088`, `FB-087` tooltips & history reset:** Added opt-in **`Usual price`**
+  (`tooltip.usual = false`, `/aux tooltip usual`) and **`AH supply`** (`tooltip.listed = false`,
+  `/aux tooltip listed`, formatted `Listed: N`), clarified **`% of usual (on Value)`**, and added
+  `/aux price reset <item>` to wipe one item's local history.
+- **`FB-054` (jebbush) sortable container `Slots` column:** Reads `bag_slots` from
+  `C_AuctionHouse.GetExtraBrowseInfo` (plus `EXTRA_BROWSE_INFO_RECEIVED` and tooltip fallback) and
+  switches the `iLvl` column header to **`Slots`** on container results.
+- Tests: 1,798 checks passing in both New and Classic looks, 0 unknown globals, 200 random-player
+  fuzz runs with 0 errors; awaiting in-game test (`TESTING.md`).
+
+**Released (`auxForever Companion v1.0.2` on 2026-12-08 on `TylerHampton/aux-forever-companion` `main`, PR #4 `fd7c71f`, Release run `48219768570`, tag `v1.0.2`):**
+- Merged security hardening PR #4 (`fd7c71f`), enabled GitHub Actions SHA pinning
+  (`sha_pinning_required = true`), and tagged/released `v1.0.2` (`auxForeverCompanion.exe` 105.5 KB,
+  SHA-256 `5b544cea540d2ff20f0d460da9581dcbbabd52b66aed171fd66a6037134c0cb7`).
 
 **Released (`0.10.0.1` on 2026-12-02 on `main`, PR #51 `308c965`, Release run `47033874275`, tag `v0.10.0.1`, CurseForge Beta file `9982589`):**
 - **Granular scan-age timestamps & freshness colors:** `<1m`, `1m` to `59m`, `1h` to `23h`, `1d` /
@@ -32,16 +60,6 @@ build-by-build log are there).
 - Tests: 1,766 checks passing in both New and Classic looks, 0 unknown globals, 200 random-player
   fuzz runs with 0 errors; 7/7 tested in-game checks passed (`TESTING.md`).
 
-**Released (`auxForever Companion v1.0.1` on 2026-12-02 on `TylerHampton/aux-forever-companion` `main`, PR #3 `3457ed9`, Release run `47035855686`, tag `v1.0.1`):**
-- Opt-in **"Start minimized in tray with Windows"** checkbox under **System Tray (Hourly)** (off by
-  default, `HKCU\...\Run`, `--minimized` quiet tray launch, Glass Box confirmation dialog, 1-click
-  removal, auto-cleanup on mode switch). `102 KB`, 14/14 C# tests and 7/7 Python tests passing,
-  verified live on Windows by Tyler, GitHub Build Provenance Attestation `#75589315`, SHA-256
-  `24957fa0fe91a4505ea9a9d999b5190f7e074288d4aba7b6e42f320e9fab7c32`.
-- **SignPath Foundation (2026-12-02):** Declined for now purely because the project is still early
-  in public visibility (stars, external mentions); invited to reapply once adoption grows. README
-  and CurseForge copy updated to remove "in review" wording.
-
 **CurseForge front page updated (2026-12-01):** Companion App banner (`docs/images/companion-banner.png`,
 102 KB) and policy-compliant CurseForge copy (`docs/curseforge-description.md`) merged on `main`
 (PR #49 `edd8299`, PR #50 `f79ec06`). Updated `docs/curseforge-description.md` bottom section for
@@ -53,22 +71,12 @@ Companion `v1.0.1` and SignPath wording (Tyler can paste whenever convenient).
 tag `v0.9`, CurseForge Beta `9747981`).
 
 **Next step (2026-12-08):**
-- Triage the 2026-12-05 (`FB-085` to `FB-090`) and 2026-12-08 (`FB-091`, `FB-092`, clarified
-  `FB-054`) feedback batches with Tyler and decide between a focused `0.10.0.2` hotfix first vs
-  folding fixes into `0.10.1`:
-  - Priority `S1` hotfix candidate (`FB-092`, Zetal): eliminate Blizzard UI taint paths when buying
-    a bank tab (remove `UpdateUIPanelPositions(AuctionHouseFrame)` call in `aux-addon.lua`, route
-    `AUX_*` popups through aux's own dialog instead of `StaticPopup_Show`/`StaticPopup_Hide`, and
-    defer `inventory.scan_bank()` cleanly).
-  - Quick hotfix candidates alongside it: Sniper 3-day `empty_label` / Companion awareness
-    (`FB-091`, takoh), Full scan throttle/retry hardening (`FB-085`, REWSTON), clean `Blizzard UI`
-    window toggle (`FB-089`, Upgrade Scout / `LibAHTab`), opt-in `Usual` and `Listed` tooltip lines
-    (`FB-086`, `FB-088`), `/aux price reset <item>` (`FB-087`), and container/bag `Slots` column in
-    Search (`FB-054`, jebbush).
-- Continue `0.10.1` on `gemini/0.10.1`:
-  - Sniper speedups + Companion App integration (feed fresh Companion `market` prices into Sniper's
-    pre-filter, clear Sniper's stale Full scan notice when Companion App is fresh, plus E10 / E11a /
-    E11b speedups from `docs/sniper-research-pointblanksniper.md`).
+- Tyler tests `0.10.0.2 build 1` (`TESTING.md`) in game (`/reload` enough); if all checks pass,
+  merge `gemini/0.10.0.2` -> `main` and trigger Release workflow (`v0.10.0.2`).
+- After `0.10.0.2` ships, fold back into `0.10.1` (`gemini/0.10.1` / `gemini/0.10.0.2`):
+  - Rebase/merge `main` into `gemini/0.10.1` once `0.10.0.2` releases.
+  - Sniper speedups + Companion App `market` pre-filter (`E10` / `E11a` / `E11b` in
+    `docs/sniper-research-pointblanksniper.md`).
   - History pop-out (`FB-069`, `FB-074`, `FB-030`, Option A approved), Posting rules (`FB-031`),
     Buy-all-in-tier keybind (`FB-075`), Live scan interval (`FB-084`), Waylaid Crate Favor/Writs
     (`FB-059`/`FB-042`/`FB-020`), and BagPad / crate addon outreach (`FB-078`).

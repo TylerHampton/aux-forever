@@ -255,6 +255,17 @@ function extend_tooltip(tooltip, link, quantity, data)
             end
         end
     end
+    local function format_count(n)
+        local text = tostring(floor(n + .5))
+        while true do
+            local done
+            text, done = gsub(text, '^(%d+)(%d%d%d)', '%1,%2')
+            if done == 0 then return text end
+        end
+    end
+    local function coins(amount)
+        return settings.money_icons and GetCoinTextureString(amount) or money.to_string2(amount)
+    end
     local auctionable = not item_info or is_auctionable(item_id, item_info)
     -- 0.8: gear is priced per ending, which on Forever only the name tells (info.price_key)
     local item_key = info.link_price_key(link)
@@ -264,9 +275,6 @@ function extend_tooltip(tooltip, link, quantity, data)
     local value = history.value(item_key)
     if auctionable then
         if settings.value then
-            local function coins(amount)
-                return settings.money_icons and GetCoinTextureString(amount) or money.to_string2(amount)
-            end
             -- 0.8.2 build 4 (FB-035, deep_structure; Tyler, 2026-11-09): the usual price shows as a percent
             -- on the Value line, "Value: 2s (67%)  42m", as the Search tab's % Hist. Value column
             -- and in its colors, instead of a "usually 3s" line under it. Its switch is "% of usual".
@@ -278,6 +286,9 @@ function extend_tooltip(tooltip, link, quantity, data)
             -- "Shift for 20" hint of build 1 is gone; Shift still shows a stack's prices)
             tooltip:AddLine('Value: ' .. (latest and coins(latest * quantity) .. share .. per .. age_suffix(age, age_seconds) or UNKNOWN), aux.color.tooltip.value())
         end
+        if settings.usual then
+            tooltip:AddLine('Usual: ' .. (value and coins(value * quantity) .. per or UNKNOWN), aux.color.tooltip.value())
+        end
         if settings.daily then
             local market_value = history.market_value(item_key)
             local share = ''
@@ -288,6 +299,12 @@ function extend_tooltip(tooltip, link, quantity, data)
                 tooltip:AddLine('Today: ' .. (market_value and GetCoinTextureString(market_value * quantity) .. per .. share or UNKNOWN), aux.color.tooltip.value())
             else
                 tooltip:AddLine('Today: ' .. (market_value and money.to_string2(market_value * quantity) .. per .. share or UNKNOWN), aux.color.tooltip.value())
+            end
+        end
+        if settings.listed then
+            local listed = history.latest_units and history.latest_units(item_key)
+            if listed and listed > 0 then
+                tooltip:AddLine('Listed: ' .. format_count(listed), aux.color.tooltip.value())
             end
         end
     end

@@ -1470,11 +1470,15 @@ try('blizzard ui button', function()
   check('the Blizzard window is hooked only once', hooks.OnShow == nil and hooks.OnHide == nil)
   local lit
   rawset(a.blizzard_button, 'SetBackdropBorderColor', function(self, r, g, b) local br, bg, bb = a.color.blizzard(); lit = (r == br and g == bg and b == bb) end)
+  local was_shown = a.frame.__shown
+  a.frame:Show()
   a.blizzard_button.__scripts.OnClick(a.blizzard_button)
   check('Blizzard window shown and brought to the front', a.blizzard_frame_shown() and raised == 1)
+  check('FB-089: aux hides cleanly and shows the return button', not a.frame.__shown and a.aux_return_button.__shown)
   check('button lit while shown', lit == true)
-  a.blizzard_button.__scripts.OnClick(a.blizzard_button)
-  check('second click hides it', not a.blizzard_frame_shown() and lit == false)
+  a.aux_return_button.__scripts.OnClick(a.aux_return_button)
+  check('return button restores aux and hides Blizzard window', a.frame.__shown and not a.blizzard_frame_shown() and not a.aux_return_button.__shown and lit == false)
+  if not was_shown then a.frame:Hide() end
   -- 0.9.1 (FB-073): hiding parks AuctionHouseFrame off-screen at full scale (never 1% scale) and
   -- showing restores its saved anchor cleanly.
   local placed, scaled, cur_pt = nil, nil, {'TOPLEFT', UIParent, 'TOPLEFT', 16, -116}
@@ -3965,10 +3969,10 @@ try('0.6: settings', function()
   local keys = {}
   for _, box in ipairs(a.tooltip_boxes) do keys[box.key] = true end
   local all = true
-  for _, k in ipairs{'value', 'usually', 'daily', 'merchant_sell', 'merchant_buy', 'disenchant_value', 'disenchant_distribution', 'crate', 'stack', 'inventory', 'money_icons'} do
+  for _, k in ipairs{'value', 'usually', 'usual', 'daily', 'listed', 'merchant_sell', 'merchant_buy', 'disenchant_value', 'disenchant_distribution', 'crate', 'stack', 'inventory', 'money_icons'} do
     if not keys[k] then all = false end
   end
-  check('settings: every /aux tooltip line has a box', all and #a.tooltip_boxes == 11)
+  check('settings: every /aux tooltip line has a box', all and #a.tooltip_boxes == 13)
   local box = a.tooltip_boxes[1]
   local checked
   local own_set_checked = rawget(box, 'SetChecked')
@@ -4146,7 +4150,7 @@ try('gamepad: aux takes the pad buttons only while open, in gamepad mode', funct
   aux_frame:Show()
   aux_env.blizzard_button.__scripts.OnClick(aux_env.blizzard_button)
   check('gamepad: Blizzard UI shown, its own navigation gets the pad back', count() == 0)
-  aux_env.blizzard_button.__scripts.OnClick(aux_env.blizzard_button)
+  aux_env.aux_return_button.__scripts.OnClick(aux_env.aux_return_button)
   check('gamepad: Blizzard UI hidden, aux takes it again', count() == 10)
 
   aux_frame:Hide(); aux_frame:Show()
@@ -4481,8 +4485,10 @@ try('gamepad: aux popups open in a dialog of aux own', function()
   local aux_frame = aux_env.frame
   aux_frame:Hide(); aux_frame:Show()
 
-  aux_env.show_popup('AUX_TEST', '5g', nil, 1)
-  check('gamepad popup: mouse and keyboard keep the game popup', blizzard_popup == 'AUX_TEST')
+  local mk_dialog = aux_env.show_popup('AUX_TEST', '5g', nil, 1)
+  check('gamepad popup: mouse and keyboard also use aux dialog (no Blizzard StaticPopup taint)', blizzard_popup == nil and mk_dialog and mk_dialog.__shown and mk_dialog.text.__text == 'Post at 5g?')
+  aux_env.hide_popup('AUX_TEST')
+  hidden = 0
 
   gamepad_ui = true
   aux_frame:Hide(); aux_frame:Show()
@@ -4648,7 +4654,7 @@ try('gamepad: button hints', function()
 
   aux_env.blizzard_button.__scripts.OnClick(aux_env.blizzard_button)
   check('hints: hidden while Blizzard UI has the pad', not hints.strip.__shown)
-  aux_env.blizzard_button.__scripts.OnClick(aux_env.blizzard_button)
+  aux_env.aux_return_button.__scripts.OnClick(aux_env.aux_return_button)
   check('hints: back when aux has it again', hints.strip.__shown)
   aux_frame:Hide()
   check('hints: hidden when aux closes', not hints.strip.__shown)
@@ -5988,7 +5994,7 @@ try('0.8.2: Usually switch and the Shift hint', function()
   box.__scripts.OnClick(box)
   check('fb035: the Settings switch turns it back on', settings.usually == true and tip_lines():find('(45%)', 1, true) ~= nil)
   local frame_src = io.open('frame.lua'):read('*a')
-  check('fb035: the switch is called % of usual', frame_src:find("{'usually', '% of usual',", 1, true) ~= nil)
+  check('fb035: the switch is called % of usual', frame_src:find("{'usually', '% of usual (on Value)',", 1, true) ~= nil)
   -- a character saved before 0.8.2 has tooltip settings without the new line: it is filled in, on,
   -- and the player's own choices stay
   local older = a.character_settings({tooltip = {value = false, merchant_sell = true, daily = true}, bid_auction_ids = {7}})
@@ -6223,8 +6229,9 @@ try('0.8.2 build 6: Full scan button and % of usual in crafting', function()
   set(C_AuctionHouse, 'GetNumReplicateItems', function() return 0 end)
   scan.start{type = 'list', quiet = true, queries = {{blizzard_query = {}}}, get_all = true}
   for _ = 1, 8 do tick() end
-  check('b6: a Full scan under way grays it', scan.is_full_scan() and enabled == false)
+  check('b6: a Full scan under way becomes clickable Cancel scan', scan.is_full_scan() and enabled == true and btn:GetText() == 'Cancel scan')
   scan.abort()
+  for _ = 1, 8 do tick() end
   for i = #saved, 1, -1 do rawset(saved[i][1], saved[i][2], saved[i][3]) end
   rawset(btn, 'Enable', real_enable); rawset(btn, 'Disable', real_disable)
   a.frame.__shown = was_shown
@@ -6621,7 +6628,8 @@ try('outside review: smaller findings', function()
   -- the question is open for "drop me" (row 1); meanwhile another favorite moves to the top
   local moved = {filter_string = 'moved up', prettified = 'moved up'}
   tinsert(favorites, 1, moved)
-  StaticPopupDialogs.AUX_REMOVE_FAVORITE_CONFIRMATION.OnAccept(nil, drop)
+  local aux_mod = M 'aux'
+  aux_mod.popups.AUX_REMOVE_FAVORITE_CONFIRMATION.OnAccept(nil, drop)
   local left = {}
   for _, entry in ipairs(favorites) do left[entry.filter_string] = true end
   check('R-20: the favorite asked about is the one removed', not left['drop me'] and left['keep me'] and left['moved up'])
@@ -7809,9 +7817,9 @@ try('0.9 build 3: Option B tooltips, aligned crafting hover, and T1-T6 wording',
   local popup_h
   rawset(a.settings_popup, 'SetHeight', function(_, v) popup_h = v end)
   a.refresh_settings()
-  check('0.9b3: AH Settings popup height is 474 normally', popup_h == 474)
+  check('0.9b3: AH Settings popup height is 502 normally', popup_h == 502)
   a.look_buttons[other].__scripts.OnClick(a.look_buttons[other])
-  check('0.9b3: AH Settings popup height is 502 with Theme reload waiting', popup_h == 502)
+  check('0.9b3: AH Settings popup height stays 502 with Theme reload waiting', popup_h == 502)
   a.look_buttons[THEME].__scripts.OnClick(a.look_buttons[THEME])
   rawset(a.settings_popup, 'SetHeight', nil)
 end)
@@ -7901,14 +7909,17 @@ try('0.9 build 3: FB-057 Blizzard Options > AddOns > auxForever and /aux setting
     a.options_view.reload_button.__shown == false and a.reload_button.__shown == false)
 
   -- Maintenance Clear buttons require confirmation popup and clear cleanly on Accept
-  local shown_popups = {}
-  G.StaticPopup_Show = function(name) tinsert(shown_popups, name) end
+  local shown_popups, blizzard_popups = {}, 0
+  local real_show_popup = rawget(a, 'show_popup')
+  rawset(a, 'show_popup', function(name, ...) tinsert(shown_popups, name); return real_show_popup(name, ...) end)
+  G.StaticPopup_Show = function() blizzard_popups = blizzard_popups + 1 end
   local post_ref = a.faction_data.post
   post_ref['9999:0'] = '1#2#3'
   a.options_clear_post_button:Click()
   check('FB-057: Clear post prices opens confirmation before clearing',
-    shown_popups[1] == 'AUX_CLEAR_POST_CONFIRM' and post_ref['9999:0'] == '1#2#3')
-  StaticPopupDialogs.AUX_CLEAR_POST_CONFIRM.OnAccept()
+    shown_popups[1] == 'AUX_CLEAR_POST_CONFIRM' and blizzard_popups == 0 and post_ref['9999:0'] == '1#2#3')
+  a.popups.AUX_CLEAR_POST_CONFIRM.OnAccept()
+  a.hide_popup('AUX_CLEAR_POST_CONFIRM')
   check('FB-057: confirming Clear post prices wipes post data in place',
     a.faction_data.post == post_ref and next(post_ref) == nil)
 
@@ -7916,12 +7927,15 @@ try('0.9 build 3: FB-057 Blizzard Options > AddOns > auxForever and /aux setting
   a.account_data.item_ids['dummy'] = 88888
   a.options_clear_cache_button:Click()
   check('FB-057: Clear item cache opens confirmation before clearing',
-    shown_popups[2] == 'AUX_CLEAR_CACHE_CONFIRM' and a.account_data.items[88888] == 'dummy')
-  StaticPopupDialogs.AUX_CLEAR_CACHE_CONFIRM.OnAccept()
+    shown_popups[2] == 'AUX_CLEAR_CACHE_CONFIRM' and blizzard_popups == 0 and a.account_data.items[88888] == 'dummy')
+  a.popups.AUX_CLEAR_CACHE_CONFIRM.OnAccept()
+  a.hide_popup('AUX_CLEAR_CACHE_CONFIRM')
   check('FB-057: confirming Clear item cache empties cached items',
     next(a.account_data.items) == nil and next(a.account_data.item_ids) == nil)
 
   -- Restore globals
+  a.hide_popup()
+  rawset(a, 'show_popup', real_show_popup)
   G.Settings = real_settings
   G.InCombatLockdown = real_combat
   G.StaticPopup_Show = real_popup
@@ -9622,6 +9636,297 @@ try('0.10.0.1 FB-082 & FB-083: Sniper renders deals over empty space and support
   a.set_tab(1)
   for i = #saved, 1, -1 do rawset(saved[i][1], saved[i][2], saved[i][3]) end
   restore()
+end)
+
+-- 0.10.0.2 build 1: FB-092, FB-089, FB-091, FB-085, FB-086, FB-087, FB-088, FB-054
+try('0.10.0.2 build 1: FB-092 FB-089 FB-091 FB-085 FB-086 FB-087 FB-088 FB-054', function()
+  local a = loadstring("select(2, ...) 'aux'; return _M")('auxForever', addon)
+  local scan = loadstring("select(2, ...) 'aux.core.scan'; return _M")('auxForever', addon)
+  local history = loadstring("select(2, ...) 'aux.core.history'; return _M")('auxForever', addon)
+  local tooltip = loadstring("select(2, ...) 'aux.core.tooltip'; return _M")('auxForever', addon)
+  local info = loadstring("select(2, ...) 'aux.util.info'; return _M")('auxForever', addon)
+  local sniper = loadstring("select(2, ...) 'aux.tabs.sniper'; return _M")('auxForever', addon)
+  local search = loadstring("select(2, ...) 'aux.tabs.search'; return _M")('auxForever', addon)
+  local saved = {}
+  local function set(t, k, v) saved[#saved + 1] = {t, k, rawget(t, k)}; rawset(t, k, v) end
+  local function plain(t) return ((t or ''):gsub('|c%x%x%x%x%x%x%x%x', ''):gsub('|r', ''):gsub('FONT_COLOR_CODE_CLOSE', '')) end
+  local printed = {}
+  set(G.DEFAULT_CHAT_FRAME, 'AddMessage', function(_, msg) tinsert(printed, plain(tostring(msg))) end)
+
+  -- 1. FB-092: zero StaticPopup callers, zero direct UpdateUIPanelPositions calls, deferred coalesced bank scan
+  local toc = assert(io.open('auxForever.toc')):read('*a')
+  local bad_static, bad_panel = false, false
+  for line in toc:gmatch('[^\r\n]+') do
+    if line:match('^[^#].*%.lua$') then
+      local path = line:gsub('\\', '/')
+      local src = assert(io.open(path)):read('*a')
+      if src:find('StaticPopupDialogs%.') or src:find('StaticPopup_Show%(') or src:find('StaticPopup_Hide%(') then
+        bad_static = path
+      end
+      local stripped = src:gsub("hooksecurefunc%(%s*['\"]UpdateUIPanelPositions['\"]", '')
+      if stripped:find('UpdateUIPanelPositions%(') then
+        bad_panel = path
+      end
+    end
+  end
+  check('FB-092: zero StaticPopup callers anywhere in addon', not bad_static)
+  check('FB-092: zero direct UpdateUIPanelPositions calls anywhere in addon', not bad_panel)
+
+  local blizz_shown = 0
+  set(G, 'StaticPopup_Show', function() blizz_shown = blizz_shown + 1 end)
+  local dlg = a.show_popup('AUX_POST_CONFIRM', 'Test?')
+  check('FB-092: post confirmation opens in aux dialog without Blizzard StaticPopup', blizz_shown == 0 and dlg and dlg.__shown)
+  a.hide_popup('AUX_POST_CONFIRM')
+
+  -- Deferred coalesced bank scan via C_Timer.After(0)
+  local prev_alt = a.account_data.alt_inventory
+  local prev_inv_data = a.faction_data.inventory
+  local queued_timers, bank_slot_checks = {}, 0
+  set(G, 'C_Timer', api({After = function(sec, fn) tinsert(queued_timers, {sec = sec, fn = fn}) end}, 'C_Timer'))
+  set(G.C_Container, 'GetContainerNumSlots', function(bag)
+    if bag == (Enum.BagIndex.CharacterBankTab_1 or 6) then bank_slot_checks = bank_slot_checks + 1; return 1 end
+    return 0
+  end)
+  set(G.C_Container, 'GetContainerItemInfo', function(bag, slot)
+    if bag == (Enum.BagIndex.CharacterBankTab_1 or 6) and slot == 1 then return {itemID = 2589, stackCount = 20} end
+  end)
+  a.set_alt_inventory(true)
+  queued_timers, bank_slot_checks = {}, 0
+  fire('BANKFRAME_OPENED')
+  fire('BANK_TABS_CHANGED')
+  check('FB-092: bank events do not scan synchronously inside Blizzard bank hooks', bank_slot_checks == 0)
+  check('FB-092: multiple bank events coalesce into one C_Timer.After(0) scan', #queued_timers == 1 and queued_timers[1].sec == 0)
+  queued_timers[1].fn()
+  check('FB-092: deferred callback runs bank scan cleanly', bank_slot_checks > 0)
+  fire('BANKFRAME_CLOSED')
+  a.set_alt_inventory(prev_alt == true)
+  a.faction_data.inventory = prev_inv_data
+
+  -- 2. FB-089: Blizzard UI button hides aux without closing AH and shows 1-click return button
+  local close_calls = 0
+  set(G.C_AuctionHouse, 'CloseAuctionHouse', function() close_calls = close_calls + 1 end)
+  local was_shown = a.frame.__shown
+  a.frame:Show()
+  a.blizzard_button.__scripts.OnClick(a.blizzard_button)
+  check('FB-089: Blizzard UI hides aux without closing the AH and shows return button',
+    not a.frame.__shown and close_calls == 0 and a.blizzard_frame_shown() and a.aux_return_button and a.aux_return_button.__shown)
+  a.aux_return_button.__scripts.OnClick(a.aux_return_button)
+  check('FB-089: clicking auxForever return button restores aux cleanly',
+    a.frame.__shown and not a.blizzard_frame_shown() and not a.aux_return_button.__shown)
+  a.blizzard_button.__scripts.OnClick(a.blizzard_button)
+  fire('AUCTION_HOUSE_CLOSED')
+  check('FB-089: AUCTION_HOUSE_CLOSED resets switch state and hides return button',
+    not a.aux_return_button.__shown and not a.is_switching_to_blizzard())
+  if not was_shown then a.frame:Hide() else a.frame:Show() end
+
+  -- 3. FB-091: Sniper stops nagging about 3 days once 3+ days exist (local OR Companion)
+  local d = history.today()
+  local prev_rep_time = a.account_data.replicate_time
+  local prev_comp_flag = a.account_data.companion_prices
+  local prev_hist_tbl = a.faction_data.history
+  local empty_hist = {}
+  local hist_env = loadstring("select(2, ...) 'aux.core.history'; return _M")('auxForever', addon)
+  local real_comp_data = rawget(G, 'AUX_COMPANION_DATA')
+  set(G, 'AUX_COMPANION_DATA', nil)
+  a.account_data.replicate_time = time()
+  hist_env.data = empty_hist
+  history.invalidate_cache()
+  sniper.refresh_history_days()
+  sniper.start()
+  sniper.update_deals()
+  check('FB-091: with 0 days Sniper notes the 3-day Full scan rule',
+    (sniper.empty_label.__text or ''):find('Usual-price deals need 3 days of Full scans.', 1, true) ~= nil)
+
+  -- Local 3+ complete days hides the message
+  history.write_record('99091:0', {day = d, low = 50, market = 50, units = 10, points = {{day = d - 1, value = 55, units = 8}, {day = d - 2, value = 60, units = 9}}})
+  sniper.refresh_history_days()
+  sniper.update_deals()
+  check('FB-091: with 3 local days the 3-day message clears and helpful hint shows',
+    sniper.history_days >= 3
+    and not (sniper.empty_label.__text or ''):find('Usual-price deals need 3 days', 1, true)
+    and (sniper.empty_label.__text or ''):find('Try raising the % cutoff', 1, true) ~= nil)
+
+  -- Companion App active with 7 days even when local history is empty and local replicate_time is 10 days old
+  hist_env.data = {}
+  local now = os.time()
+  set(G, 'GetCurrentRegionName', function() return 'US' end)
+  set(G, 'UnitFactionGroup', function() return 'Alliance' end)
+  set(G.C_GameRules, 'IsGameRuleActive', function() return false end)
+  set(G, 'AUX_COMPANION_DATA', {
+    version = 1, region = 'us', updated = now - 300,
+    markets = {['normal-alliance'] = {house = 1, updated = now - 300, count = 1, items = {[99092] = {100, 90, 110, 40, 7}}}},
+  })
+  a.account_data.companion_prices = true
+  a.account_data.replicate_time = now - 10 * 86400
+  history.invalidate_cache()
+  sniper.refresh_history_days()
+  sniper.update_deals()
+  local c_notice = sniper.history_notice(now, a.account_data.replicate_time, sniper.history_days, sniper.history_days_known, history.companion_status(now))
+  check('FB-091: active Companion App satisfies 3-day Sniper check and clears stale notice',
+    sniper.history_days >= 3 and c_notice == nil and not (sniper.empty_label.__text or ''):find('Usual-price deals need 3 days', 1, true))
+  local stale_msg, stale_kind = sniper.history_notice(now, now - 10 * 86400, 7, true, {enabled = true, age_seconds = 3 * 86400})
+  check('FB-091: stale Companion App warns about Companion data age',
+    stale_kind == 'stale' and stale_msg and stale_msg:find('Companion data', 1, true) ~= nil)
+  sniper.stop()
+  hist_env.data = prev_hist_tbl
+  a.account_data.replicate_time = prev_rep_time
+  a.account_data.companion_prices = prev_comp_flag
+  rawset(G, 'AUX_COMPANION_DATA', real_comp_data)
+  history.invalidate_cache()
+  sniper.refresh_history_days()
+
+  -- 4. FB-085: Full scan waits for throttle, retries dropped ReplicateItems, allows Cancel scan, and restores replicate_time
+  local ready_checks, ready_state, rep_calls = 0, false, 0
+  set(G.C_AuctionHouse, 'IsThrottledMessageSystemReady', function()
+    ready_checks = ready_checks + 1
+    if ready_checks >= 3 then ready_state = true end
+    return ready_state
+  end)
+  set(G.C_AuctionHouse, 'ReplicateItems', function() rep_calls = rep_calls + 1 end)
+  set(G.C_AuctionHouse, 'GetNumReplicateItems', function() return 0 end)
+  a.account_data.replicate_time = 12345
+  a.frame:Show()
+  scan.start{type = 'list', quiet = true, queries = {{blizzard_query = {}}}, get_all = true}
+  for _ = 1, 5 do tick() end
+  check('FB-085: waits on throttle before calling ReplicateItems', ready_checks >= 3 and rep_calls == 1)
+  fire('AUCTION_HOUSE_THROTTLED_MESSAGE_DROPPED')
+  for _ = 1, 5 do tick() end
+  check('FB-085: dropped message retries ReplicateItems', rep_calls == 2)
+  fire('REPLICATE_ITEM_LIST_UPDATE')
+  for _ = 1, 50 do tick(); if not scan.is_scanning() then break end end
+  check('FB-085: retried Full scan finishes and records new replicate_time', not scan.is_scanning() and a.account_data.replicate_time > 12345)
+
+  -- Cancel scan button aborts waiting Full scan and restores previous replicate_time
+  a.account_data.replicate_time = 23456
+  scan.start{type = 'list', quiet = true, queries = {{blizzard_query = {}}}, get_all = true}
+  for _ = 1, 10 do tick() end
+  check('FB-085: waiting Full scan shows clickable Cancel scan button',
+    scan.is_full_scan() and a.full_scan_button:IsEnabled() and a.full_scan_button:GetText() == 'Cancel scan')
+  a.full_scan_button:Click()
+  for _ = 1, 10 do tick() end
+  check('FB-085: clicking Cancel scan aborts Full scan and restores replicate_time',
+    not scan.is_full_scan() and a.account_data.replicate_time == 23456)
+
+  -- Unanswered Full scan restores previous replicate_time on timeout
+  a.account_data.replicate_time = 34567
+  scan.start{type = 'list', quiet = true, queries = {{blizzard_query = {}}}, get_all = true}
+  for _ = 1, 6100 do tick(); if not scan.is_scanning() then break end end
+  check('FB-085: timeout restores previous replicate_time', not scan.is_scanning() and a.account_data.replicate_time == 34567)
+  a.account_data.replicate_time = prev_rep_time
+  if not was_shown then a.frame:Hide() end
+
+  -- 5 & 6. FB-086 (Usual price tooltip line) + FB-088 (AH supply / Listed tooltip line)
+  local t_settings = a.character_data.tooltip
+  local prev_usual, prev_listed = t_settings.usual, t_settings.listed
+  check('FB-086/FB-088: tooltip usual and listed switches start off by default', prev_usual == false and prev_listed == false)
+  history.write_record('99086:0', {day = d, low = 40, market = 45, units = 1234, points = {{day = d - 1, value = 80, units = 500}, {day = d - 2, value = 90, units = 600}}})
+  local function tip_for(id, qty)
+    local out = {}
+    local tip = new_frame()
+    rawset(tip, 'AddLine', function(_, s) tinsert(out, plain(s)) end)
+    rawset(AuxTooltip, 'NumLines', function() return 0 end)
+    tooltip.extend_tooltip(tip, '|cffffffff|Hitem:' .. id .. '::::::0:0|h[Item ' .. id .. ']|h|r', qty or 1)
+    rawset(AuxTooltip, 'NumLines', nil)
+    return table.concat(out, '\n')
+  end
+  SlashCmdList.AUX('tooltip usual on')
+  SlashCmdList.AUX('tooltip listed on')
+  local tip_txt = tip_for(99086, 1)
+  check('FB-086: /aux tooltip usual on adds Usual line with usual price',
+    t_settings.usual == true and tip_txt:find('Usual: ', 1, true) ~= nil)
+  check('FB-088: /aux tooltip listed on adds formatted Listed unit count',
+    t_settings.listed == true and tip_txt:find('Listed: 1,234', 1, true) ~= nil and history.latest_units('99086:0') == 1234)
+  SlashCmdList.AUX('tooltip usual off')
+  SlashCmdList.AUX('tooltip listed off')
+  local tip_off = tip_for(99086, 1)
+  check('FB-086/FB-088: turning off hides both Usual and Listed lines',
+    t_settings.usual == false and t_settings.listed == false
+    and tip_off:find('Usual: ', 1, true) == nil and tip_off:find('Listed: ', 1, true) == nil)
+  t_settings.usual, t_settings.listed = prev_usual, prev_listed
+
+  -- 7. FB-087: /aux price reset <item> wipes local price history for one item
+  printed = {}
+  local link86 = '|cffffffff|Hitem:99086::::::0:0|h[Reset Herb]|h|r'
+  set(G, 'GetItemInfo', function(id)
+    if id == 99086 or id == '99086' or tostring(id):find('99086', 1, true) then
+      return 'Reset Herb', link86, 1, 1, 1, 'Trade Goods', 'Herb', 20, '', 134, 5
+    end
+  end)
+  SlashCmdList.AUX('price reset ' .. link86)
+  check('FB-087: /aux price reset clears local saved history for the item',
+    a.faction_data.history['99086:0'] == nil and history.latest('99086:0') == nil
+    and printed[#printed]:find('Cleared local price history', 1, true) ~= nil)
+
+  -- Also verify message when Companion data is active alongside local override
+  history.write_record('99086:0', {day = d, low = 40, market = 45, units = 10, points = {}})
+  set(G, 'GetCurrentRegionName', function() return 'US' end)
+  set(G, 'UnitFactionGroup', function() return 'Alliance' end)
+  set(G.C_GameRules, 'IsGameRuleActive', function() return false end)
+  set(G, 'AUX_COMPANION_DATA', {
+    version = 1, region = 'us', updated = now - 300,
+    markets = {['normal-alliance'] = {house = 1, updated = now - 300, count = 1, items = {[99086] = {90, 80, 95, 25, 5}}}},
+  })
+  history.invalidate_cache()
+  printed = {}
+  SlashCmdList.AUX('price reset ' .. link86)
+  check('FB-087: /aux price reset keeps Companion data note when Companion snapshot exists',
+    a.faction_data.history['99086:0'] == nil
+    and printed[#printed]:find('Companion App hourly prices remain active', 1, true) ~= nil)
+  rawset(G, 'AUX_COMPANION_DATA', real_comp_data)
+  history.invalidate_cache()
+
+  -- 8. FB-054: container bag_slots extraction, listing column value/sort/Slots header toggle, EXTRA_BROWSE_INFO_RECEIVED
+  check('FB-054: parse_bag_slots reads slot counts from English bag/quiver lines',
+    info.parse_bag_slots({"Traveler's Backpack", '16 Slot Bag'}) == 16
+    and info.parse_bag_slots({'Quiver', '18 Slot Quiver'}) == 18)
+
+  local extra_info = {[995401] = 16, [995402] = 0}
+  set(G.C_AuctionHouse, 'GetExtraBrowseInfo', function(key) return extra_info[key and key.itemID] or 0 end)
+  set(G.C_AuctionHouse, 'GetItemKeyInfo', function(key)
+    return {itemName = key.itemID == 995401 and 'Mooncloth Bag' or 'Pending Bag', quality = 2, isCommodity = false}
+  end)
+  set(G, 'GetItemInfo', function(id)
+    if id == 995401 or id == '995401' then
+      return 'Mooncloth Bag', '|cff1eff00|Hitem:995401::::::0:0|h[Mooncloth Bag]|h|r', 2, 55, 1, 'Container', 'Bag', 1, 'INVTYPE_BAG', 133, 5000
+    elseif id == 995402 or id == '995402' then
+      return 'Pending Bag', '|cff1eff00|Hitem:995402::::::0:0|h[Pending Bag]|h|r', 2, 45, 1, 'Container', 'Bag', 1, 'INVTYPE_BAG', 133, 4000
+    elseif id == 995403 or id == '995403' then
+      return 'Iron Sword', '|cff1eff00|Hitem:995403::::::0:0|h[Iron Sword]|h|r', 2, 35, 1, 'Weapon', 'One-Handed Swords', 1, 'INVTYPE_WEAPON', 135, 5000
+    end
+  end)
+  local bag_rec = info.browse_record({itemKey = {itemID = 995401}, minPrice = 10000, totalQuantity = 2})
+  local pending_rec = info.browse_record({itemKey = {itemID = 995402}, minPrice = 8000, totalQuantity = 1})
+  local sword_rec = info.browse_record({itemKey = {itemID = 995403, itemLevel = 35}, minPrice = 9000, totalQuantity = 1})
+  check('FB-054: browse_record marks containers and reads bag_slots from GetExtraBrowseInfo',
+    bag_rec and bag_rec.is_container and bag_rec.bag_slots == 16 and bag_rec.item_level == nil)
+  check('FB-054: pending container starts without bag_slots until extra info arrives',
+    pending_rec and pending_rec.is_container and pending_rec.bag_slots == nil)
+
+  local tbl = search.current_search().table
+  local dyn_head
+  for _, cell in pairs(tbl.headCells) do
+    if cell.info and cell.info.dynamic_slots then dyn_head = cell break end
+  end
+  local bag18_rec = {is_container = true, bag_slots = 18, item_id = 995499, item_key = '995499:0', search_signature = '995499:0', fast = true, name = '18 Bag', quality = 2, min_bid = 0, buyout_price = 12000}
+  tbl:SetDatabase({bag_rec, bag18_rec})
+  local sort_util = loadstring("select(2, ...) 'aux.util.sort'; return _M")('auxForever', addon)
+  check('FB-054: container results switch dynamic column header to Slots',
+    dyn_head ~= nil and dyn_head:GetText() == 'Slots'
+    and dyn_head.info.cmp(bag_rec, bag18_rec, false) == sort_util.LT
+    and dyn_head.info.cmp(bag18_rec, bag_rec, false) == sort_util.GT)
+  tbl:SetDatabase({sword_rec})
+  check('FB-054: gear results switch dynamic column header back to iLvl',
+    dyn_head:GetText() == 'iLvl')
+
+  search.current_search().records = {pending_rec}
+  extra_info[995402] = 14
+  fire('EXTRA_BROWSE_INFO_RECEIVED', 995402)
+  check('FB-054: EXTRA_BROWSE_INFO_RECEIVED fills pending bag_slots on search row',
+    pending_rec.bag_slots == 14)
+  search.current_search().records = {}
+  tbl:SetDatabase({})
+
+  for i = #saved, 1, -1 do rawset(saved[i][1], saved[i][2], saved[i][3]) end
 end)
 
 -- what players do while the auction house is still answering: a slow auction house that answers

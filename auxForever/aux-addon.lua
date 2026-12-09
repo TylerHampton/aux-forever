@@ -11,6 +11,7 @@ end
 -- R-20; it was written in three files). 5% is Outside in docs/forever-auction-house.md (section 4):
 -- guides say so, and it has not been checked against a sale's mail yet (experiment E1).
 M.AUCTION_CUT = .05
+M.popups = {}
 
 local event_frame = CreateFrame'Frame'
 for _, event in pairs{'ADDON_LOADED', 'PLAYER_LOGIN', 'AUCTION_HOUSE_SHOW', 'AUCTION_HOUSE_CLOSED'} do
@@ -105,6 +106,8 @@ end
 TOOLTIP_DEFAULTS = {
     value = true,
     usually = true,
+    usual = false,
+    listed = false,
     crate = true, -- 0.8.2.1 build 7 (FB-041): the Waylaid Crate lines, now with a switch
     -- 0.9 (FB-058, jebbush; Tyler): full stack by default, hold Shift for 1 item
     stack = true,
@@ -849,6 +852,40 @@ do
         parking = false
     end
 
+    local switching_to_blizzard = false
+    local hidden_for_blizzard = false
+    local aux_return_button
+
+    function M.is_switching_to_blizzard()
+        return switching_to_blizzard
+    end
+
+    local function ensure_return_button()
+        if aux_return_button or not AuctionHouseFrame then return aux_return_button end
+        local btn = gui.button(AuctionHouseFrame, gui.font_size.small)
+        gui.set_size(btn, 84, 22)
+        if AuctionHouseFrame.CloseButton then
+            btn:SetPoint('RIGHT', AuctionHouseFrame.CloseButton, 'LEFT', -4, 0)
+        else
+            btn:SetPoint('TOPRIGHT', AuctionHouseFrame, 'TOPRIGHT', -28, -2)
+        end
+        btn:SetFrameLevel((AuctionHouseFrame:GetFrameLevel() or 1) + 10)
+        gui.themed(function() btn:SetText(color.text.enabled'aux' .. color.accent.background'Forever') end)
+        btn:SetScript('OnClick', function()
+            set_blizzard_frame_shown(false)
+        end)
+        btn:SetScript('OnEnter', function(self)
+            GameTooltip:SetOwner(self, 'ANCHOR_BOTTOM')
+            GameTooltip:AddLine('Switch back to auxForever')
+            GameTooltip:Show()
+        end)
+        btn:SetScript('OnLeave', function() GameTooltip:Hide() end)
+        btn:Hide()
+        aux_return_button = btn
+        M.aux_return_button = btn
+        return btn
+    end
+
     local function restore_blizzard_points()
         if not AuctionHouseFrame then return end
         parking = true
@@ -860,14 +897,8 @@ do
         else
             local _, _, _, x = AuctionHouseFrame:GetPoint(1)
             if is_parked_point(x) then
-                if UpdateUIPanelPositions then
-                    UpdateUIPanelPositions(AuctionHouseFrame)
-                end
-                local _, _, _, nx = AuctionHouseFrame:GetPoint(1)
-                if is_parked_point(nx) then
-                    AuctionHouseFrame:ClearAllPoints()
-                    AuctionHouseFrame:SetPoint('TOPLEFT', UIParent, 'TOPLEFT', 16, -116)
-                end
+                AuctionHouseFrame:ClearAllPoints()
+                AuctionHouseFrame:SetPoint('TOPLEFT', UIParent, 'TOPLEFT', 16, -116)
             end
         end
         parking = false
@@ -961,12 +992,37 @@ do
             AuctionHouseFrame:EnableMouse(true)
             -- both windows sit in the same layer, and whichever was shown or clicked last is on top
             AuctionHouseFrame:Raise()
+            local btn = ensure_return_button()
+            if btn then btn:Show() end
+            if frame and frame:IsShown() then
+                hidden_for_blizzard = true
+                switching_to_blizzard = true
+                frame:Hide()
+                switching_to_blizzard = false
+            end
         else
+            if aux_return_button then
+                aux_return_button:Hide()
+            end
             park_blizzard_frame()
             -- the game may have placed a side window to the right of AuctionHouseFrame
             settle_side_panel()
+            if hidden_for_blizzard then
+                hidden_for_blizzard = false
+                if frame and not frame:IsShown() then
+                    frame:Show()
+                end
+            end
         end
         do (update_blizzard_button or pass)() end
+    end
+
+    function M.reset_blizzard_switch()
+        hidden_for_blizzard = false
+        switching_to_blizzard = false
+        if aux_return_button then
+            aux_return_button:Hide()
+        end
     end
 
     -- hooked once, whoever loaded Blizzard's auction house first (another addon may load it
@@ -984,6 +1040,7 @@ do
         AuctionHouseFrame:HookScript('OnHide', function()
             blizzard_visible = false
             saved_points = nil
+            reset_blizzard_switch()
             do (update_blizzard_button or pass)() end
         end)
         if hooksecurefunc and AuctionHouseFrame.SetPoint then
@@ -1005,6 +1062,7 @@ function AUCTION_HOUSE_SHOW()
     compat_load_auction_house_ui()
     hook_blizzard_frame()
     hook_panel_layout()
+    reset_blizzard_switch()
     if AuctionHouseFrame and AuctionHouseFrame:IsShown() then
         set_blizzard_frame_shown(false)
     end
@@ -1044,6 +1102,7 @@ do
 		tinsert(handlers, f)
 	end
 	function AUCTION_HOUSE_CLOSED()
+		reset_blizzard_switch()
 		for _, handler in pairs(handlers) do
 			handler()
 		end

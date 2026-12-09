@@ -115,7 +115,12 @@ do
 	frame:SetClampedToScreen(true)
 --	frame:CreateTitleRegion():SetAllPoints() TODO classic why
 	frame:SetScript('OnShow', function() PlaySound(SOUNDKIT.AUCTION_WINDOW_OPEN) end)
-	frame:SetScript('OnHide', function() PlaySound(SOUNDKIT.AUCTION_WINDOW_CLOSE); C_AuctionHouse.CloseAuctionHouse() end)
+	frame:SetScript('OnHide', function()
+		if not is_switching_to_blizzard() then
+			PlaySound(SOUNDKIT.AUCTION_WINDOW_CLOSE)
+			C_AuctionHouse.CloseAuctionHouse()
+		end
+	end)
 	-- everything under the top bar; each tab's frame fills it
 	frame.body = CreateFrame('Frame', nil, frame)
 	frame.body:SetPoint('TOPLEFT', 0, -TOP_BAR_HEIGHT)
@@ -257,8 +262,8 @@ do
 	end)
 	btn:SetScript('OnEnter', function(self)
 		GameTooltip:SetOwner(self, 'ANCHOR_BOTTOM')
-		GameTooltip:AddLine(blizzard_frame_shown() and 'Hide the Blizzard auction house' or 'Show the Blizzard auction house')
-		GameTooltip:AddLine('It opens on top of aux. Click aux to bring aux back to the front.', 1, 1, 1, true)
+		GameTooltip:AddLine(blizzard_frame_shown() and 'Switch back to auxForever' or 'Switch to the Blizzard auction house')
+		GameTooltip:AddLine('Hides aux so Blizzard tabs and addons like Upgrade Scout fit cleanly. Click auxForever in the top right to come back.', 1, 1, 1, true)
 		GameTooltip:Show()
 	end)
 	btn:SetScript('OnLeave', function() GameTooltip:Hide() end)
@@ -280,31 +285,38 @@ do
     local function seconds_until_scan()
         return max(0, account_data.replicate_time + scan.REPLICATE_COOLDOWN - time())
     end
-    -- auxForever: checked twice a second and restyled only when ready changes (it was every frame)
-    local ready, next_check
+    -- auxForever: checked twice a second and restyled only when mode changes (it was every frame)
+    local last_mode, next_check
     btn:SetScript('OnUpdate', function(self)
         if GetTime() < (next_check or 0) then return end
         next_check = GetTime() + .5
-        -- 0.8.2 build 6 (Tyler: "I had to stop sniper for full scan to ungrey"): only another Full
-        -- scan keeps it gray. A search or a Sniper round under way is stopped by it (the Sniper then
-        -- waits for the Full scan, build 1); the button was gray whenever any scan ran.
-        local now_ready = seconds_until_scan() == 0 and not scan.is_full_scan()
-        if now_ready == ready then return end
-        ready = now_ready
-        if ready then
+        local mode = scan.is_full_scan() and 'cancel' or (seconds_until_scan() == 0 and 'ready' or 'cooldown')
+        if mode == last_mode then return end
+        last_mode = mode
+        if mode == 'cancel' then
+            self:SetText('Cancel scan')
+            self:Enable()
+        elseif mode == 'ready' then
+            self:SetText('Full scan')
             self:Enable()
         else
+            self:SetText('Full scan')
             self:Disable()
         end
     end)
     btn:SetScript('OnEnter', function(self)
         GameTooltip:SetOwner(self, 'ANCHOR_TOP')
-        GameTooltip:AddLine('Full scan')
-        local seconds = seconds_until_scan()
-        if seconds > 0 then
-            GameTooltip:AddLine(format('Available again in %d:%02d', floor(seconds / 60), seconds % 60), 1, 1, 1)
+        if scan.is_full_scan() then
+            GameTooltip:AddLine('Cancel Full scan')
+            GameTooltip:AddLine('Click to cancel the waiting Full scan.', 1, 1, 1)
         else
-            GameTooltip:AddLine('Records prices of everything on the auction house.', 1, 1, 1)
+            GameTooltip:AddLine('Full scan')
+            local seconds = seconds_until_scan()
+            if seconds > 0 then
+                GameTooltip:AddLine(format('Available again in %d:%02d', floor(seconds / 60), seconds % 60), 1, 1, 1)
+            else
+                GameTooltip:AddLine('Records prices of everything on the auction house.', 1, 1, 1)
+            end
         end
         GameTooltip:Show()
     end)
@@ -373,7 +385,12 @@ do
         }
     end
     btn:SetScript('OnClick', function()
-        start_full_scan()
+        if scan.is_full_scan() then
+            scan.abort()
+            print('Full scan cancelled.')
+        else
+            start_full_scan()
+        end
     end)
     scan_button = btn
 end
@@ -404,8 +421,10 @@ do
         {'value', 'Value', 'Price from your latest scan', 'The market price from your latest look at the item.'},
         -- 0.8.2 (FB-035, suggested by deep_structure): the usual price could only go with Value. Since
         -- build 4 a percent on the Value line (Tyler), so the saved key stays "usually"
-        {'usually', '% of usual', nil, "After Value: Value as a percent of the usual price over the last days, the same number and colors as the Search tab's % of usual column."},
+        {'usually', '% of usual (on Value)', nil, "After Value: Value as a percent of the usual price over the last days, the same number and colors as the Search tab's % of usual column."},
         {'daily', 'Today', "Today's lowest, against the usual", "Today's lowest price, and how it compares with the usual price."},
+        {'usual', 'Usual price', 'Multi-day historical price', 'Shows the multi-day usual (historical) price in gold on its own line. Off by default.'},
+        {'listed', 'AH supply', 'Units currently listed on AH', 'Shows how many units of the item were listed on the auction house in the latest scan or Companion snapshot. Off by default.'},
         {'merchant_sell', 'Vendor sell price', nil, 'What a vendor pays you for it.'},
         {'merchant_buy', 'Vendor buy price', nil, 'What a vendor sells it for, once you have seen it at one.'},
         {'disenchant_value', 'Disenchant value', nil, 'What its disenchant materials are worth.'},
@@ -759,7 +778,7 @@ do
             end
             if pending then reload_button:Show() else reload_button:Hide() end
             if resize_popup then
-                parent:SetHeight(pending and 502 or 474)
+                parent:SetHeight(502)
             end
             posting:ClearAllPoints()
             posting:SetPoint('TOPLEFT', left_x, pending and (top_y - 142) or (top_y - 114))
@@ -809,8 +828,8 @@ do
     local popup = CreateFrame('Frame', nil, frame, 'BackdropTemplate')
     gui.set_panel_style(popup)
     popup:SetFrameStrata('DIALOG')
-    -- 474 normally (502 when Theme reload is waiting): clean bottom margin inside MIN_HEIGHT = 549
-    gui.set_size(popup, WIDTH, 474)
+    -- 502px fits both Tooltip Lines (with Usual price & AH supply) and pending Theme reload inside MIN_HEIGHT = 549
+    gui.set_size(popup, WIDTH, 502)
     popup:SetPoint('TOPRIGHT', btn, 'BOTTOMRIGHT', 0, -4)
     popup:EnableMouse(true)
     popup:Hide()
@@ -862,7 +881,7 @@ do
 
     -- 2. Blizzard Options > AddOns > auxForever panel (0.9, FB-057, LLanwrst & jebbush)
     -- Accessible anywhere in the world via Escape > Options > AddOns > auxForever or /aux settings.
-    StaticPopupDialogs.AUX_CLEAR_POST_CONFIRM = {
+    popups.AUX_CLEAR_POST_CONFIRM = {
         text = 'Clear all saved Post tab prices for this realm and faction?',
         button1 = ACCEPT,
         button2 = CANCEL,
@@ -872,9 +891,8 @@ do
         timeout = 0,
         whileDead = true,
         hideOnEscape = true,
-        preferredIndex = 3,
     }
-    StaticPopupDialogs.AUX_CLEAR_CACHE_CONFIRM = {
+    popups.AUX_CLEAR_CACHE_CONFIRM = {
         text = 'Clear auxForever\'s saved item cache? Names rebuild automatically as you play.',
         button1 = ACCEPT,
         button2 = CANCEL,
@@ -884,9 +902,8 @@ do
         timeout = 0,
         whileDead = true,
         hideOnEscape = true,
-        preferredIndex = 3,
     }
-    StaticPopupDialogs.AUX_CLEAR_INVENTORY_CONFIRM = {
+    popups.AUX_CLEAR_INVENTORY_CONFIRM = {
         text = 'Clear all saved character bag, bank, and mail counts for this realm and faction?',
         button1 = ACCEPT,
         button2 = CANCEL,
@@ -896,7 +913,6 @@ do
         timeout = 0,
         whileDead = true,
         hideOnEscape = true,
-        preferredIndex = 3,
     }
 
     local OPT_WIDTH, OPT_PAD, OPT_COLUMN = 632, 16, 286
@@ -950,7 +966,7 @@ do
     clear_cache_btn:SetPoint('TOPRIGHT', options_panel, 'TOPLEFT', OPT_WIDTH - OPT_PAD, -534)
     clear_cache_btn:SetText('Clear item cache')
     clear_cache_btn:SetScript('OnClick', function()
-        (show_popup or StaticPopup_Show)('AUX_CLEAR_CACHE_CONFIRM')
+        show_popup('AUX_CLEAR_CACHE_CONFIRM')
     end)
 
     local clear_post_btn = gui.button(options_panel, gui.font_size.small)
@@ -958,7 +974,7 @@ do
     clear_post_btn:SetPoint('RIGHT', clear_cache_btn, 'LEFT', -6, 0)
     clear_post_btn:SetText('Clear post prices')
     clear_post_btn:SetScript('OnClick', function()
-        (show_popup or StaticPopup_Show)('AUX_CLEAR_POST_CONFIRM')
+        show_popup('AUX_CLEAR_POST_CONFIRM')
     end)
 
     local clear_inventory_btn = gui.button(options_panel, gui.font_size.small)
@@ -966,7 +982,7 @@ do
     clear_inventory_btn:SetPoint('RIGHT', clear_post_btn, 'LEFT', -6, 0)
     clear_inventory_btn:SetText('Clear inventory')
     clear_inventory_btn:SetScript('OnClick', function()
-        (show_popup or StaticPopup_Show)('AUX_CLEAR_INVENTORY_CONFIRM')
+        show_popup('AUX_CLEAR_INVENTORY_CONFIRM')
     end)
 
     options_panel.OnRefresh = function() refresh() end

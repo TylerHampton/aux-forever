@@ -224,16 +224,33 @@ end
 history_days, history_days_known = 0, false
 STALE_SECONDS = 2 * 24 * 60 * 60
 
+function M.refresh_history_days()
+    if history.max_complete_days then
+        local days = history.max_complete_days() or 0
+        history_days = days
+        history_days_known = days >= MIN_DAYS
+    end
+end
+
 -- The line next to the deal count: a warning when the last Full scan is more than two days old
 -- (usual prices may be out of date), or, while the price history is too short for deals against
 -- the usual price, how far along it is. nil when all is well. A warning, not a lock: below vendor
 -- deals need no history, and the game allows a Full scan only once every 15 minutes (Tyler, build 9).
-function M.history_notice(now, last_scan, days, known)
-    if last_scan and last_scan > 0 and now - last_scan > STALE_SECONDS then
-        local ago = floor((now - last_scan) / (24 * 60 * 60))
-        return 'Your last Full scan was ' .. ago .. (ago == 1 and ' day' or ' days') .. ' ago. Usual prices may be out of date.', 'stale'
+function M.history_notice(now, last_scan, days, known, comp_status)
+    local comp_fresh = comp_status and comp_status.enabled and (comp_status.age_seconds or 0) <= STALE_SECONDS
+    local local_fresh = last_scan and last_scan > 0 and now - last_scan <= STALE_SECONDS
+    if not comp_fresh and not local_fresh then
+        if comp_status and comp_status.enabled and (comp_status.age_seconds or 0) > STALE_SECONDS then
+            local ago = floor(comp_status.age_seconds / (24 * 60 * 60))
+            return 'Your Companion data is ' .. ago .. (ago == 1 and ' day' or ' days') .. ' old. Run the Companion App or a Full scan.', 'stale'
+        end
+        if last_scan and last_scan > 0 then
+            local ago = floor((now - last_scan) / (24 * 60 * 60))
+            return 'Your last Full scan was ' .. ago .. (ago == 1 and ' day' or ' days') .. ' ago. Usual prices may be out of date.', 'stale'
+        end
     end
-    if (known or not last_scan or last_scan <= 0) and days < MIN_DAYS then
+    local has_source = (comp_status and comp_status.enabled) or (last_scan and last_scan > 0)
+    if (known or not has_source) and days < MIN_DAYS then
         return 'Deals against the usual price start after ' .. MIN_DAYS .. ' days of Full scans; you have ' .. days .. ' so far.', 'thin'
     end
 end
@@ -826,6 +843,7 @@ function start_round()
 end
 
 function M.start()
+    refresh_history_days()
     running = true
     next_round_at = GetTime()
     update_controls()
@@ -959,6 +977,7 @@ function aux.event.CLOSE()
 end
 
 function tab.OPEN()
+    refresh_history_days()
     frame:Show()
     buy_bar.attach(frame.listing)
     if running and not active then

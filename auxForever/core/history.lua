@@ -218,8 +218,11 @@ function M.companion_fresh(now)
 	return st ~= nil and st.fresh == true
 end
 
+local max_days_cache
+
 function M.invalidate_cache()
 	value_cache = {}
+	max_days_cache = nil
 	comp_cache_set = false
 	comp_cache_root = nil
 	comp_market = nil
@@ -231,6 +234,7 @@ function aux.event.PLAYER_LOGIN()
 	data = aux.faction_data.history
 	aux.faction_data.price_keys_since = aux.faction_data.price_keys_since or today()
 	price_keys_since = aux.faction_data.price_keys_since
+	max_days_cache = nil
 	comp_cache_set = false
 	comp_cache_root = nil
 	aux.coro_thread(forget_old_prices)
@@ -407,6 +411,7 @@ end
 
 function write_record(item_key, record)
 	data[item_key] = persistence.write(history_schema, record)
+	max_days_cache = nil
 	if value_cache[item_key] then
 		value_cache[item_key] = nil
 	end
@@ -911,6 +916,103 @@ function M.report(item_key, money_text)
 		tinsert(lines, format('Usual price, for finding deals: %s, from %d %s (Companion App)', val and money_text(val) or '?', days, days == 1 and 'day' or 'days'))
 	end
 	return lines
+end
+
+-- Total units listed from the freshest complete view (local scan or Companion App snapshot)
+function M.latest_units(item_key)
+	local row, meta = companion_entry(item_key)
+	local comp_units = (row and type(row[4]) == 'number' and row[4] > 0) and row[4] or nil
+	local local_rec = data and data[item_key] and read_record(item_key) or nil
+	local local_units = local_rec and ((local_rec.units and local_rec.units > 0 and local_rec.units)
+		or (local_rec.points and local_rec.points[1] and local_rec.points[1].units)) or nil
+	if not row then
+		return local_units
+	end
+	if local_units then
+		local scanned_at = valid_timestamp(local_rec.seen)
+		if scanned_at and scanned_at > meta.updated then
+			return local_units
+		end
+		local comp_age = max(0, today() - meta.day)
+		local seen = (local_rec.low or local_rec.market) and local_rec.day or (local_rec.points[1] and local_rec.points[1].day)
+		local local_age = seen and today() - seen or nil
+		if not scanned_at and local_age and local_age < comp_age then
+			return local_units
+		end
+	end
+	return comp_units or local_units
+end
+
+-- Highest number of complete days recorded across local history or Companion App data (capped walk)
+function M.max_complete_days()
+	if max_days_cache ~= nil then
+		return max_days_cache
+	end
+	local best = 0
+	if companion_enabled() then
+		local items = resolve_companion()
+		if items then
+			local checked = 0
+			for _, row in pairs(items) do
+				checked = checked + 1
+				if type(row) == 'table' and type(row[1]) == 'number' and row[1] > 0 then
+					local d = max(1, type(row[5]) == 'number' and floor(row[5]) or 1)
+					if d > best then
+						best = d
+						if best >= 3 then
+							max_days_cache = best
+							return best
+						end
+					end
+				end
+				if checked >= 50 then
+					break
+				end
+			end
+		end
+	end
+	if data then
+		local checked = 0
+		for _, str in pairs(data) do
+			checked = checked + 1
+			if type(str) == 'string' then
+				local rec = unpack_record(str)
+				if rec then
+					local d = rec.units and 1 or 0
+					for _, point in ipairs(rec.points or empty) do
+						if point.units then
+							d = d + 1
+						end
+					end
+					if d > best then
+						best = d
+						if best >= 3 then
+							max_days_cache = best
+							return best
+						end
+					end
+				end
+			end
+			if checked >= 2000 then
+				break
+			end
+		end
+	end
+	max_days_cache = best
+	return best
+end
+
+-- Clears local saved price history for one item key (FB-087); returns had_local, has_companion
+function M.reset(item_key)
+	local had_local = data and data[item_key] ~= nil or false
+	if data then
+		data[item_key] = nil
+	end
+	value_cache[item_key] = nil
+	today_min[item_key] = nil
+	max_days_cache = nil
+	local has_comp = companion_entry(item_key) ~= nil
+	return had_local, has_comp
 end
 
 -- auxForever: /aux memory detail
