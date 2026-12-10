@@ -118,6 +118,8 @@ TOOLTIP_DEFAULTS = {
     disenchant_distribution = false,
     -- 0.9.1 (FB-023, Kortan; Tyler 2026-11-22): per-character alt inventory lines, opt-in and off by default
     inventory = false,
+    -- 0.10.1 (FB-069, slobbylimulator6900; Tyler 2026-11-29): opt-in Smart Avg Buy tooltip line
+    avg_buy = false,
     money_icons = false,
 }
 function M.character_settings(saved)
@@ -138,7 +140,7 @@ do
         ['Hardcore RP'] = true,
         ['Hardcore RPPvP'] = true,
     }
-    local HISTORY_MAX_POINTS = 14
+    local HISTORY_MAX_POINTS = 30
 
     local function trim(s)
         return type(s) == 'string' and strmatch(s, '^%s*(.-)%s*$') or ''
@@ -589,6 +591,8 @@ function event.AUX_LOADED()
         sniper_ignored = {},
         replicate_time = 0,
         window = {},
+        history_window = {},
+        history_follow = true,
         background_opacity = 1,
         -- auxForever (0.6): the look, 'new' (webster's UI Kit) or 'classic' (the 0.5 look),
         -- chosen in Settings and applied at the next login or /reload
@@ -627,6 +631,7 @@ function event.AUX_LOADED()
             history = {},
             post = {},
             inventory = {chars = {}, account_bank = {}},
+            ledger = {tx = {}, counts = {}, hints = {}, pending_buys = {}, pending_cancels = {}},
         })
         -- Forever: the first test version recorded item prices divided by the number of auctions
         -- in a search row, which made recorded values far too low. Start the price history over.
@@ -684,6 +689,11 @@ function M.clear_inventory_data()
 	print('Saved alt inventory cleared.')
 end
 
+function M.clear_ledger_data()
+	require('aux.core.ledger').clear()
+	print('Ledger history cleared.')
+end
+
 do
 	local index
 	function M.get_tab() return tab_info[index] end
@@ -717,7 +727,7 @@ do
 
 	-- Forever: bids and buyouts go through C_AuctionHouse.PlaceBid with the auction's ID.
 	-- Must be called from a click handler (hardware event).
-	function M.place_bid(auction_id, amount, on_success, on_failure)
+	function M.place_bid(auction_id, amount, on_success, on_failure, meta)
 		if locked or not auction_id then
             return
         end
@@ -768,7 +778,11 @@ do
 			if result == true then
 				-- 0.9: only real bids belong in bid_auction_ids; gear buyouts end immediately and
 				-- used to push active bids out of the 200-entry list.
-				if not purchased then
+				if purchased then
+					if type(meta) == 'table' and meta.item_key then
+						require('aux.core.ledger').record_ah_buy(meta.item_key, meta.quantity or 1, amount)
+					end
+				else
 					tinsert(character_data.bid_auction_ids, auction_id)
 					while #character_data.bid_auction_ids > 200 do
 						tremove(character_data.bid_auction_ids, 1)

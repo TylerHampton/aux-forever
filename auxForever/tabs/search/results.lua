@@ -1329,7 +1329,7 @@ do
                 aux.place_bid(record.auction_id, record.buyout_price, function()
                     do (on_bought or pass)() end
                     sync_bucket(search, record)
-                end, failure(search, record))
+                end, failure(search, record), {item_key = record.price_key or record.item_key, quantity = record.count or 1})
             end,
             on_bid = function()
                 aux.place_bid(record.auction_id, record.bid_price, function()

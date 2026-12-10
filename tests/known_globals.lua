@@ -7,11 +7,11 @@
 -- Add a name here only after checking that Forever has it.
 return {
   -- GlobalAPI: functions of the game
-  'ClearOverrideBindings', 'CreateFrame', 'GetBuybackItemInfo', 'GetCurrentKeyBoardFocus', 'GetGuildBankItemInfo', 'GetInboxItem',
-  'GetInboxNumItems', 'GetInventoryItemCount', 'GetLootSlotInfo', 'GetMerchantItemLink', 'GetMerchantNumItems', 'GetQuestItemInfo',
+  'ClearOverrideBindings', 'CreateFrame', 'GetBuybackItemInfo', 'GetCurrentKeyBoardFocus', 'GetGuildBankItemInfo', 'GetInboxHeaderInfo',
+  'GetInboxInvoiceInfo', 'GetInboxItem', 'GetInboxItemLink', 'GetInboxNumItems', 'GetInventoryItemCount', 'GetLootSlotInfo', 'GetMerchantItemLink', 'GetMerchantNumItems', 'GetQuestItemInfo',
   'GetQuestLogChoiceInfo', 'GetQuestLogRewardInfo', 'GetSendMailItem', 'GetTradePlayerItemInfo',
   'GetTradeTargetItemInfo', 'InCombatLockdown', 'IsModifiedClick', 'PlaySound',
-  'SetOverrideBindingClick', 'hooksecurefunc',
+  'SetOverrideBindingClick', 'TakeInboxItem', 'TakeInboxMoney', 'AutoLootMailItem', 'hooksecurefunc',
   -- GlobalAPI: the game's short names for Lua's own functions
   'abs', 'ceil', 'floor', 'format', 'gsub', 'max', 'min', 'mod', 'sin', 'sort', 'strfind', 'strlen', 'strlower',
   'strmatch', 'strsub', 'strupper', 'tinsert', 'tremove',
@@ -23,7 +23,7 @@ return {
   -- Frames
   'AuctionHouseFrame', 'GameTooltip', 'ItemRefTooltip', 'ProfessionsFrame', 'UIErrorsFrame', 'UIParent',
   -- GlobalStrings: the game's text
-  'ACCEPT', 'ALL', 'AUCTION_POSTING_ERROR_TEXT', 'CANCEL', 'CONFIRM_AUCTION_POSTING_TEXT', 'ERR_AUCTION_BID_PLACED',
+  'ACCEPT', 'ALL', 'AUCTION_EXPIRED_MAIL_SUBJECT', 'AUCTION_POSTING_ERROR_TEXT', 'AUCTION_REMOVED_MAIL_SUBJECT', 'CANCEL', 'CONFIRM_AUCTION_POSTING_TEXT', 'ERR_AUCTION_BID_PLACED',
   'ERR_NOT_ENOUGH_MONEY', 'HOURS', 'ITEM_BIND_ON_PICKUP', 'ITEM_BIND_QUEST', 'ITEM_CONJURED', 'ITEM_MIN_LEVEL',
   'ITEM_SOULBOUND', 'ITEM_SPELL_CHARGES', 'ITEM_SPELL_KNOWN', 'ITEM_SPELL_TRIGGER_ONEQUIP',
   'ITEM_SPELL_TRIGGER_ONPROC', 'ITEM_SPELL_TRIGGER_ONUSE', 'OKAY',

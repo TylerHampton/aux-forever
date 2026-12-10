@@ -413,6 +413,31 @@ do
     btn:SetScript('OnLeave', function() GameTooltip:Hide() end)
     settings_button = btn
 
+    do
+        local hbtn = gui.button(frame, gui.font_size.small)
+        hbtn:SetPoint('RIGHT', settings_button, 'LEFT', -4, 0)
+        gui.set_size(hbtn, 60, 26)
+        hbtn:SetText('History')
+        hbtn:SetScript('OnClick', function()
+            require('aux.gui.history_frame').toggle()
+        end)
+        hbtn:SetScript('OnEnter', function(self)
+            GameTooltip:SetOwner(self, 'ANCHOR_BOTTOM')
+            GameTooltip:AddLine('History')
+            GameTooltip:AddLine('Opens the Ledger and 30-day Price History pop-out window. Opens anywhere with /aux history.', 1, 1, 1, true)
+            GameTooltip:Show()
+        end)
+        hbtn:SetScript('OnLeave', function() GameTooltip:Hide() end)
+        history_button = hbtn
+        M.history_button = hbtn
+        function M.update_history_button(open)
+            gui.set_default(hbtn)
+            if open then
+                gui.set_selected(hbtn, true)
+            end
+        end
+    end
+
     -- auxForever (0.6): two columns, as in the mockup Tyler approved (2026-10-08): Window, Posting,
     -- Buying and General on the left, tooltip lines on the right.
     -- 0.9 (FB-057, LLanwrst, jebbush): shared builder populates both the AH gear popup and the
@@ -425,6 +450,7 @@ do
         {'daily', 'Today', "Today's lowest, against the usual", "Today's lowest price, and how it compares with the usual price."},
         {'usual', 'Usual price', 'Multi-day historical price', 'Shows the multi-day usual (historical) price in gold on its own line. Off by default.'},
         {'listed', 'AH supply', 'Units currently listed on AH', 'Shows how many units of the item were listed on the auction house in the latest scan or Companion snapshot. Off by default.'},
+        {'avg_buy', 'Your Avg Buy', 'Smart average from Ledger', 'Shows your smart average purchase cost from the History Ledger (newest buys matching your current stock). Off by default.'},
         {'merchant_sell', 'Vendor sell price', nil, 'What a vendor pays you for it.'},
         {'merchant_buy', 'Vendor buy price', nil, 'What a vendor sells it for, once you have seen it at one.'},
         {'disenchant_value', 'Disenchant value', nil, 'What its disenchant materials are worth.'},
@@ -728,7 +754,7 @@ do
         local y = top_y - 16
         for i, line in ipairs(TOOLTIP_LINES) do
             local key = line[1]
-            local height = line[3] and 36 or 30
+            local height = line[3] and 35 or 30
             local r = row(parent, right_x, y, height, line[2], line[3], {line[4], '/aux tooltip'}, 'ANCHOR_LEFT')
             y = y - height
             local switch = gui.switch(r)
@@ -778,7 +804,7 @@ do
             end
             if pending then reload_button:Show() else reload_button:Hide() end
             if resize_popup then
-                parent:SetHeight(502)
+                parent:SetHeight(536)
             end
             posting:ClearAllPoints()
             posting:SetPoint('TOPLEFT', left_x, pending and (top_y - 142) or (top_y - 114))
@@ -828,8 +854,8 @@ do
     local popup = CreateFrame('Frame', nil, frame, 'BackdropTemplate')
     gui.set_panel_style(popup)
     popup:SetFrameStrata('DIALOG')
-    -- 502px fits both Tooltip Lines (with Usual price & AH supply) and pending Theme reload inside MIN_HEIGHT = 549
-    gui.set_size(popup, WIDTH, 502)
+    -- 536px fits all Tooltip Lines (including Your Avg Buy) cleanly inside MIN_HEIGHT = 549
+    gui.set_size(popup, WIDTH, 536)
     popup:SetPoint('TOPRIGHT', btn, 'BOTTOMRIGHT', 0, -4)
     popup:EnableMouse(true)
     popup:Hide()
@@ -914,6 +940,17 @@ do
         whileDead = true,
         hideOnEscape = true,
     }
+    popups.AUX_CLEAR_LEDGER_CONFIRM = {
+        text = 'Clear all saved History Ledger trades, expired/cancelled counts, and Avg Buy history for this realm and faction?',
+        button1 = ACCEPT,
+        button2 = CANCEL,
+        OnAccept = function()
+            clear_ledger_data()
+        end,
+        timeout = 0,
+        whileDead = true,
+        hideOnEscape = true,
+    }
 
     local OPT_WIDTH, OPT_PAD, OPT_COLUMN = 632, 16, 286
     local options_panel = CreateFrame('Frame')
@@ -944,7 +981,7 @@ do
 
     local opt_divider = options_panel:CreateTexture(nil, 'ARTWORK')
     opt_divider:SetWidth(1)
-    opt_divider:SetHeight(458)
+    opt_divider:SetHeight(488)
     opt_divider:SetPoint('TOPLEFT', OPT_WIDTH / 2, -56)
     gui.texture_color(opt_divider, color.window.border)
 
@@ -953,17 +990,17 @@ do
     local bottom_rule = options_panel:CreateTexture(nil, 'ARTWORK')
     bottom_rule:SetHeight(1)
     bottom_rule:SetWidth(OPT_WIDTH - OPT_PAD * 2)
-    bottom_rule:SetPoint('TOPLEFT', OPT_PAD, -524)
+    bottom_rule:SetPoint('TOPLEFT', OPT_PAD, -554)
     gui.texture_color(bottom_rule, color.window.border)
 
     local keybind_note = gui.label(options_panel, gui.font_size.small)
-    keybind_note:SetPoint('TOPLEFT', OPT_PAD, -542)
+    keybind_note:SetPoint('TOPLEFT', OPT_PAD, -572)
     keybind_note:SetText('Keybinds: Options > Keybindings > auxForever')
     gui.text_color(keybind_note, color.label.enabled)
 
     local clear_cache_btn = gui.button(options_panel, gui.font_size.small)
     gui.set_size(clear_cache_btn, 108, 24)
-    clear_cache_btn:SetPoint('TOPRIGHT', options_panel, 'TOPLEFT', OPT_WIDTH - OPT_PAD, -534)
+    clear_cache_btn:SetPoint('TOPRIGHT', options_panel, 'TOPLEFT', OPT_WIDTH - OPT_PAD, -564)
     clear_cache_btn:SetText('Clear item cache')
     clear_cache_btn:SetScript('OnClick', function()
         show_popup('AUX_CLEAR_CACHE_CONFIRM')

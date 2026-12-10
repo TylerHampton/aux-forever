@@ -1223,7 +1223,7 @@ function show_item_bar(record)
                     if error == 'timeout' then
                         buy_bar.show_message('No answer from the auction house yet', 'It may still go through: check your mail before buying again', aux.color.red)
                     end
-                end)
+                end, {item_key = record.price_key or record.item_key, quantity = record.count or 1})
             end,
             on_bid = function()
                 aux.place_bid(record.auction_id, record.bid_price, function()

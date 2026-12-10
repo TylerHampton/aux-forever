@@ -6,6 +6,36 @@ CurseForge file's changelog box.
 A change that comes from a player's feedback credits them by in-game name at the end of its line:
 "(suggested by Darkhorse)" or "(reported by Darkhorse)". Who to credit is in `docs/feedback.md`.
 
+## 0.10.1 (unreleased)
+
+**Full game restart required** when updating to `0.10.1` (two new files added: `core/ledger.lua`
+and `gui/history_frame.lua`; `/reload` alone will not load them).
+
+### History Pop-Out: Accounting Ledger and 30-day Price History graphs
+
+- **Floating History window:** Opens from the new **History** button in the top right of the
+  auction house (beside the Settings gear), from the gamepad top bar, or anywhere in the world with
+  `/aux history` (or `/aux history <item>` to jump directly to an item's chart). Remembers its
+  dragged screen position and always opens on **Ledger** first unless opened directly for an item.
+- **Accounting Ledger (`FB-069`, suggested by `slobbylimulator6900`):** Tracks faction-wide auction
+  sales and purchases across all characters with instant recording for aux AH buyouts and cancels,
+  plus passive mailbox capture for completed auction sales, won bids, Blizzard UI buys/cancels, and
+  expired auctions (ignoring `Sale Pending` invoices and deduplicating aux AH actions). Includes
+  **Earned / Spent / Net Cash Flow** summary cards, **Trades** and **By Item** views (with
+  **Exp / Canc** counts and profit), text/type/date filters, 180-day auto-trim, **Clear** with
+  confirmation (`/aux clear ledger`), a `Ledger:` line in `/aux memory detail`, and **Smart Avg Buy**
+  cost calculated from your newest owned units.
+- **Opt-in `Your Avg Buy` tooltip line:** Off by default under Settings > **Tooltip Lines**
+  (**Your Avg Buy**) and `/aux tooltip avg buy [on|off]`. Scales with the hovered stack quantity
+  just like `Value:`.
+- **30-day Price History charts (`FB-074`, suggested by `user_ocz0x8hzb0rkl7me`; `FB-030`,
+  suggested by `user_yt0k9lezehn1ukm993387`):** Expands daily price history storage up to 30 days
+  while keeping Sniper and `% Hist. Value` usual-price math anchored to the newest 14 days so
+  deal detection stays unchanged. Draws native line graphs with **14d / 30d** range switching,
+  **Supply bars**, **Usual** and **Avg Buy** overlays, hover crosshair and daily Market / Low /
+  Listed tooltip, item search + recent item chips, **Following AH selection** with a
+  **Pinned (locked)** toggle, and a `Your recent trades` list below the chart.
+
 ## 0.10.0.2 (2026-12-09)
 
 **`/reload` is enough** when updating from `0.10` or `0.10.0.1` (no new files added).
