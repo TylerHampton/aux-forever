@@ -172,7 +172,13 @@ search and buy, which work in game **[Seen]**.
   **[Unknown]**, **E3**. An auction cannot be cancelled while someone's purchase quote is pending
   (`ERR_AUCTION_ITEM_HAS_QUOTE`). **[Code]**
 - **Expiry:** the deposit is lost when an auction expires. **[Outside]** (warcraftforever and
-  AHledger summaries), also Classic's rule. **E4**.
+  AHledger summaries), also Classic's rule. **Settled in game (Tyler, 2026-12-09, Probe H2) [Seen]:**
+  expired auction mails return `nil` from `GetInboxInvoiceInfo`, `0` money, and subjects matching
+  `"Auction expired: <Item Name>"` (with `" (N)"` appended for multi-unit stacks, for example
+  `"Auction expired: Waylaid Crate: Expert Curiosities (4)"`). **E4**.
+- **Chart line drawing (`CreateLine`):** Forever's `Frame:CreateLine()`, `SetStartPoint()`, and
+  `SetThickness()` are all present natively (**[Seen]**, Tyler 2026-12-09, Probe H1:
+  `CreateLine: true true true`).
 
 ## 5. Selling
 

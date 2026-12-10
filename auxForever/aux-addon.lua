@@ -860,17 +860,34 @@ do
         return switching_to_blizzard
     end
 
+    local function return_button_level()
+        local level = max(520, (AuctionHouseFrame:GetFrameLevel() or 1) + 20)
+        for _, key in ipairs{'NineSlice', 'TitleContainer', 'CloseButton'} do
+            local part = AuctionHouseFrame[key]
+            if type(part) == 'table' and part.GetFrameLevel then
+                level = max(level, (part:GetFrameLevel() or 0) + 10)
+            end
+        end
+        return level
+    end
+
+    local function position_return_button(btn)
+        btn:ClearAllPoints()
+        local close = AuctionHouseFrame.CloseButton
+        if type(close) == 'table' then
+            btn:SetPoint('RIGHT', close, 'LEFT', -6, 0)
+        else
+            btn:SetPoint('TOPRIGHT', AuctionHouseFrame, 'TOPRIGHT', -30, -2)
+        end
+        btn:SetFrameLevel(return_button_level())
+    end
+
     local function ensure_return_button()
         if aux_return_button or not AuctionHouseFrame then return aux_return_button end
         local btn = gui.button(AuctionHouseFrame, gui.font_size.small)
-        gui.set_size(btn, 84, 22)
-        if AuctionHouseFrame.CloseButton then
-            btn:SetPoint('RIGHT', AuctionHouseFrame.CloseButton, 'LEFT', -4, 0)
-        else
-            btn:SetPoint('TOPRIGHT', AuctionHouseFrame, 'TOPRIGHT', -28, -2)
-        end
-        btn:SetFrameLevel((AuctionHouseFrame:GetFrameLevel() or 1) + 10)
-        gui.themed(function() btn:SetText(color.text.enabled'aux' .. color.accent.background'Forever') end)
+        gui.set_size(btn, 92, 22)
+        position_return_button(btn)
+        gui.themed(function() gui.set_primary(btn); btn:SetText('auxForever') end)
         btn:SetScript('OnClick', function()
             set_blizzard_frame_shown(false)
         end)
@@ -993,7 +1010,10 @@ do
             -- both windows sit in the same layer, and whichever was shown or clicked last is on top
             AuctionHouseFrame:Raise()
             local btn = ensure_return_button()
-            if btn then btn:Show() end
+            if btn then
+                position_return_button(btn)
+                btn:Show()
+            end
             if frame and frame:IsShown() then
                 hidden_for_blizzard = true
                 switching_to_blizzard = true

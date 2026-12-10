@@ -8,7 +8,20 @@ saved is exported in `docs/test-results/test-page-results.md`.
 
 If BugSack shows an error at any point, copy its full text into that step's note.
 
-## Current build: 0.10.0.2 build 1 (2026-12-08)
+## Current build: 0.10.0.2 build 2 (2026-12-09)
+
+Built 2026-12-09 (Gemini Neon): raises the `auxForever` return button (`FB-089`) to frame level
+520+ (above Blizzard's `NineSlice` at 500 and `CloseButton` at 510) and styles it as a primary gold
+button right beside Blizzard's close X. Everything else in `build 1` (Steps 2 to 8) already passed
+in game; only Step 1 needs retesting. Zip `auxForever-0.10.0.2-build2.zip`; **`/reload` is
+enough** (no new files added).
+
+- [ ] 1. `Blizzard UI` return button (`FB-089`). Extract `auxForever-0.10.0.2-build2.zip` over
+      `Interface\AddOns\auxForever` and type `/reload`. Open the auction house, click **Blizzard
+      UI** in the top right, confirm aux hides cleanly and a gold **auxForever** button appears right
+      next to Blizzard's red close X, and click **auxForever** to confirm aux comes right back.
+
+## 0.10.0.2 build 1 (tested 2026-12-09, 7/8 pass, Step 1 fixed in build 2)
 
 Built 2026-12-08 (Gemini Neon): packed bug-fix and QoL release combining the bank-tab Blizzard
 UI taint cleanup (`FB-092`, Zetal), clean `Blizzard UI` switch and `auxForever` return button
@@ -26,37 +39,50 @@ installed (no new files added).
       cleanly so Blizzard's window shows alone (no aux border sticking out behind it) and an
       **auxForever** button appears in the top right beside Blizzard's close X. Click
       **auxForever** and confirm aux comes back cleanly.
-- [ ] 2. Bank tab purchase without taint block (`FB-092`, if you have an alt with an unbought bank
+- [x] 2. Bank tab purchase without taint block (`FB-092`, if you have an alt with an unbought bank
       tab). Turn **Inventory counts** on in Settings (gear button > **Tooltip Lines** > **Inventory
       counts**), talk to a banker on that alt, and buy a bank tab. Confirm WoW does not show the
       `"auxForever has been blocked from an action only available to the Blizzard UI"` popup. (Skip
       and mark Not tested yet if all your characters already bought every bank tab.)
-- [ ] 3. Sniper 3-day note and Companion notice (`FB-091`). Open the **Sniper** tab right after
+- [x] 3. Sniper 3-day note and Companion notice (`FB-091`). Open the **Sniper** tab right after
       `/reload` and click **Start**. Before deals appear, confirm the empty table no longer shows
       `"Usual-price deals need 3 days of Full scans."`, and confirm no orange `"Your last Full scan
       was N days ago"` warning appears while Companion App prices are active and fresh. Click
       **Stop** when done.
-- [ ] 4. Full scan **Cancel scan** toggle (`FB-085`). While **Full scan** at the bottom left is
+- [x] 4. Full scan **Cancel scan** toggle (`FB-085`). While **Full scan** at the bottom left is
       enabled (off cooldown), click **Full scan**, confirm the button switches to **Cancel scan**
       and stays clickable, and click **Cancel scan**. Confirm chat prints `Full scan cancelled.`
       and **Full scan** returns right away without locking out your 15-minute cooldown.
-- [ ] 5. Opt-in `Usual price` tooltip line and clearer label (`FB-086`). Click the top-right gear
+- [x] 5. Opt-in `Usual price` tooltip line and clearer label (`FB-086`). Click the top-right gear
       button, confirm `% of usual` now reads **`% of usual (on Value)`**, turn on **`Usual price`**
       under **Tooltip Lines**, and point your mouse at **Linen Cloth** in your bags without clicking.
       Confirm a new **`Usual:`** price line appears under `Value:`.
-- [ ] 6. Opt-in `AH supply` tooltip line (`FB-088`). In Settings under **Tooltip Lines**, turn on
+- [x] 6. Opt-in `AH supply` tooltip line (`FB-088`). In Settings under **Tooltip Lines**, turn on
       **`AH supply`**, then point your mouse at **Linen Cloth** in your bags without clicking. Confirm
       a new **`Listed:`** unit count appears (for example `Listed: 17,341`). Turn `Usual price` and
       `AH supply` back off afterwards if you prefer shorter tooltips.
-- [ ] 7. Reset one item's local history (`FB-087`). Type `/aux price reset ` in chat, hold Shift
+- [x] 7. Reset one item's local history (`FB-087`). Type `/aux price reset ` in chat, hold Shift
       and click **Linen Cloth** in your bags so chat sends `/aux price reset [Linen Cloth]`, and
       press Enter. Confirm chat reports clearing local price history for Linen Cloth (and notes if
       Companion App hourly prices remain active).
-- [ ] 8. Search **Containers** `Slots` column (`FB-054`). In the **Search** tab under **Which items**,
+- [x] 8. Search **Containers** `Slots` column (`FB-054`). In the **Search** tab under **Which items**,
       pick **Containers** and click **Search**. Confirm the column left of **Item** changes its
       header from **`iLvl`** to **`Slots`** and shows bag slot sizes (such as `14` or `16`), and
       clicking the **Slots** header sorts bags by slot count. Search `linen cloth` or **Weapons**
       afterwards and confirm the header switches back to **`iLvl`**.
+
+### Results (2026-12-09, Tyler)
+
+- **1: Fail.** Aux hid cleanly on **Blizzard UI**, but there was no visible **auxForever** return button anywhere on Blizzard's window (`GetFrameLevel() + 10` placed the button at level ~11, behind Blizzard's `NineSlice` at frame level 500 and `CloseButton` at frame level 510 in `Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml`). Fixed in `build 2`.
+- **2: Pass.** Confirmed bank tab purchase succeeded in game (`[Seen]`, `FB-092`).
+- **3: Pass.**
+- **4: Pass.**
+- **5: Pass.**
+- **6: Pass.**
+- **7: Pass.**
+- **8: Pass.**
+- **History (`0.10.1`) Probe H1 (`[Seen]` screenshot):** `CreateLine: true true true` (`Frame:CreateLine()`, `SetStartPoint`, `SetThickness` all present natively).
+- **History (`0.10.1`) Probe H2 (`[Seen]` screenshot):** `Inbox: 6`, six expired auction mails returned `nil` from `GetInboxInvoiceInfo`, `0` money, and subjects like `"Auction expired: Polished Jazeraint Armor"`, `"Auction expired: Waylaid Crate: Expert Curiosities (4)"`.
 
 ## 0.10.0.1 build 2 (released 2026-12-02, 7/7 tested pass, Step 6 audited)
 

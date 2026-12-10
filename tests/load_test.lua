@@ -23,6 +23,8 @@ local function new_frame(name)
     if k == 'GetCenter' then return function() return 10, 10 end end
     if k == 'SetFrameStrata' then return function(self, strata) self.__strata = strata end end
     if k == 'GetFrameStrata' then return function(self) return self.__strata or 'MEDIUM' end end
+    if k == 'SetFrameLevel' then return function(self, level) self.__level = level end end
+    if k == 'GetFrameLevel' then return function(self) return self.__level or 10 end end
     if k == 'SetScript' then return function(self, s, fn) self.__scripts[s] = fn end end
     if k == 'GetScript' then return function(self, s) return self.__scripts[s] end end
     -- like the game: a hook runs after the script already there
@@ -9705,11 +9707,17 @@ try('0.10.0.2 build 1: FB-092 FB-089 FB-091 FB-085 FB-086 FB-087 FB-088 FB-054',
   -- 2. FB-089: Blizzard UI button hides aux without closing AH and shows 1-click return button
   local close_calls = 0
   set(G.C_AuctionHouse, 'CloseAuctionHouse', function() close_calls = close_calls + 1 end)
+  local nineslice = new_frame(); nineslice:SetFrameLevel(500)
+  local blizz_close = new_frame(); blizz_close:SetFrameLevel(510)
+  set(G.AuctionHouseFrame, 'NineSlice', nineslice)
+  set(G.AuctionHouseFrame, 'CloseButton', blizz_close)
   local was_shown = a.frame.__shown
   a.frame:Show()
   a.blizzard_button.__scripts.OnClick(a.blizzard_button)
-  check('FB-089: Blizzard UI hides aux without closing the AH and shows return button',
-    not a.frame.__shown and close_calls == 0 and a.blizzard_frame_shown() and a.aux_return_button and a.aux_return_button.__shown)
+  check('FB-089: Blizzard UI hides aux without closing the AH and shows return button above NineSlice/CloseButton',
+    not a.frame.__shown and close_calls == 0 and a.blizzard_frame_shown()
+    and a.aux_return_button and a.aux_return_button.__shown
+    and a.aux_return_button:GetFrameLevel() > 510)
   a.aux_return_button.__scripts.OnClick(a.aux_return_button)
   check('FB-089: clicking auxForever return button restores aux cleanly',
     a.frame.__shown and not a.blizzard_frame_shown() and not a.aux_return_button.__shown)
