@@ -1,8 +1,7 @@
 # Status
 
-Last updated 2026-12-09, Tyler's time (**`0.10.0.2`** releasing on `main`, 8/8 checks passed across
-`build 1` + `build 2` including `FB-092` `[Seen]`; **auxForever Companion `v1.0.3`** releasing on
-`main` from PR #9; starting **`0.10.1`** History pop-out).
+Last updated 2026-12-09, Tyler's time (**`0.10.1`**, **`0.10.0.2`**, and **Companion `v1.0.3`**
+released on `main`).
 
 Keep this file short: where things stand, the next step, open questions. When a version is
 released, move its notes to `docs/status-history.md` (everything before 2026-11-20 and 0.9's
@@ -10,13 +9,17 @@ build-by-build log are there).
 
 ## Start here (next session)
 
-**Ready to release (`0.10.0.2` on `gemini/0.10.0.2` -> `main`):**
-- **`build 2` result (2026-12-09, Tyler): 1/1 passed** (`FB-089` Step 1 return button passed, making `0.10.0.2` `8/8` passed in game alongside `build 1` Steps 2-8).
+**Released (`auxForever v0.10.1` on 2026-12-09 on `main`, tag `v0.10.1`):**
+- **History Pop-Out (`FB-069`, `FB-074`, `FB-030`):** Built against approved Option A mockup (`docs/mockups/history-popout-2026-11-29.html`): `core/ledger.lua`, `gui/history_frame.lua`, `core/history.lua` (30-day storage, 14-day Usual math preserved, read-only `daily_series`), top-bar **History** button + `/aux history [item]`, opt-in **Your Avg Buy** tooltip line, instant AH buy/cancel + mailbox sale/buy/expired/cancelled capture, `/aux clear ledger` + `/aux memory detail`, `listing.lua` header row re-anchoring and cell padding, and opaque pop-out backdrop.
+- **In-game and automated verification (2026-12-09, Tyler):** `6/6` passed in game (`build 1` Step 1 + `build 2` Steps 2 to 6); automated suite `1,832` checks in New & Classic + `60` fuzz runs, `luac` clean, `0` unknown globals. Requires a full game restart when upgrading from `0.10.0.2` or earlier.
 - **`0.10.1` History probes settled `[Seen]` (Tyler, 2026-12-09):** `Frame:CreateLine()`, `SetStartPoint`, `SetThickness` all present (`CreateLine: true true true`); expired auction mails return `nil` from `GetInboxInvoiceInfo`, `0` money, and subjects like `"Auction expired: Waylaid Crate: Expert Curiosities (4)"`.
 - **Engineering guard added to `AGENTS.md` (2026-12-09):** Inspect `Gethe/wow-ui-source` (`forever`) before touching Blizzard frames, UI globals, or event payloads; ban calling layout/popup globals; place `PortraitFrameTemplate` children above level 510.
 
-**Companion App `v1.0.3` (open in `TylerHampton/aux-forever-companion` PR #9, `gemini/update-check-v1.0.3`, run `48466529647` green):**
-- Publishes optional `app_version` inside `data/index.json` (zero new network hosts, Manual Only still silent at startup) and shows an optional gold `Update vX.Y.Z` button in the title bar when a newer release exists. `11/11` Python tests, `21/21` C# tests, and Windows `.NET Framework 4.8` CI build passed.
+**Released (`auxForever v0.10.0.2` on 2026-12-09 on `main`, PR #53 `c6ed72d`, Release run `48472638985`, tag `v0.10.0.2`, CurseForge Beta file `10182276`):**
+- Passed `8/8` in-game checks across `build 1` and `build 2` (Tyler, 2026-12-09). Fixed `FB-092` bank tab taint (`StaticPopup` replaced with `aux.show_popup`, `UpdateUIPanelPositions` removed, coalesced bank scans), `FB-089` clean `Blizzard UI` switch + gold `auxForever` return button above `CloseButton`, `FB-085` Full scan throttle/retries/Cancel scan button, `FB-091` Sniper 3-day note & Companion check, `FB-086` opt-in `Usual price` tooltip line, `FB-088` opt-in `AH supply` tooltip line, `FB-087` `/aux price reset <item>`, and `FB-054` sortable container `Slots` column.
+
+**Released (`auxForever Companion v1.0.3` on 2026-12-09 on `TylerHampton/aux-forever-companion` `main`, PR #9, Release run `48472591248`, tag `v1.0.3`):**
+- `auxForeverCompanion.exe` (SHA-256 `518aa7d017382729598d854f936395145ad7fd7e5721be7530e29bfe4f2edd64`). Publishes optional `app_version` inside `data/index.json` (zero new network hosts, Manual Only still silent at startup) and shows an optional gold `Update vX.Y.Z` button in the title bar when a newer release exists. `11/11` Python tests, `21/21` C# tests, and Windows `.NET Framework 4.8` CI build passed.
 
 **Released (`auxForever Companion v1.0.2` on 2026-12-08 on `TylerHampton/aux-forever-companion` `main`, PR #4 `fd7c71f`, Release run `48219768570`, tag `v1.0.2`):**
 - Merged security hardening PR #4 (`fd7c71f`), enabled GitHub Actions SHA pinning
@@ -54,33 +57,19 @@ Companion `v1.0.1` and SignPath wording (Tyler can paste whenever convenient).
 `94100dd`, tag `v0.9.0.1`, CurseForge Beta `9771064`), and **0.9** on 2026-11-22 (`main` `4c4d3a9`,
 tag `v0.9`, CurseForge Beta `9747981`).
 
-**Next step (2026-12-08):**
-- Tyler tests `0.10.0.2 build 1` (`TESTING.md`) in game (`/reload` enough); if all checks pass,
-  merge `gemini/0.10.0.2` -> `main` and trigger Release workflow (`v0.10.0.2`).
-- After `0.10.0.2` ships, fold back into `0.10.1` (`gemini/0.10.1` / `gemini/0.10.0.2`):
-  - Rebase/merge `main` into `gemini/0.10.1` once `0.10.0.2` releases.
-  - Sniper speedups + Companion App `market` pre-filter (`E10` / `E11a` / `E11b` in
-    `docs/sniper-research-pointblanksniper.md`).
-  - History pop-out (`FB-069`, `FB-074`, `FB-030`, Option A approved), Posting rules (`FB-031`),
-    Buy-all-in-tier keybind (`FB-075`), Live scan interval (`FB-084`), Waylaid Crate Favor/Writs
-    (`FB-059`/`FB-042`/`FB-020`), and BagPad / crate addon outreach (`FB-078`).
-
-**After `0.10.0.1` (`0.10.1` and side items):**
-- **History pop-out (`FB-069`, `FB-074`, `FB-030`):** Option A floating pop-out already approved
-  by Tyler on 2026-11-29 (`docs/mockups/history-popout-2026-11-29.html`). Top-right **History**
-  button + `/aux history`, **Ledger** first (clean 3 summary cards + Trades/By Item table, no
-  Ledger chart, 180d trim, opt-in Your Avg Buy tooltip switch), **Price History** second (30d daily
-  history pending Full Scan memory check, Supply bars, Usual & Your Avg Buy overlays, Follow
-  selection toggle).
-- **Posting rules based on usual price (`FB-031`):** sleeker floor/normal/ceiling UX (mockup first;
-  visual price ladder notes in `docs/tsm-research-4.15.md`).
-- **Buy-all-in-tier commodity keybind (`FB-075`), Live scan interval (`FB-084`), Auctions polish,
-  and Waylaid Crate Favor / Writs (`FB-059`, `FB-042`, `FB-020`, pending in-game turn-in screenshots
-  + mockup).**
-- **BagPad Forever outreach (`FB-078`, zero code):** short message to `TheFerdinandGamer` with our
-  `docs/api.md` `AuxForeverAPI` snippet.
-- **Parked for `0.11` (final beta before `1.0`):** Recipe profit list (`FB-079`), Neutral AH
-  (pending E2), Full scan / Sniper speed pass, 1.0 readiness (`docs/roadmap.md`).
+**Next step (2026-12-09):**
+- Start next feature branch from `main` for queued post-`0.10.1` work (optional CurseForge description page refresh for History Pop-Out whenever Tyler is ready):
+  - **Posting rules based on usual price (`FB-031`):** sleeker floor/normal/ceiling UX (mockup first;
+    visual price ladder notes in `docs/tsm-research-4.15.md`).
+  - **Buy-all-in-tier commodity keybind (`FB-075`), Live scan interval (`FB-084`), Auctions polish,
+    and Waylaid Crate Favor / Writs (`FB-059`, `FB-042`, `FB-020`, pending in-game turn-in screenshots
+    + mockup).**
+  - **Sniper speedups + Companion App `market` pre-filter (`E10` / `E11a` / `E11b` in
+    `docs/sniper-research-pointblanksniper.md`).**
+  - **BagPad Forever outreach (`FB-078`, zero code):** short message to `TheFerdinandGamer` with our
+    `docs/api.md` `AuxForeverAPI` snippet.
+  - **Parked for `0.11` (final beta before `1.0`):** Recipe profit list (`FB-079`), Neutral AH
+    (pending E2), Full scan / Sniper speed pass, 1.0 readiness (`docs/roadmap.md`).
 
 **TSM 4.15.9 & Desktop App research complete (2026-11-24, `docs/tsm-research-4.15.md`):**
 - Studied all 9 active public `TradeSkillMaster` GitHub repos AND TSM 4.15.9's Forever addon

@@ -67,10 +67,11 @@ do
     end)
 end
 
--- the top bar: tabs, then the Settings, Full scan and Blizzard UI buttons
+-- the top bar: tabs, then the History, Settings, Full scan and Blizzard UI buttons
 local function top_bar()
     local items = {}
     for _, tab in ipairs(tabs._tabs) do tinsert(items, tab) end
+    tinsert(items, history_button)
     tinsert(items, settings_button)
     tinsert(items, scan_button)
     tinsert(items, blizzard_button)

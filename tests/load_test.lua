@@ -79,6 +79,22 @@ local function new_frame(name)
       if G.__geometry and (k == 'GetRight' or k == 'GetLeft' or k == 'GetTop' or k == 'GetBottom') then return G.__geometry.edge end
       return 10
     end end
+    if k == 'CreateLine' then return function()
+      local l = new_frame()
+      l.__type = 'Line'
+      l.SetThickness = function(line, th) line.__thickness = th end
+      l.GetThickness = function(line) return line.__thickness or 1 end
+      l.SetStartPoint = function(line, pt, rel, x, y)
+        if type(rel) ~= 'table' then error('Line:SetStartPoint requires 4 args with non-nil relativeTo region', 2) end
+        line.__start = {pt, rel, x or 0, y or 0}
+      end
+      l.SetEndPoint = function(line, pt, rel, x, y)
+        if type(rel) ~= 'table' then error('Line:SetEndPoint requires 4 args with non-nil relativeTo region', 2) end
+        line.__end = {pt, rel, x or 0, y or 0}
+      end
+      l.SetColorTexture = function(line, ...) line.__line_color = {...} end
+      return l
+    end end
     if k:match('^Get') or k:match('^Create') then return function() return new_frame() end end
     return function() end
   end })
@@ -196,7 +212,22 @@ local function wow_format(fmt, ...)
   return real_string_format(fmt, ...)
 end
 G.strmatch = string.match; G.strfind = string.find; G.strsub = string.sub; G.strlower = string.lower; G.strupper=string.upper; G.strlen=string.len; G.format=wow_format; G.gsub=string.gsub; G.tinsert=table.insert; G.tremove=table.remove; G.sort=table.sort; G.floor=math.floor; G.ceil=math.ceil; G.max=math.max; G.min=math.min; G.abs=math.abs; G.mod=math.fmod; G.sin=math.sin
-G.hooksecurefunc = function() end; G.FauxScrollFrame_Update = function() end; G.FauxScrollFrame_GetOffset = function() return 0 end; G.FauxScrollFrame_SetOffset=function() end; G.FauxScrollFrame_OnVerticalScroll=function() end
+G.TakeInboxMoney = function() end; G.TakeInboxItem = function() end; G.AutoLootMailItem = function() end
+G.GetInboxHeaderInfo = function() return nil end; G.GetInboxInvoiceInfo = function() return nil end; G.GetInboxItemLink = function() return nil end
+G.AUCTION_EXPIRED_MAIL_SUBJECT = 'Auction expired: %s'; G.AUCTION_REMOVED_MAIL_SUBJECT = 'Auction canceled: %s'
+G.hooksecurefunc = function(tbl, name, fn)
+  if type(tbl) == 'string' then tbl, name, fn = G, tbl, name end
+  if type(tbl) == 'table' and type(name) == 'string' and type(fn) == 'function' then
+    local orig = tbl[name]
+    tbl[name] = function(...)
+      local ret
+      if orig then ret = {orig(...)} end
+      fn(...)
+      if ret then return unpack(ret) end
+    end
+  end
+end
+G.FauxScrollFrame_Update = function() end; G.FauxScrollFrame_GetOffset = function() return 0 end; G.FauxScrollFrame_SetOffset=function() end; G.FauxScrollFrame_OnVerticalScroll=function() end
 G.IsShiftKeyDown = function() return false end; G.IsAltKeyDown = G.IsShiftKeyDown; G.IsControlKeyDown = G.IsShiftKeyDown
 G.PlaySound = function() end; G.ClearCursor = function() end; G.StaticPopup_Show = function() end; G.StaticPopup_Hide = function() end
 G.GameTooltip_SetDefaultAnchor = function() end; G.GameTooltip_ShowCompareItem = function() end
@@ -2360,7 +2391,7 @@ try('/aux memory', function()
   check('memory report in MB with the history size', report:find('uses 3.5 MB of memory; price history for %d+ items') ~= nil)
   check('memory report says what is left after a cleanup', report:find('After a cleanup: 3.5 MB', 1, true) ~= nil)
   local detail = slash.memory_detail()
-  check('memory detail: one line per store', #detail == 7 and detail[1]:find('^Sniper: %d+ items known') ~= nil and detail[6]:find('^Inventory: %d+ characters') ~= nil and detail[7]:find('^Events: %d+ listeners') ~= nil)
+  check('memory detail: one line per store', #detail == 8 and detail[1]:find('^Sniper: %d+ items known') ~= nil and detail[6]:find('^Inventory: %d+ characters') ~= nil and detail[7]:find('^Ledger: %d+ trades') ~= nil and detail[8]:find('^Events: %d+ listeners') ~= nil)
   G.UpdateAddOnMemoryUsage, G.GetAddOnMemoryUsage = nil, nil
 end)
 
@@ -3194,9 +3225,9 @@ try('price data 0.5', function()
   h.write_record('9004:0', {day = today - 1, low = 50, points = {}})
   check('price: a day without a complete view keeps its lowest', h.read_record('9004:0').points[1].value == 50)
   local many = {}
-  for d = 1, 20 do tinsert(many, {day = today - 1 - d, value = d}) end
+  for d = 1, 35 do tinsert(many, {day = today - 1 - d, value = d}) end
   h.write_record('9005:0', {day = today - 1, low = 7, points = many})
-  check('price: at most 14 past days are kept', #h.read_record('9005:0').points == 14)
+  check('price: at most 30 past days are kept', #h.read_record('9005:0').points == 30)
 
   -- the age of a price: seen today, or how many days since the newest day
   local _, age = h.value_and_age('9001:0')
@@ -3971,10 +4002,10 @@ try('0.6: settings', function()
   local keys = {}
   for _, box in ipairs(a.tooltip_boxes) do keys[box.key] = true end
   local all = true
-  for _, k in ipairs{'value', 'usually', 'usual', 'daily', 'listed', 'merchant_sell', 'merchant_buy', 'disenchant_value', 'disenchant_distribution', 'crate', 'stack', 'inventory', 'money_icons'} do
+  for _, k in ipairs{'value', 'usually', 'usual', 'daily', 'listed', 'avg_buy', 'merchant_sell', 'merchant_buy', 'disenchant_value', 'disenchant_distribution', 'crate', 'stack', 'inventory', 'money_icons'} do
     if not keys[k] then all = false end
   end
-  check('settings: every /aux tooltip line has a box', all and #a.tooltip_boxes == 13)
+  check('settings: every /aux tooltip line has a box', all and #a.tooltip_boxes == 14)
   local box = a.tooltip_boxes[1]
   local checked
   local own_set_checked = rawget(box, 'SetChecked')
@@ -7814,14 +7845,14 @@ try('0.9 build 3: Option B tooltips, aligned crafting hover, and T1-T6 wording',
   local sniper_src = io.open('tabs/sniper/frame.lua'):read('*a')
   check('0.9b3: T6 Sniper empty message trimmed', sniper_src:find('No deals yet. Watching ', 1, true) ~= nil and sniper_src:find('the auction house (gray items skipped)', 1, true) ~= nil)
 
-  -- Settings gear popup height: 474 normal, 502 when Theme reload is waiting (adds Companion App prices row)
+  -- Settings gear popup height: 536 (adds Your Avg Buy row, still cleanly inside MIN_HEIGHT = 549)
   local other = THEME == 'new' and 'classic' or 'new'
   local popup_h
   rawset(a.settings_popup, 'SetHeight', function(_, v) popup_h = v end)
   a.refresh_settings()
-  check('0.9b3: AH Settings popup height is 502 normally', popup_h == 502)
+  check('0.9b3: AH Settings popup height is 536 normally', popup_h == 536)
   a.look_buttons[other].__scripts.OnClick(a.look_buttons[other])
-  check('0.9b3: AH Settings popup height stays 502 with Theme reload waiting', popup_h == 502)
+  check('0.9b3: AH Settings popup height stays 536 with Theme reload waiting', popup_h == 536)
   a.look_buttons[THEME].__scripts.OnClick(a.look_buttons[THEME])
   rawset(a.settings_popup, 'SetHeight', nil)
 end)
@@ -9934,6 +9965,390 @@ try('0.10.0.2 build 1: FB-092 FB-089 FB-091 FB-085 FB-086 FB-087 FB-088 FB-054',
   search.current_search().records = {}
   tbl:SetDatabase({})
 
+  for i = #saved, 1, -1 do rawset(saved[i][1], saved[i][2], saved[i][3]) end
+end)
+
+-- 0.10.1: History pop-out window (Ledger + 30-day Price History graphs + Your Avg Buy tooltip)
+try('0.10.1 History pop-out, Ledger, 30-day series, and Your Avg Buy tooltip', function()
+  local require = loadstring("select(2, ...) 'aux.test'; return require")('auxForever', addon)
+  local a = loadstring("select(2, ...) 'aux'; return _M")('auxForever', addon)
+  local gui = require 'aux.gui'
+  local hist = require 'aux.core.history'
+  local ledger = require 'aux.core.ledger'
+  local hf = require 'aux.gui.history_frame'
+  local bar = require 'aux.gui.buy_bar'
+  local search = loadstring("select(2, ...) 'aux.tabs.search'; return _M")('auxForever', addon)
+
+  local saved = {}
+  local function set(t, k, v)
+    tinsert(saved, {t, k, rawget(t, k)})
+    rawset(t, k, v)
+  end
+
+  local function plain(s) return (tostring(s or ''):gsub('|c%x%x%x%x%x%x%x%x', ''):gsub('|r', ''):gsub('FONT_COLOR_CODE_CLOSE', '')) end
+
+  -- 1. 30-day history.MAX_POINTS, read-only daily_series, and 14-day usual compatibility
+  check('0.10.1: history.MAX_POINTS is 30 and USUAL_MAX_POINTS is 14',
+    hist.MAX_POINTS == 30 and hist.USUAL_MAX_POINTS == 14)
+
+  local now_day = hist.today()
+  local pts = {}
+  for d = 1, 25 do
+    tinsert(pts, format('%d@%d@%d', now_day - d, d <= 14 and 100 or 90000, 50 + d))
+  end
+  a.faction_data.history['991001:0'] = format('%d#95#105#80#%s#%d', now_day, table.concat(pts, ';'), time() - 120)
+  hist.invalidate_cache()
+  local usual_val = hist.value('991001:0')
+  check('0.10.1: compute_value uses newest 14 points so older days (15-25) do not skew Sniper usual',
+    usual_val == 100)
+
+  local series30 = hist.daily_series('991001:0', 30)
+  local series14 = hist.daily_series('991001:0', 14)
+  check('0.10.1: daily_series returns 26 points for 30d and 14 points for 14d ascending',
+    #series30 == 26 and #series14 == 14 and series30[1].day < series30[#series30].day and series30[#series30].day == now_day)
+
+  local before_nil = a.faction_data.history['991099:0']
+  local empty_series = hist.daily_series('991099:0', 30)
+  check('0.10.1: daily_series stays read-only and never writes SavedVariables for unknown items',
+    #empty_series == 0 and a.faction_data.history['991099:0'] == nil and before_nil == nil)
+
+  -- Verify Companion today data merges cleanly when fresher than local or absent locally
+  local comp_data = {
+    version = 1,
+    region = 'us',
+    updated = time() - 30,
+    markets = {
+      ['normal-alliance'] = {
+        updated = time() - 30,
+        count = 1,
+        items = {[991002] = {250, 210, 240, 420, 14}},
+      },
+    },
+  }
+  local prev_region = rawget(G, 'GetCurrentRegionName')
+  local prev_faction = rawget(G, 'UnitFactionGroup')
+  local prev_rule = C_GameRules and rawget(C_GameRules, 'IsGameRuleActive')
+  rawset(G, 'GetCurrentRegionName', function() return 'US' end)
+  rawset(G, 'UnitFactionGroup', function() return 'Alliance' end)
+  if C_GameRules then rawset(C_GameRules, 'IsGameRuleActive', function() return false end) end
+  set(G, 'AUX_COMPANION_DATA', comp_data)
+  hist.invalidate_cache()
+  local comp_series = hist.daily_series('991002:0', 30)
+  check('0.10.1: daily_series merges Companion today market and supply when no local entry exists',
+    #comp_series == 1 and comp_series[1].market == 250 and comp_series[1].low == 210 and comp_series[1].units == 420)
+  rawset(G, 'AUX_COMPANION_DATA', nil)
+  rawset(G, 'GetCurrentRegionName', prev_region)
+  rawset(G, 'UnitFactionGroup', prev_faction)
+  if C_GameRules then rawset(C_GameRules, 'IsGameRuleActive', prev_rule) end
+  hist.invalidate_cache()
+
+  -- 2. Mock GetItemInfo / C_Item / inbox for Ledger + UI tests
+  local fake_bags = {[991001] = 20, [991002] = 0, [991003] = 2}
+  set(G, 'GetItemInfo', function(id)
+    local num = tonumber(tostring(id):match('(%d+)'))
+    if num == 991001 then
+      return 'Swiftthistle', '|cffffffff|Hitem:991001::::::0:0|h[Swiftthistle]|h|r', 1, 10, 1, 'Trade Goods', 'Herb', 20, '', 13456, 5
+    elseif num == 991002 then
+      return 'Linen Cloth', '|cffffffff|Hitem:991002::::::0:0|h[Linen Cloth]|h|r', 1, 5, 1, 'Trade Goods', 'Cloth', 20, '', 132889, 13
+    elseif num == 991003 then
+      return 'Medicine Staff', '|cff1eff00|Hitem:991003::::::0:0|h[Medicine Staff of the Wolf]|h|r', 2, 25, 20, 'Weapon', 'Staves', 1, 'INVTYPE_2HWEAPON', 135145, 500
+    end
+  end)
+  set(C_Item, 'GetItemCount', function(id) return fake_bags[id] or 0 end)
+  a.account_data.item_ids['swiftthistle'] = 991001
+  a.account_data.item_ids['linen cloth'] = 991002
+  a.account_data.item_ids['medicine staff'] = 991003
+  tinsert(a.account_data.auctionable_items, 'swiftthistle')
+  tinsert(a.account_data.auctionable_items, 'linen cloth')
+  tinsert(a.account_data.auctionable_items, 'medicine staff')
+  a.sort_item_names(a.account_data.auctionable_items)
+
+  ledger.clear()
+
+  -- Ledger: immediate AH commodity buy + mailbox buyer dedup vs Blizzard/won-bid buy
+  ledger.record_ah_buy('991001:0', 10, 4000) -- 4s total = 400c each
+  ledger.record_ah_buy('991001:0', 10, 2000) -- 2s total = 200c each (Smart Avg Buy for 20 stock = 300c)
+  local avg_u, own_q, match_q = ledger.smart_avg_buy('991001:0')
+  check('0.10.1: Smart Avg Buy weights newest owned units accurately',
+    avg_u == 300 and own_q == 20 and match_q == 20)
+
+  -- When stock increases and a newer purchase happens, Smart Avg Buy weights newest N owned units
+  fake_bags[991001] = 10 -- own 10, oldest 400c lot ignored; newest buy is 10 @ 200c
+  local avg_u2 = ledger.smart_avg_buy('991001:0')
+  check('0.10.1: Smart Avg Buy drops older buys beyond current owned count',
+    avg_u2 == 200)
+  fake_bags[991001] = 0 -- 0 owned falls back across all buys (300c)
+  local avg_zero, own_zero = ledger.smart_avg_buy('991001:0')
+  check('0.10.1: Smart Avg Buy falls back to all buys when stock is 0',
+    avg_zero == 300 and own_zero == 0)
+  fake_bags[991001] = 20
+
+  -- Test AH gear buyout recording through place_bid
+  set(C_AuctionHouse, 'PlaceBid', function() end)
+  local prev_money = GetMoney
+  set(G, 'GetMoney', function() return 9999999 end)
+  local gear_bought_cb
+  a.place_bid(99001, 50000, function() gear_bought_cb = true end, nil, {item_key = '991003:of the wolf', quantity = 1})
+  fire('AUCTION_HOUSE_PURCHASE_COMPLETED', 99001)
+  tick()
+  check('0.10.1: place_bid buyout records gear purchase in Ledger immediately',
+    gear_bought_cb and #ledger.transactions{item_key = '991003:of the wolf'} == 1)
+
+  -- Test mailbox capture: buyer dedup, non-aux won buy, temp invoice ignored, seller payout + sale hint,
+  -- Probe H2 expired mail (nil invoiceType), cancelled mail dedup, and MAIL_FAILED rollback
+  ledger.add_sale_hint('Medicine Staff of the Wolf', '991003:of the wolf', 90000)
+  local inbox = {}
+  set(G, 'GetInboxNumItems', function() return #inbox end)
+  set(G, 'GetInboxHeaderInfo', function(idx)
+    local m = inbox[idx]
+    if not m then return end
+    return nil, nil, m.sender or 'Auction House', m.subject, m.money or 0, m.cod or 0, m.days or 29, m.items or 0
+  end)
+  set(G, 'GetInboxInvoiceInfo', function(idx)
+    local m = inbox[idx]
+    if not m or not m.inv then return end
+    local inv = m.inv
+    return inv.type, inv.itemName, inv.player, inv.bid, inv.buyout, inv.deposit, inv.consignment, nil, nil, nil, inv.count
+  end)
+  set(G, 'GetInboxItem', function(idx, a_idx)
+    local m = inbox[idx]
+    local att = m and m.att and m.att[a_idx]
+    if not att then return end
+    return att.name, att.id, nil, att.count, 1, true, att.is_currency
+  end)
+  set(G, 'GetInboxItemLink', function(idx, a_idx)
+    local m = inbox[idx]
+    local att = m and m.att and m.att[a_idx]
+    return att and att.link or nil
+  end)
+
+  fire('MAIL_SHOW')
+  -- 1) Matching buyer mail from earlier AH purchase -> deduped (no duplicate row)
+  inbox[1] = {
+    subject = 'Auction won: Swiftthistle (10)', money = 0, items = 1,
+    inv = {type = 'buyer', itemName = 'Swiftthistle', player = 'SellerA', bid = 2000, count = 10},
+    att = {{name = 'Swiftthistle', id = 991001, count = 10}},
+  }
+  -- 2) Non-aux / won-bid buyer mail (20 Linen Cloth across two stack attachments = 20 qty) -> recorded!
+  inbox[2] = {
+    subject = 'Auction won: Linen Cloth (20)', money = 0, items = 2,
+    inv = {type = 'buyer', itemName = 'Linen Cloth', player = 'SellerB', bid = 1000, count = 1},
+    att = {{name = 'Linen Cloth', id = 991002, count = 10}, {name = 'Linen Cloth', id = 991002, count = 10}},
+  }
+  -- 3) Temp pending sale invoice -> MUST be ignored
+  inbox[3] = {
+    subject = 'Sale Pending: Medicine Staff of the Wolf', money = 0,
+    inv = {type = 'seller_temp_invoice', itemName = 'Medicine Staff of the Wolf', player = 'BuyerX', bid = 90000, deposit = 500, consignment = 4500},
+  }
+  -- 4) Completed seller invoice -> net revenue = bid - consignment = 85500 + resolves suffix via hint!
+  inbox[4] = {
+    subject = 'Auction successful: Medicine Staff of the Wolf', money = 86000,
+    inv = {type = 'seller', itemName = 'Medicine Staff of the Wolf', player = 'BuyerX', bid = 90000, deposit = 500, consignment = 4500, count = 1},
+  }
+  -- 5) Probe H2 [Seen]: expired auction mail (nil invoice, money 0, subject prefix)
+  inbox[5] = {
+    subject = 'Auction expired: Swiftthistle (5)', money = 0, items = 1,
+    att = {{name = 'Swiftthistle', id = 991001, count = 5}},
+  }
+  -- 6) Cancelled auction mail (from Blizzard UI without AH cancel token)
+  inbox[6] = {
+    subject = 'Auction canceled: Medicine Staff of the Wolf', money = 0, items = 1,
+    att = {{name = 'Medicine Staff of the Wolf', id = 991003, count = 1, link = '|cff1eff00|Hitem:991003::::::0:0|h[Medicine Staff of the Wolf]|h|r'}},
+  }
+
+  local tx_before_dedup = #ledger.transactions{}
+  TakeInboxItem(1, 1); fire('MAIL_SUCCESS') -- deduped
+  check('0.10.1: matching buyer mail deduplicates already-recorded AH buy', #ledger.transactions{} == tx_before_dedup)
+
+  AutoLootMailItem(2); fire('MAIL_FAILED') -- blocked by full bags -> MUST NOT record
+  check('0.10.1: MAIL_FAILED discards pending loot without recording', #ledger.transactions{item_key = '991002:0'} == 0)
+
+  AutoLootMailItem(2); fire('MAIL_SUCCESS') -- succeeds -> records 20 Linen Cloth buy
+  local linen_tx = ledger.transactions{item_key = '991002:0'}
+  check('0.10.1: non-aux buyer mail sums split attachments on success', #linen_tx == 1 and linen_tx[1].qty == 20 and linen_tx[1].total == 1000)
+
+  TakeInboxMoney(3); fire('MAIL_SUCCESS') -- seller_temp_invoice ignored
+  TakeInboxMoney(4); fire('MAIL_SUCCESS') -- seller resolved to 991003:of the wolf @ net 85500
+  local staff_sales = ledger.transactions{item_key = '991003:of the wolf', kind = 'S'}
+  check('0.10.1: seller_temp_invoice ignored and seller invoice records net revenue via suffix hint',
+    #staff_sales == 1 and staff_sales[1].total == 85500 and staff_sales[1].profit == 35500)
+
+  -- Probe H2 expired + AH cancel dedup vs mailbox cancel
+  TakeInboxItem(5, 1); fire('MAIL_SUCCESS')
+  ledger.record_ah_cancel('991003:of the wolf')
+  inbox[7] = {
+    subject = 'Auction canceled: Medicine Staff of the Wolf', money = 0, items = 1, days = 28,
+    att = {{name = 'Medicine Staff of the Wolf', id = 991003, count = 1, link = '|cff1eff00|Hitem:991003::::::0:0|h[Medicine Staff of the Wolf]|h|r'}},
+  }
+  TakeInboxItem(6, 1); fire('MAIL_SUCCESS') -- consumes AH cancel token -> total cancels stays 1
+  TakeInboxItem(7, 1); fire('MAIL_SUCCESS') -- extra Blizzard UI cancel -> increments to 2
+  local exp_sw, canc_sw = ledger.item_counts('991001:0')
+  local exp_st, canc_st = ledger.item_counts('991003:of the wolf')
+  check('0.10.1: expired mail (Probe H2 nil invoice) and cancel mail (with dedup) count cleanly',
+    exp_sw == 1 and canc_sw == 0 and exp_st == 0 and canc_st == 2)
+
+  -- 180-day auto-trim check
+  local lstore = a.faction_data.ledger
+  tinsert(lstore.tx, 1, format('%.0f|B|991002:0|5|10|50|Hero|', time() - 181 * 86400))
+  local trimmed = ledger.trim(time())
+  check('0.10.1: ledger.trim drops entries older than 180 days', trimmed >= 1)
+
+  -- 3. Opt-in Your Avg Buy tooltip switch (default off; syncs across Settings & /aux tooltip avg buy)
+  check('0.10.1: tooltip.avg_buy starts false (opt-in)', a.character_data.tooltip.avg_buy == false)
+  local prev_addline = rawget(GameTooltip, 'AddLine')
+  local tip_lines = {}
+  local function reset_tip()
+    tip_lines = {}
+    GameTooltip.AddLine = function(_, line)
+      local txt = plain(line)
+      tinsert(tip_lines, txt)
+    end
+  end
+  local tt = loadstring("select(2, ...) 'aux.core.tooltip'; return _M")('auxForever', addon)
+  local swift_link = '|cffffffff|Hitem:991001::::::0:0|h[Swiftthistle]|h|r'
+  for _, k in ipairs{'ITEM_BIND_ON_PICKUP', 'ITEM_BIND_QUEST', 'ITEM_SOULBOUND'} do set(G, k, k) end
+  rawset(AuxTooltip, 'NumLines', function() return 0 end)
+  reset_tip()
+  tt.extend_tooltip(GameTooltip, swift_link, 1)
+  local saw_off = false
+  for _, l in ipairs(tip_lines) do if l:find('^Your Avg Buy:') then saw_off = true end end
+  SlashCmdList.AUX('tooltip avg buy on')
+  reset_tip()
+  tt.extend_tooltip(GameTooltip, swift_link, 1)
+  local avg_one
+  for _, l in ipairs(tip_lines) do if l:find('^Your Avg Buy:') then avg_one = l end end
+  reset_tip()
+  tt.extend_tooltip(GameTooltip, swift_link, 5)
+  local avg_line
+  for _, l in ipairs(tip_lines) do if l:find('^Your Avg Buy:') then avg_line = l end end
+  rawset(AuxTooltip, 'NumLines', nil)
+  check('0.10.1: Your Avg Buy line appears only when enabled and scales by quantity',
+    not saw_off and a.character_data.tooltip.avg_buy == true and avg_one == 'Your Avg Buy: 3' and avg_line == 'Your Avg Buy: 15')
+  SlashCmdList.AUX('tooltip avg buy off')
+  rawset(GameTooltip, 'AddLine', prev_addline)
+
+  -- 4. History Pop-Out UI: top-bar button, default Ledger, By Item click -> Price History, 14d/30d,
+  -- CreateLine chart geometry, overlays, Follow selection, /aux history, and Classic look clean.
+  check('0.10.1: top-bar History button exists and History pop-out starts hidden',
+    a.history_button ~= nil and hf.frame ~= nil and hf.is_shown() == false)
+  hf.open_item('991002:0', false) -- start on Price first, then close and reopen via button to prove Ledger-first rule
+  hf.close()
+  a.history_button:Click()
+  check('0.10.1: clicking top-bar History button always opens Ledger first',
+    hf.is_shown() == true and hf.ledger_panel:IsShown() == true and hf.price_panel:IsShown() == false and hf.tab_ledger.indicator:IsShown() == true)
+
+  -- Verify KPI summary and By Item click through to Price History
+  check('0.10.1: Ledger KPIs reflect sales, buys, and net flow',
+    plain(hf.kpi_cards.earned.value.__text):find('8g 55s', 1, true) ~= nil
+    and plain(hf.kpi_cards.spent.value.__text):find('5g 70s', 1, true) ~= nil)
+  hf.ledger_view_buttons.by_item:Click()
+  local staff_row
+  for _, r in ipairs(hf.ledger_listing.rowData or {}) do
+    if r.item_key == '991003:of the wolf' then staff_row = r end
+  end
+  check('0.10.1: Ledger By Item aggregates Expired/Cancelled and profit cleanly',
+    staff_row ~= nil and plain(staff_row.cols[6].value) == '0 / 2')
+  hf.ledger_listing.handlers.OnClick(hf.ledger_listing, staff_row)
+  check('0.10.1: clicking Ledger row opens Price History for that item with Back to Ledger shown',
+    hf.price_panel:IsShown() == true and hf.back_button:IsShown() == true)
+  hf.back_button:Click()
+  check('0.10.1: Back to Ledger returns cleanly to Ledger',
+    hf.ledger_panel:IsShown() == true and hf.back_button:IsShown() == false)
+
+  -- /aux history <item> opens Price History with 30-day CreateLine chart & hover tip
+  SlashCmdList.AUX('history Swiftthistle')
+  local shown_lines = 0
+  for _, seg in ipairs(hf.chart_lines) do if seg:IsShown() then shown_lines = shown_lines + 1 end end
+  local shown_bars = 0
+  for _, bar_t in ipairs(hf.chart_bars) do if bar_t:IsShown() then shown_bars = shown_bars + 1 end end
+  check('0.10.1: /aux history <item> draws 25 CreateLine segments and 26 supply bars for 26-day data',
+    hf.price_panel:IsShown() == true and shown_lines == 25 and shown_bars == 26
+    and hf.chart_lines[1].__start ~= nil and type(hf.chart_lines[1].__start[2]) == 'table'
+    and hf.chart_usual_line:IsShown() == true and hf.chart_avg_line:IsShown() == true)
+
+  hf.range_buttons[14]:Click()
+  local lines14 = 0
+  for _, seg in ipairs(hf.chart_lines) do if seg:IsShown() then lines14 = lines14 + 1 end end
+  check('0.10.1: switching 30d -> 14d draws 13 segments', lines14 == 13)
+  hf.range_buttons[30]:Click()
+
+  hf.overlay_buttons.usual:Click()
+  check('0.10.1: Usual overlay toggle hides Usual reference line', hf.chart_usual_line:IsShown() == false)
+  hf.overlay_buttons.usual:Click()
+
+  hf.show_tip_for_index(1)
+  check('0.10.1: hovering chart slice shows crosshair, dot, and Market/Low/Listed tooltip',
+    hf.chart_tip:IsShown() == true and plain(hf.chart_tip.detail.__text):find('Market:', 1, true) ~= nil and plain(hf.chart_tip.detail.__text):find('Listed:', 1, true) ~= nil)
+
+  -- Follow AH selection vs Pinned lock
+  a.account_data.history_follow = true
+  search.current_search().table:SetSelectedRecord() -- sanity
+  hf.on_ah_selection('991002:0')
+  check('0.10.1: Follow selection switches Price History chart when AH selection changes',
+    plain(hf.kpi_cards.usual.title.__text):find('Usual', 1, true) ~= nil and hf.chart_lines[1]:IsShown() == false) -- 991002 has 0 local points here
+  hf.follow_button:Click() -- lock/pin
+  check('0.10.1: Follow button locks to Pinned state',
+    a.account_data.history_follow == false and hf.follow_button:GetText() == 'Pinned (locked)')
+  hf.on_ah_selection('991001:0')
+  local lines_while_pinned = 0
+  for _, seg in ipairs(hf.chart_lines) do if seg:IsShown() then lines_while_pinned = lines_while_pinned + 1 end end
+  check('0.10.1: Pinned chart ignores AH selection changes until unlocked', lines_while_pinned == 0)
+
+  -- Classic theme check: no theme_error during load/recolor
+  check('0.10.1: History UI caused no Classic theme error', gui.theme_error == nil)
+
+  -- 0.10.1 build 2 regressions: row re-anchoring after SetColInfo, opaque pop-out backdrop, capped 1d chart bar
+  local listing_mod = require 'aux.gui.listing'
+  local lhost = new_frame()
+  rawset(lhost, 'GetHeight', function() return 200 end)
+  local ltest = listing_mod.new(lhost, 22)
+  rawset(ltest, 'GetHeight', function() return 200 end)
+  rawset(ltest.contentFrame, 'GetLeft', function() return 0 end)
+  rawset(ltest.contentFrame, 'GetRight', function() return 500 end)
+  ltest:Update() -- builds rows at headHeight == 0 (y == -2)
+  local r1 = ltest.rows[1]
+  local row1_y
+  if r1 then
+    rawset(r1, 'SetPoint', function(_, pt, _, y) if pt == 'TOPLEFT' then row1_y = y end end)
+  end
+  ltest:SetColInfo{{name = 'Time', width = 1, align = 'LEFT', headAlign = 'LEFT'}}
+  check('0.10.1 build 2: listing re-anchors existing rows below headers when SetColInfo adds headers',
+    r1 ~= nil and ltest.cellPad == 6 and row1_y == -29 and r1.headHeight == 27 and hf.ledger_listing.headHeight == 27)
+
+  local hist_alpha
+  local orig_hf_bg = rawget(hf.frame, 'SetBackdropColor')
+  rawset(hf.frame, 'SetBackdropColor', function(self, r, g, b, al)
+    hist_alpha = al
+    if orig_hf_bg then orig_hf_bg(self, r, g, b, al) end
+  end)
+  local prev_opac = a.account_data.background_opacity
+  a.set_background_opacity(0.5)
+  local hf_stays_opaque = hist_alpha == nil
+  a.set_background_opacity(prev_opac or 1)
+  rawset(hf.frame, 'SetBackdropColor', orig_hf_bg)
+  check('0.10.1 build 2: floating History window stays opaque regardless of AH background opacity slider', hf_stays_opaque)
+
+  local bar1_w
+  local b1 = hf.chart_bars[1]
+  local orig_b1_sz = rawget(b1, 'SetSize')
+  rawset(b1, 'SetSize', function(_, bw, bh) bar1_w = bw end)
+  hist.record_view('991004:0', {180, 1, 200, 2})
+  hist.invalidate_cache()
+  hf.open_item('991004:0', false)
+  check('0.10.1 build 2: 1-day Price History caps supply bar width <= 22px',
+    bar1_w ~= nil and bar1_w <= 22 and hf.chart_bars[1]:IsShown() == true)
+  rawset(b1, 'SetSize', orig_b1_sz)
+  a.faction_data.history['991004:0'] = nil
+
+  -- Cleanup test fixtures before timing & fuzz suites
+  hf.close()
+  a.account_data.history_follow = true
+  a.character_data.tooltip.avg_buy = false
+  ledger.clear()
+  a.faction_data.history['991001:0'] = nil
+  a.faction_data.history['991002:0'] = nil
+  a.faction_data.history['991003:of the wolf'] = nil
+  hist.invalidate_cache()
   for i = #saved, 1, -1 do rawset(saved[i][1], saved[i][2], saved[i][3]) end
 end)
 

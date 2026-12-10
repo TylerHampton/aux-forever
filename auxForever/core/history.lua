@@ -3,6 +3,7 @@ select(2, ...) 'aux.core.history'
 local aux = require 'aux'
 
 local persistence = require 'aux.util.persistence'
+local info = require 'aux.util.info'
 
 -- auxForever (0.5): better price data (docs/price-data.md, "Plan for 0.5").
 --
@@ -13,8 +14,8 @@ local persistence = require 'aux.util.persistence'
 --               (build 4; was the average of the cheapest 20%), recorded only from a complete view of
 --               the item (every auction of it was seen)
 --   units       how many units that complete view listed
---   points      up to 14 past days: day number, that day's price (its market price, or its lowest
---               price when no complete view was seen that day) and its units
+--   points      up to 30 past days (0.10.1; usual uses newest 14): day number, that day's price
+--               (its market price, or its lowest price when no complete view was seen that day) and its units
 --   seen        optional Unix timestamp of the latest recorded price (0.10.0.1; preserved across
 --               midnight rollovers so tooltips show exact minutes/hours/days even after /reload)
 -- The usual price ("Value") is the weighted median of the past days' prices; a day's weight halves
@@ -26,7 +27,8 @@ local history_schema = {'tuple', '#', {day='number'}, {low='number'}, {market='n
 local old_schema = {'tuple', '#', {next_push='number'}, {daily_min_buyout='number'}, {data_points={'list', ';', {'tuple', '@', {value='number'}, {time='number'}}}}}
 
 M.MARKET_SHARE = .05
-M.MAX_POINTS = 14
+M.MAX_POINTS = 30
+M.USUAL_MAX_POINTS = 14
 M.HALF_LIFE = 7
 -- a usual price whose newest data is this many days old is shown dimmed (legacy fallback threshold)
 M.OLD_DAYS = 7
@@ -580,7 +582,9 @@ local function compute_value(record)
 	end
 	local total_weight, weighted_values = 0, {}
 	local newest = points[1].day
-	for _, point in ipairs(points) do
+	local limit = min(#points, USUAL_MAX_POINTS)
+	for i = 1, limit do
+		local point = points[i]
 		local weight = .5 ^ ((newest - point.day) / HALF_LIFE)
 		total_weight = total_weight + weight
 		tinsert(weighted_values, { value = point.value, weight = weight })
@@ -1013,6 +1017,148 @@ function M.reset(item_key)
 	max_days_cache = nil
 	local has_comp = companion_entry(item_key) ~= nil
 	return had_local, has_comp
+end
+
+-- Read-only 14d/30d daily price and supply series for Price History charts (never mutates data).
+function M.daily_series(item_key, max_days)
+	local series = {}
+	if type(item_key) ~= 'string' or item_key == '' then
+		return series
+	end
+	local days = max(1, max_days or MAX_POINTS)
+	local now_day = today()
+	local cutoff = now_day - (days - 1)
+	local by_day = {}
+
+	local rec = data and type(data[item_key]) == 'string' and unpack_record(data[item_key]) or nil
+	if rec then
+		local cur_price = day_price(rec)
+		if rec.day and cur_price and rec.day >= cutoff and rec.day <= now_day then
+			by_day[rec.day] = {
+				day = rec.day,
+				age = now_day - rec.day,
+				market = cur_price,
+				low = rec.low or cur_price,
+				units = rec.market and (rec.units or 0) or 0,
+			}
+		end
+		for _, pt in ipairs(rec.points or empty) do
+			if pt.day and pt.value and pt.day >= cutoff and pt.day <= now_day and not by_day[pt.day] then
+				by_day[pt.day] = {
+					day = pt.day,
+					age = now_day - pt.day,
+					market = pt.value,
+					low = pt.value,
+					units = pt.units or 0,
+				}
+			end
+		end
+	end
+
+	local row, meta = companion_entry(item_key)
+	if row and meta and meta.day >= cutoff and meta.day <= now_day then
+		local comp_mkt = row[1]
+		local comp_low = (type(row[2]) == 'number' and row[2] > 0) and row[2] or comp_mkt
+		local comp_units = (type(row[4]) == 'number' and row[4] >= 0) and row[4] or 0
+		local scanned_at = rec and valid_timestamp(rec.seen)
+		local local_newer = rec and rec.day == meta.day and day_price(rec) and scanned_at and scanned_at > meta.updated
+		if not local_newer and (meta.day == now_day or not by_day[meta.day]) then
+			by_day[meta.day] = {
+				day = meta.day,
+				age = now_day - meta.day,
+				market = comp_mkt,
+				low = comp_low,
+				units = comp_units,
+			}
+		end
+	end
+
+	for _, pt in pairs(by_day) do
+		tinsert(series, pt)
+	end
+	sort(series, function(a, b) return a.day < b.day end)
+	return series
+end
+
+-- Fast item search across known auctionable names and local suffixed gear history.
+function M.search_keys(query, limit)
+	limit = limit or 10
+	local q = strlower(aux.trim(query or ''))
+	if q == '' then
+		return {}
+	end
+	local seen_keys, candidates = {}, {}
+	local names = aux.account_data and aux.account_data.auctionable_items
+	local items_cache = aux.account_data and aux.account_data.items
+	if names then
+		for i = 1, #names do
+			local lname = names[i]
+			local pos = strfind(lname, q, 1, true)
+			if pos then
+				local id = info.item_id(lname)
+				if id then
+					local key = id .. ':0'
+					if not seen_keys[key] then
+						seen_keys[key] = true
+						local has_hist = (data and data[key] ~= nil) or (companion_entry(key) ~= nil)
+						local rank = (pos == 1 and 0 or 2) + (has_hist and 0 or 1)
+						tinsert(candidates, {key = key, id = id, lname = lname, rank = rank, len = strlen(lname)})
+						if rank == 0 and #candidates >= limit * 3 then
+							break
+						end
+					end
+				end
+			end
+		end
+	end
+	if data and #q >= 2 then
+		local checked = 0
+		for key in pairs(data) do
+			checked = checked + 1
+			if not seen_keys[key] then
+				local id_str, ending = strmatch(key, '^(%d+):(.+)$')
+				local id = id_str and tonumber(id_str)
+				if id and ending then
+					local raw_name = items_cache and type(items_cache[id]) == 'string' and strmatch(items_cache[id], '^([^#]*)') or nil
+					local base = raw_name or select(1, GetItemInfo(id))
+					if base and base ~= '' then
+						local full_lower = ending ~= '0' and (strlower(base) .. ' ' .. ending) or strlower(base)
+						local pos = strfind(full_lower, q, 1, true)
+						if pos then
+							seen_keys[key] = true
+							tinsert(candidates, {key = key, id = id, lname = full_lower, rank = pos == 1 and 0 or 2, len = strlen(full_lower)})
+						end
+					end
+				end
+			end
+			if checked >= 2500 then
+				break
+			end
+		end
+	end
+	sort(candidates, function(a, b)
+		if a.rank ~= b.rank then return a.rank < b.rank end
+		if a.len ~= b.len then return a.len < b.len end
+		return a.lname < b.lname
+	end)
+	local out = {}
+	for i = 1, min(limit, #candidates) do
+		local c = candidates[i]
+		local item_info = info.item(c.id)
+		local id_str, ending = strmatch(c.key, '^(%d+):(.+)$')
+		local display = item_info and item_info.name or c.lname
+		if ending and ending ~= '0' and item_info and item_info.name then
+			display = item_info.name .. ' ' .. ending
+		end
+		tinsert(out, {
+			item_key = c.key,
+			item_id = c.id,
+			name = display,
+			quality = item_info and item_info.quality or 1,
+			icon = item_info and item_info.texture or nil,
+		})
+	end
+	return out
 end
 
 -- auxForever: /aux memory detail

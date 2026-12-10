@@ -49,6 +49,10 @@ function M.memory_detail()
             local chars, inv_items = require('aux.core.inventory').memory_counts()
             return format('Inventory: %d characters tracked, %d item entries', chars, inv_items)
         end)(),
+        (function()
+            local tx_n, counts_n = require('aux.core.ledger').memory_counts()
+            return format('Ledger: %d trades, %d item counters', tx_n, counts_n)
+        end)(),
         format('Events: %d listeners, %d running tasks', aux.listener_count(), aux.thread_count()),
     }
 end
@@ -62,6 +66,32 @@ function SlashCmdList.AUX(command)
     if arguments[1] == 'settings' or arguments[1] == 'config' or arguments[1] == 'options' then
         -- 0.9 (FB-057, LLanwrst, jebbush): open Options > AddOns > auxForever anywhere
         aux.open_settings()
+    elseif arguments[1] == 'history' then
+        -- 0.10.1 (FB-069, FB-074): open History pop-out (Ledger first, or Price History for <item>)
+        local target = strmatch(command, '^%s*history%s+(.-)%s*$') or ''
+        local hf = require 'aux.gui.history_frame'
+        if target == '' then
+            hf.open('ledger')
+        else
+            local key
+            if strfind(target, 'item:', 1, true) then
+                key = info.link_price_key(target)
+            else
+                local item_id = info.split_ending(target)
+                if item_id and item_id > 0 then
+                    key = info.price_key(item_id, target)
+                else
+                    local matches = history.search_keys and history.search_keys(target, 1)
+                    key = matches and matches[1] and matches[1].item_key or nil
+                end
+            end
+            if key then
+                hf.open_item(key, false)
+            else
+                aux.print('Usage: /aux history [item] (Shift-click an item or type its name). Opening Ledger.')
+                hf.open('ledger')
+            end
+        end
     elseif arguments[1] == 'scale' and tonumber(arguments[2]) then
 	    aux.change_window_scale(tonumber(arguments[2]))
 	    aux.print('scale ' .. aux.color.blue(floor(aux.account_data.scale * 100 + .5) .. '%') .. ' (70% to 150%)')
@@ -261,6 +291,15 @@ function SlashCmdList.AUX(command)
         end
         aux.refresh_settings()
         aux.print('tooltip listed ' .. status(tooltip_settings.listed))
+    elseif arguments[1] == 'tooltip' and arguments[2] == 'avg' and arguments[3] == 'buy' then
+        local word = strlower(arguments[4] or '')
+        if word == 'on' or word == 'off' then
+            tooltip_settings.avg_buy = word == 'on'
+        else
+            tooltip_settings.avg_buy = not tooltip_settings.avg_buy
+        end
+        aux.refresh_settings()
+        aux.print('tooltip avg buy ' .. status(tooltip_settings.avg_buy))
     elseif arguments[1] == 'tooltip' and arguments[2] == 'crate' then
 	    tooltip_settings.crate = not tooltip_settings.crate
         aux.refresh_settings()
@@ -312,6 +351,8 @@ function SlashCmdList.AUX(command)
 	    aux.clear_item_cache()
     elseif arguments[1] == 'clear' and arguments[2] == 'inventory' then
         aux.clear_inventory_data()
+    elseif arguments[1] == 'clear' and arguments[2] == 'ledger' then
+        aux.clear_ledger_data()
     elseif arguments[1] == 'opacity' and tonumber(arguments[2]) then
         aux.set_background_opacity(tonumber(arguments[2]) / 100)
         aux.print('background opacity ' .. aux.color.blue(floor(aux.account_data.background_opacity * 100 + .5) .. '%') .. ' (50% to 100%)')
@@ -330,6 +371,7 @@ function SlashCmdList.AUX(command)
 	else
 		aux.print('Usage:')
         aux.print('- settings (open Options > AddOns > auxForever; aliases: config, options)')
+        aux.print('- history [item] (open History pop-out: Ledger and 30-day Price History)')
         aux.print('- scale [' .. aux.color.blue(aux.account_data.scale) .. ']')
 		aux.print('- ignore owner [' .. status(aux.account_data.ignore_owner) .. ']')
         aux.print('- action shortcuts [' .. status(aux.account_data.action_shortcuts) .. ']')
@@ -349,6 +391,7 @@ function SlashCmdList.AUX(command)
 		aux.print('- tooltip percent [' .. status(tooltip_settings.usually) .. ']')
 		aux.print('- tooltip usual [' .. status(tooltip_settings.usual) .. ']')
 		aux.print('- tooltip listed [' .. status(tooltip_settings.listed) .. ']')
+		aux.print('- tooltip avg buy [' .. status(tooltip_settings.avg_buy) .. ']')
 		aux.print('- tooltip daily [' .. status(tooltip_settings.daily) .. ']')
 		aux.print('- tooltip crate [' .. status(tooltip_settings.crate) .. ']')
 		aux.print('- tooltip inventory [' .. status(tooltip_settings.inventory) .. ']')
@@ -360,6 +403,7 @@ function SlashCmdList.AUX(command)
         aux.print('- tooltip money icons [' .. status(tooltip_settings.money_icons) .. ']')
 		aux.print('- clear item cache')
 		aux.print('- clear inventory')
+		aux.print('- clear ledger')
 		aux.print('- debug [' .. status(aux.account_data.debug_timing) .. '] (search timing log)')
 		aux.print('- debug list (times the item list of the whole auction house)')
 		aux.print('- memory (how much memory aux uses)')

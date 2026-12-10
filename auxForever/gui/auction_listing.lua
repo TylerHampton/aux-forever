@@ -982,6 +982,15 @@ local methods = {
         if not silent and self.handlers.OnSelectionChanged then
             self.handlers.OnSelectionChanged(self, selectedData or nil)
         end
+        if selectedData and selectedData.record then
+            local key = selectedData.record.price_key or selectedData.record.item_key
+            if key then
+                local hf = require 'aux.gui.history_frame'
+                if hf and hf.on_ah_selection then
+                    hf.on_ah_selection(key)
+                end
+            end
+        end
     end,
 
     Reset = function(self)

@@ -307,6 +307,12 @@ function extend_tooltip(tooltip, link, quantity, data)
                 tooltip:AddLine('Listed: ' .. format_count(listed), aux.color.tooltip.value())
             end
         end
+        if settings.avg_buy then
+            local avg_buy = require('aux.core.ledger').smart_avg_buy(item_key)
+            if avg_buy and avg_buy > 0 then
+                tooltip:AddLine('Your Avg Buy: ' .. coins(avg_buy * quantity) .. per, aux.color.tooltip.value())
+            end
+        end
     end
 
     -- auxForever (0.8, FB-020): a Waylaid Crate lists its bundles and what each costs. Its tooltip
