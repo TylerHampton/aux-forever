@@ -8,18 +8,22 @@ saved is exported in `docs/test-results/test-page-results.md`.
 
 If BugSack shows an error at any point, copy its full text into that step's note.
 
-## Current build: 0.10.0.2 build 2 (2026-12-09)
+## 0.10.0.2 build 2 (tested 2026-12-09, 1/1 pass)
 
 Built 2026-12-09 (Gemini Neon): raises the `auxForever` return button (`FB-089`) to frame level
 520+ (above Blizzard's `NineSlice` at 500 and `CloseButton` at 510) and styles it as a primary gold
 button right beside Blizzard's close X. Everything else in `build 1` (Steps 2 to 8) already passed
-in game; only Step 1 needs retesting. Zip `auxForever-0.10.0.2-build2.zip`; **`/reload` is
+in game; only Step 1 needed retesting. Zip `auxForever-0.10.0.2-build2.zip`; **`/reload` is
 enough** (no new files added).
 
-- [ ] 1. `Blizzard UI` return button (`FB-089`). Extract `auxForever-0.10.0.2-build2.zip` over
+- [x] 1. `Blizzard UI` return button (`FB-089`). Extract `auxForever-0.10.0.2-build2.zip` over
       `Interface\AddOns\auxForever` and type `/reload`. Open the auction house, click **Blizzard
       UI** in the top right, confirm aux hides cleanly and a gold **auxForever** button appears right
       next to Blizzard's red close X, and click **auxForever** to confirm aux comes right back.
+
+### Results (2026-12-09, Tyler)
+
+- **Step 1 (`FB-089`): Pass.** aux hid cleanly, the gold `auxForever` button showed beside Blizzard's close X, and clicking it brought aux right back.
 
 ## 0.10.0.2 build 1 (tested 2026-12-09, 7/8 pass, Step 1 fixed in build 2)
 

@@ -1,8 +1,8 @@
 # Status
 
-Last updated 2026-12-09, Tyler's time (**`0.10.0.1`** live on `main`; **auxForever Companion
-`v1.0.2`** live on `main` and **`v1.0.3`** PR #9 open & passing Windows CI; **`0.10.0.2
-build 2`** built on `gemini/0.10.0.2`, 7/8 `build 1` checks passed including `FB-092` `[Seen]`).
+Last updated 2026-12-09, Tyler's time (**`0.10.0.2`** releasing on `main`, 8/8 checks passed across
+`build 1` + `build 2` including `FB-092` `[Seen]`; **auxForever Companion `v1.0.3`** releasing on
+`main` from PR #9; starting **`0.10.1`** History pop-out).
 
 Keep this file short: where things stand, the next step, open questions. When a version is
 released, move its notes to `docs/status-history.md` (everything before 2026-11-20 and 0.9's
@@ -10,9 +10,8 @@ build-by-build log are there).
 
 ## Start here (next session)
 
-**Built for 1-step retest (`0.10.0.2 build 2` on `gemini/0.10.0.2`, zip `auxForever-0.10.0.2-build2.zip`, `/reload` is enough):**
-- **`build 1` results (2026-12-09, Tyler): 7/8 passed:** Steps 2 (`FB-092` bank tab purchase confirmed `[Seen]`), 3 (`FB-091`), 4 (`FB-085`), 5 (`FB-086`), 6 (`FB-088`), 7 (`FB-087`), and 8 (`FB-054`) all passed.
-- **`build 2` fix (`FB-089` Step 1):** Raised `aux_return_button` to frame level 520+ (above Blizzard's `NineSlice` at 500 and `CloseButton` at 510 in `Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml`) and styled it as a primary gold button right next to Blizzard's close X.
+**Ready to release (`0.10.0.2` on `gemini/0.10.0.2` -> `main`):**
+- **`build 2` result (2026-12-09, Tyler): 1/1 passed** (`FB-089` Step 1 return button passed, making `0.10.0.2` `8/8` passed in game alongside `build 1` Steps 2-8).
 - **`0.10.1` History probes settled `[Seen]` (Tyler, 2026-12-09):** `Frame:CreateLine()`, `SetStartPoint`, `SetThickness` all present (`CreateLine: true true true`); expired auction mails return `nil` from `GetInboxInvoiceInfo`, `0` money, and subjects like `"Auction expired: Waylaid Crate: Expert Curiosities (4)"`.
 - **Engineering guard added to `AGENTS.md` (2026-12-09):** Inspect `Gethe/wow-ui-source` (`forever`) before touching Blizzard frames, UI globals, or event payloads; ban calling layout/popup globals; place `PortraitFrameTemplate` children above level 510.
 
