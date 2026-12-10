@@ -145,7 +145,10 @@ end
 local win = CreateFrame('Frame', 'aux_history_frame', UIParent, 'BackdropTemplate')
 tinsert(UISpecialFrames, 'aux_history_frame')
 gui.set_window_style(win)
-gui.register_background(win, aux.color.window.background)
+gui.themed(function()
+    local r, g, b = aux.color.window.background()
+    win:SetBackdropColor(r, g, b, 1)
+end)
 gui.set_size(win, WIN_W, WIN_H)
 win:SetPoint('CENTER', UIParent, 'CENTER', 40, 20)
 win:SetFrameStrata('DIALOG')
@@ -166,7 +169,7 @@ do
     local function make_band(point, h)
         local b = win:CreateTexture(nil, 'BACKGROUND', nil, -5)
         b:SetTexture(WHITE)
-        gui.register_background({SetBackdropColor = function(_, ...) b:SetVertexColor(...) end}, aux.color.band)
+        gui.texture_color(b, aux.color.band)
         b:SetPoint(point .. 'LEFT', 1, point == 'TOP' and -1 or 1)
         b:SetPoint(point .. 'RIGHT', -1, point == 'TOP' and -1 or 1)
         b:SetHeight(h - 1)
@@ -405,10 +408,15 @@ ledger_well:SetPoint('BOTTOMRIGHT', 0, 0)
 ledger_well:SetHeight(WIN_H - TOP_H - BOT_H - 18 - 90)
 ledger_well:SetWidth(BODY_W)
 
-local ledger_listing = listing.new(ledger_well, 22)
+local ledger_body = CreateFrame('Frame', nil, ledger_well)
+ledger_body:SetPoint('TOPLEFT', 1, -1)
+ledger_body:SetPoint('BOTTOMRIGHT', -1, 1)
+ledger_body:SetSize(BODY_W - 2, WIN_H - TOP_H - BOT_H - 18 - 90 - 2)
+
+local ledger_listing = listing.new(ledger_body, 22)
 M.ledger_listing = ledger_listing
 
-local ledger_empty = gui.label(ledger_well, gui.font_size.small)
+local ledger_empty = gui.label(ledger_body, gui.font_size.small)
 ledger_empty:SetPoint('CENTER')
 gui.text_color(ledger_empty, aux.color.label.enabled)
 ledger_empty:SetText('No matching trades yet. Buys, mailbox sales, cancels, and expired mail record automatically.')
@@ -423,6 +431,7 @@ local TX_COLS = {
     {name = 'Total', width = .14, align = 'RIGHT', headAlign = 'RIGHT'},
     {name = 'Est. Profit', width = .14, align = 'RIGHT', headAlign = 'RIGHT'},
 }
+ledger_listing:SetColInfo(TX_COLS)
 
 local BY_ITEM_COLS = {
     {name = 'Item', width = .28, align = 'LEFT', headAlign = 'LEFT'},
@@ -1106,7 +1115,7 @@ local function refresh_price()
     local exp_n, canc_n = ledger.item_counts(active_item_key)
     item_icon_tex:SetTexture(disp_tex or [[Interface\Icons\INV_Misc_QuestionMark]])
     item_title:SetText(quality_text(disp_name, disp_q))
-    item_sub:SetText(format('%s  ·  Expired: %d  ·  Cancelled: %d', disp_cat ~= '' and disp_cat or 'Auctionable item', exp_n, canc_n))
+    item_sub:SetText(format('%s  |  Expired: %d  |  Cancelled: %d', disp_cat ~= '' and disp_cat or 'Auctionable item', exp_n, canc_n))
 
     local series = history.daily_series(active_item_key, price_range)
     local avg_buy, owned_qty = ledger.smart_avg_buy(active_item_key)
@@ -1194,6 +1203,8 @@ local function refresh_price()
             max_p = min_p + 1
         end
 
+        local bar_w = min(22, max(4, floor((pw / max(n, 1)) * .5)))
+        local x_pad = min(14, bar_w * .5 + 2)
         local function y_of(v)
             return ((v - min_p) / (max_p - min_p)) * ph
         end
@@ -1201,7 +1212,7 @@ local function refresh_price()
             if n == 1 then
                 return pw * .5
             end
-            return ((idx - 1) / (n - 1)) * pw
+            return x_pad + ((idx - 1) / (n - 1)) * (pw - x_pad * 2)
         end
 
         local ticks = {min_p, floor((min_p + max_p) * .5 + .5), max_p}
@@ -1232,7 +1243,6 @@ local function refresh_price()
         end
 
         local start_idx = #series - n + 1
-        local bar_w = max(4, floor((pw / max(n, 1)) * .5))
         local slice_w = pw / max(n, 1)
 
         for i = 1, n do
@@ -1286,8 +1296,14 @@ local function refresh_price()
             local idx = x_idxs[i]
             local pt = current_series_pts[idx]
             x_labels[i]:ClearAllPoints()
-            x_labels[i]:SetPoint('TOP', plot, 'BOTTOMLEFT', pt.px, -5)
-            if i == 2 and n < 3 then
+            if i == 1 then
+                x_labels[i]:SetPoint('TOPLEFT', plot, 'BOTTOMLEFT', 0, -5)
+            elseif i == 3 then
+                x_labels[i]:SetPoint('TOPRIGHT', plot, 'BOTTOMRIGHT', 0, -5)
+            else
+                x_labels[i]:SetPoint('TOP', plot, 'BOTTOMLEFT', pt.px, -5)
+            end
+            if (i == 2 and n < 3) or (i == 3 and n < 2) then
                 x_labels[i]:SetText('')
             else
                 x_labels[i]:SetText(fmt_day_label(pt.age))

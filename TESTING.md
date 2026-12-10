@@ -8,7 +8,47 @@ saved is exported in `docs/test-results/test-page-results.md`.
 
 If BugSack shows an error at any point, copy its full text into that step's note.
 
-## Current build: 0.10.1 build 1 (2026-12-09)
+## Current build: 0.10.1 build 2 (2026-12-09)
+
+Built 2026-12-09 (Gemini Neon): fixes the Step 2 screenshot issues from `build 1` (`listing.lua`
+now re-anchors rows when column headers appear and matches cell left/right padding on headers,
+Ledger sets its columns before opening inside a 1px inset container, the floating **auxHistory**
+backdrop stays opaque regardless of your AH opacity slider, and Price History supply bars and X-axis
+labels stay inset cleanly inside the plot). Step 1 already passed in `build 1`.
+
+Zip: `auxForever-0.10.1-build2.zip`. **`/reload` is enough** if you already restarted WoW for
+`build 1` (no new files added; close and relaunch WoW only if upgrading straight from `0.10.0.2`
+or earlier).
+
+- [ ] 2. Ledger table formatting and capture (AH buyout + mailbox sale/buy/expired/cancelled).
+      Extract `auxForever-0.10.1-build2.zip` over `Interface\AddOns\auxForever` and type
+      `/reload`. Open the auction house, click **History**, and confirm **Ledger** now shows a
+      clean solid background (no AH text bleeding through) and your saved **Linen Cloth** row sits
+      cleanly below the **Time | Type | Item | Qty | Unit | Total | Est. Profit** header bar. Buy
+      another cheap commodity in Search if needed to see it appear right away under **Trades**,
+      then open a mailbox that has any completed auction sale, won auction, cancelled auction, or
+      expired auction mail, loot it cleanly, confirm no duplicate entry is created for an AH buy,
+      and click **By Item** to verify totals and the **Exp / Canc** column.
+- [ ] 3. Ledger to Price History chart and overlays. In **Ledger**, click any item row (or click
+      the **Price History** tab and search for **Linen Cloth**), confirm `< Back to Ledger` shows
+      top left, point your mouse across the chart bars and confirm the hover tooltip displays that
+      day's **Market**, **Low**, and **Listed** counts. Click `14d` then `30d`, toggle **Usual**,
+      **Avg Buy**, and **Supply bars** on and off cleanly, then click `< Back to Ledger` to return.
+- [ ] 4. **Following AH selection** vs **Pinned (locked)**. Switch to **Price History** with both
+      aux and **auxHistory** visible. Click different items in **Search** or **Post** and confirm
+      the chart switches automatically while the top-right button says **Following AH selection**.
+      Click that button so it reads **Pinned (locked)**, click a different item in aux, and confirm
+      the chart stays locked on the pinned item until unlocked.
+- [ ] 5. Opt-in **Your Avg Buy** tooltip line. Click the gear button in aux, check under **TOOLTIP
+      LINES** that **Your Avg Buy** starts unchecked, turn **Your Avg Buy** on, then point your
+      mouse (without clicking) at an item in your bags that you bought in Step 2. Confirm a
+      `Your Avg Buy:` line appears for the stack, and shrinks to 1 item when you hold Shift.
+- [ ] 6. Memory report and **Classic** look check. Type `/aux memory detail` and confirm a
+      `Ledger:` line prints in chat. Then switch **Theme** to **Classic** in Settings, click
+      **Reload UI**, open `/aux history` again, check both **Ledger** and **Price History**, and
+      confirm all text and chart colors remain readable with zero BugSack errors.
+
+## 0.10.1 build 1 (tested 2026-12-09, 1/2 pass, Step 2 fixed in build 2)
 
 Built 2026-12-09 (Gemini Neon): History Pop-Out combining the Accounting Ledger (`FB-069`,
 `slobbylimulator6900`), opt-in **Your Avg Buy** tooltip line, and 30-day Price History graphs
@@ -18,7 +58,7 @@ Usual price calculation for Sniper and `% Hist. Value`.
 Zip: `auxForever-0.10.1-build1.zip`. **Full game restart required** (close WoW completely and
 relaunch; `/reload` will not load the two new files `core/ledger.lua` and `gui/history_frame.lua`).
 
-- [ ] 1. Full restart, open anywhere, and saved position. Quit WoW, extract
+- [x] 1. Full restart, open anywhere, and saved position. Quit WoW, extract
       `auxForever-0.10.1-build1.zip` over `Interface\AddOns\auxForever`, and launch WoW cleanly.
       Before talking to an auctioneer, type `/aux history` and confirm the floating **auxHistory**
       window opens on the **Ledger** tab with no BugSack errors. Drag it somewhere else, close it,
@@ -49,6 +89,11 @@ relaunch; `/reload` will not load the two new files `core/ledger.lua` and `gui/h
       `Ledger:` line prints in chat. Then switch **Theme** to **Classic** in Settings, click
       **Reload UI**, open `/aux history` again, check both **Ledger** and **Price History**, and
       confirm all text/chart colors remain readable with zero BugSack errors.
+
+### Results (2026-12-09, Tyler)
+
+- **Step 1: Pass.**
+- **Step 2: Fail (formatting).** Single trade data populated right away (`Today 22:14 | Buy | Linen Cloth | 1 | 30c`), but Row 1 rendered directly on top of the column header bar and translucent window opacity let AH text bleed through behind it, blocking further steps. Fixed in `0.10.1 build 2`.
 
 ## 0.10.0.2 build 2 (tested 2026-12-09, 1/1 pass)
 

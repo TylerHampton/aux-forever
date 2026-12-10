@@ -10297,6 +10297,49 @@ try('0.10.1 History pop-out, Ledger, 30-day series, and Your Avg Buy tooltip', f
   -- Classic theme check: no theme_error during load/recolor
   check('0.10.1: History UI caused no Classic theme error', gui.theme_error == nil)
 
+  -- 0.10.1 build 2 regressions: row re-anchoring after SetColInfo, opaque pop-out backdrop, capped 1d chart bar
+  local listing_mod = require 'aux.gui.listing'
+  local lhost = new_frame()
+  rawset(lhost, 'GetHeight', function() return 200 end)
+  local ltest = listing_mod.new(lhost, 22)
+  rawset(ltest, 'GetHeight', function() return 200 end)
+  rawset(ltest.contentFrame, 'GetLeft', function() return 0 end)
+  rawset(ltest.contentFrame, 'GetRight', function() return 500 end)
+  ltest:Update() -- builds rows at headHeight == 0 (y == -2)
+  local r1 = ltest.rows[1]
+  local row1_y
+  if r1 then
+    rawset(r1, 'SetPoint', function(_, pt, _, y) if pt == 'TOPLEFT' then row1_y = y end end)
+  end
+  ltest:SetColInfo{{name = 'Time', width = 1, align = 'LEFT', headAlign = 'LEFT'}}
+  check('0.10.1 build 2: listing re-anchors existing rows below headers when SetColInfo adds headers',
+    r1 ~= nil and ltest.cellPad == 6 and row1_y == -29 and r1.headHeight == 27 and hf.ledger_listing.headHeight == 27)
+
+  local hist_alpha
+  local orig_hf_bg = rawget(hf.frame, 'SetBackdropColor')
+  rawset(hf.frame, 'SetBackdropColor', function(self, r, g, b, al)
+    hist_alpha = al
+    if orig_hf_bg then orig_hf_bg(self, r, g, b, al) end
+  end)
+  local prev_opac = a.account_data.background_opacity
+  a.set_background_opacity(0.5)
+  local hf_stays_opaque = hist_alpha == nil
+  a.set_background_opacity(prev_opac or 1)
+  rawset(hf.frame, 'SetBackdropColor', orig_hf_bg)
+  check('0.10.1 build 2: floating History window stays opaque regardless of AH background opacity slider', hf_stays_opaque)
+
+  local bar1_w
+  local b1 = hf.chart_bars[1]
+  local orig_b1_sz = rawget(b1, 'SetSize')
+  rawset(b1, 'SetSize', function(_, bw, bh) bar1_w = bw end)
+  hist.record_view('991004:0', {180, 1, 200, 2})
+  hist.invalidate_cache()
+  hf.open_item('991004:0', false)
+  check('0.10.1 build 2: 1-day Price History caps supply bar width <= 22px',
+    bar1_w ~= nil and bar1_w <= 22 and hf.chart_bars[1]:IsShown() == true)
+  rawset(b1, 'SetSize', orig_b1_sz)
+  a.faction_data.history['991004:0'] = nil
+
   -- Cleanup test fixtures before timing & fuzz suites
   hf.close()
   a.account_data.history_follow = true
