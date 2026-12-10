@@ -6,7 +6,7 @@ CurseForge file's changelog box.
 A change that comes from a player's feedback credits them by in-game name at the end of its line:
 "(suggested by Darkhorse)" or "(reported by Darkhorse)". Who to credit is in `docs/feedback.md`.
 
-## 0.10.1 (unreleased)
+## 0.10.1 (2026-12-09)
 
 **Full game restart required** when updating to `0.10.1` (two new files added: `core/ledger.lua`
 and `gui/history_frame.lua`; `/reload` alone will not load them).

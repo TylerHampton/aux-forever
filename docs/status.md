@@ -1,8 +1,7 @@
 # Status
 
-Last updated 2026-12-09, Tyler's time (**`0.10.0.2`** and **Companion `v1.0.3`** released on
-`main`; **`0.10.1`** History pop-out on `gemini/0.10.1-history` passed `6/6` in-game checks and is
-ready to release once Tyler gives the go-ahead).
+Last updated 2026-12-09, Tyler's time (**`0.10.1`**, **`0.10.0.2`**, and **Companion `v1.0.3`**
+released on `main`).
 
 Keep this file short: where things stand, the next step, open questions. When a version is
 released, move its notes to `docs/status-history.md` (everything before 2026-11-20 and 0.9's
@@ -10,9 +9,9 @@ build-by-build log are there).
 
 ## Start here (next session)
 
-**Ready to release (`0.10.1` on `gemini/0.10.1-history` -> `main`):**
-- **History Pop-Out (`FB-069`, `FB-074`, `FB-030`):** Built against approved Option A mockup (`docs/mockups/history-popout-2026-11-29.html`): `core/ledger.lua`, `gui/history_frame.lua`, `core/history.lua` (30-day storage, 14-day Usual math preserved, read-only `daily_series`), top-bar **History** button + `/aux history [item]`, opt-in **Your Avg Buy** tooltip line, instant AH buy/cancel + mailbox sale/buy/expired/cancelled capture, and `/aux clear ledger` + `/aux memory detail`.
-- **In-game result (2026-12-09, Tyler): `6/6` passed** (`build 1` Step 1 Pass + Step 2 formatting fix in `build 2`; `build 2` Steps 2 to 6 all Pass). Automated suite: `1,832` checks in New & Classic + `60` fuzz runs, `luac` clean, `0` unknown globals. Requires a full game restart when upgrading from `0.10.0.2` or earlier.
+**Released (`auxForever v0.10.1` on 2026-12-09 on `main`, tag `v0.10.1`):**
+- **History Pop-Out (`FB-069`, `FB-074`, `FB-030`):** Built against approved Option A mockup (`docs/mockups/history-popout-2026-11-29.html`): `core/ledger.lua`, `gui/history_frame.lua`, `core/history.lua` (30-day storage, 14-day Usual math preserved, read-only `daily_series`), top-bar **History** button + `/aux history [item]`, opt-in **Your Avg Buy** tooltip line, instant AH buy/cancel + mailbox sale/buy/expired/cancelled capture, `/aux clear ledger` + `/aux memory detail`, `listing.lua` header row re-anchoring and cell padding, and opaque pop-out backdrop.
+- **In-game and automated verification (2026-12-09, Tyler):** `6/6` passed in game (`build 1` Step 1 + `build 2` Steps 2 to 6); automated suite `1,832` checks in New & Classic + `60` fuzz runs, `luac` clean, `0` unknown globals. Requires a full game restart when upgrading from `0.10.0.2` or earlier.
 - **`0.10.1` History probes settled `[Seen]` (Tyler, 2026-12-09):** `Frame:CreateLine()`, `SetStartPoint`, `SetThickness` all present (`CreateLine: true true true`); expired auction mails return `nil` from `GetInboxInvoiceInfo`, `0` money, and subjects like `"Auction expired: Waylaid Crate: Expert Curiosities (4)"`.
 - **Engineering guard added to `AGENTS.md` (2026-12-09):** Inspect `Gethe/wow-ui-source` (`forever`) before touching Blizzard frames, UI globals, or event payloads; ban calling layout/popup globals; place `PortraitFrameTemplate` children above level 510.
 
@@ -59,8 +58,7 @@ Companion `v1.0.1` and SignPath wording (Tyler can paste whenever convenient).
 tag `v0.9`, CurseForge Beta `9747981`).
 
 **Next step (2026-12-09):**
-- Once Tyler gives the go-ahead, date `docs/changelog.md`, merge `gemini/0.10.1-history` -> `main`, and run the Release workflow (`v0.10.1`).
-- **Later / queued after History pop-out tests (`0.10.1`+ / `0.11`):**
+- Start next feature branch from `main` for queued post-`0.10.1` work (optional CurseForge description page refresh for History Pop-Out whenever Tyler is ready):
   - **Posting rules based on usual price (`FB-031`):** sleeker floor/normal/ceiling UX (mockup first;
     visual price ladder notes in `docs/tsm-research-4.15.md`).
   - **Buy-all-in-tier commodity keybind (`FB-075`), Live scan interval (`FB-084`), Auctions polish,
