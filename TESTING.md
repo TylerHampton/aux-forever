@@ -8,7 +8,7 @@ saved is exported in `docs/test-results/test-page-results.md`.
 
 If BugSack shows an error at any point, copy its full text into that step's note.
 
-## Current build: 0.10.1 build 2 (2026-12-09)
+## 0.10.1 build 2 (tested 2026-12-09, 5/5 pass; 6/6 total with build 1)
 
 Built 2026-12-09 (Gemini Neon): fixes the Step 2 screenshot issues from `build 1` (`listing.lua`
 now re-anchors rows when column headers appear and matches cell left/right padding on headers,
@@ -20,7 +20,7 @@ Zip: `auxForever-0.10.1-build2.zip`. **`/reload` is enough** if you already rest
 `build 1` (no new files added; close and relaunch WoW only if upgrading straight from `0.10.0.2`
 or earlier).
 
-- [ ] 2. Ledger table formatting and capture (AH buyout + mailbox sale/buy/expired/cancelled).
+- [x] 2. Ledger table formatting and capture (AH buyout + mailbox sale/buy/expired/cancelled).
       Extract `auxForever-0.10.1-build2.zip` over `Interface\AddOns\auxForever` and type
       `/reload`. Open the auction house, click **History**, and confirm **Ledger** now shows a
       clean solid background (no AH text bleeding through) and your saved **Linen Cloth** row sits
@@ -29,24 +29,28 @@ or earlier).
       then open a mailbox that has any completed auction sale, won auction, cancelled auction, or
       expired auction mail, loot it cleanly, confirm no duplicate entry is created for an AH buy,
       and click **By Item** to verify totals and the **Exp / Canc** column.
-- [ ] 3. Ledger to Price History chart and overlays. In **Ledger**, click any item row (or click
+- [x] 3. Ledger to Price History chart and overlays. In **Ledger**, click any item row (or click
       the **Price History** tab and search for **Linen Cloth**), confirm `< Back to Ledger` shows
       top left, point your mouse across the chart bars and confirm the hover tooltip displays that
       day's **Market**, **Low**, and **Listed** counts. Click `14d` then `30d`, toggle **Usual**,
       **Avg Buy**, and **Supply bars** on and off cleanly, then click `< Back to Ledger` to return.
-- [ ] 4. **Following AH selection** vs **Pinned (locked)**. Switch to **Price History** with both
+- [x] 4. **Following AH selection** vs **Pinned (locked)**. Switch to **Price History** with both
       aux and **auxHistory** visible. Click different items in **Search** or **Post** and confirm
       the chart switches automatically while the top-right button says **Following AH selection**.
       Click that button so it reads **Pinned (locked)**, click a different item in aux, and confirm
       the chart stays locked on the pinned item until unlocked.
-- [ ] 5. Opt-in **Your Avg Buy** tooltip line. Click the gear button in aux, check under **TOOLTIP
+- [x] 5. Opt-in **Your Avg Buy** tooltip line. Click the gear button in aux, check under **TOOLTIP
       LINES** that **Your Avg Buy** starts unchecked, turn **Your Avg Buy** on, then point your
       mouse (without clicking) at an item in your bags that you bought in Step 2. Confirm a
       `Your Avg Buy:` line appears for the stack, and shrinks to 1 item when you hold Shift.
-- [ ] 6. Memory report and **Classic** look check. Type `/aux memory detail` and confirm a
+- [x] 6. Memory report and **Classic** look check. Type `/aux memory detail` and confirm a
       `Ledger:` line prints in chat. Then switch **Theme** to **Classic** in Settings, click
       **Reload UI**, open `/aux history` again, check both **Ledger** and **Price History**, and
       confirm all text and chart colors remain readable with zero BugSack errors.
+
+### Results (2026-12-09, Tyler)
+
+- **Steps 2 to 6: all Pass** (combined with Step 1 Pass in `build 1`, all `6/6` checks for `0.10.1` passed in game).
 
 ## 0.10.1 build 1 (tested 2026-12-09, 1/2 pass, Step 2 fixed in build 2)
 

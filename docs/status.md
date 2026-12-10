@@ -1,8 +1,8 @@
 # Status
 
 Last updated 2026-12-09, Tyler's time (**`0.10.0.2`** and **Companion `v1.0.3`** released on
-`main`; **`0.10.1 build 2`** History pop-out built on `gemini/0.10.1-history` fixing `build 1`
-Step 2 Ledger overlap and opacity bleed).
+`main`; **`0.10.1`** History pop-out on `gemini/0.10.1-history` passed `6/6` in-game checks and is
+ready to release once Tyler gives the go-ahead).
 
 Keep this file short: where things stand, the next step, open questions. When a version is
 released, move its notes to `docs/status-history.md` (everything before 2026-11-20 and 0.9's
@@ -10,10 +10,9 @@ build-by-build log are there).
 
 ## Start here (next session)
 
-**Active testing (`0.10.1 build 2` on `gemini/0.10.1-history`):**
+**Ready to release (`0.10.1` on `gemini/0.10.1-history` -> `main`):**
 - **History Pop-Out (`FB-069`, `FB-074`, `FB-030`):** Built against approved Option A mockup (`docs/mockups/history-popout-2026-11-29.html`): `core/ledger.lua`, `gui/history_frame.lua`, `core/history.lua` (30-day storage, 14-day Usual math preserved, read-only `daily_series`), top-bar **History** button + `/aux history [item]`, opt-in **Your Avg Buy** tooltip line, instant AH buy/cancel + mailbox sale/buy/expired/cancelled capture, and `/aux clear ledger` + `/aux memory detail`.
-- **`build 1` result (2026-12-09, Tyler):** Step 1 Pass; Step 2 Fail (single trade captured right away, but `listing.lua` left Row 1 anchored at `y = -2` on top of column headers after `SetColInfo` added headers, and translucent window opacity let AH text bleed behind it).
-- **Fixed in `build 2`:** `listing.lua` now re-anchors existing rows when `headHeight` changes and matches cell padding on header text; `history_frame.lua` sets `TX_COLS` before show inside a 1px inset container, keeps the pop-out opaque independent of the AH opacity slider, and caps 1-day supply bar widths (`<= 22px`) + X-axis edge margins. **`/reload` is enough** from `build 1` (full restart only from `0.10.0.2` or earlier). `1,832` checks passing in New & Classic + `60` fuzz runs. Testing steps 2 to 6 are in `TESTING.md`.
+- **In-game result (2026-12-09, Tyler): `6/6` passed** (`build 1` Step 1 Pass + Step 2 formatting fix in `build 2`; `build 2` Steps 2 to 6 all Pass). Automated suite: `1,832` checks in New & Classic + `60` fuzz runs, `luac` clean, `0` unknown globals. Requires a full game restart when upgrading from `0.10.0.2` or earlier.
 - **`0.10.1` History probes settled `[Seen]` (Tyler, 2026-12-09):** `Frame:CreateLine()`, `SetStartPoint`, `SetThickness` all present (`CreateLine: true true true`); expired auction mails return `nil` from `GetInboxInvoiceInfo`, `0` money, and subjects like `"Auction expired: Waylaid Crate: Expert Curiosities (4)"`.
 - **Engineering guard added to `AGENTS.md` (2026-12-09):** Inspect `Gethe/wow-ui-source` (`forever`) before touching Blizzard frames, UI globals, or event payloads; ban calling layout/popup globals; place `PortraitFrameTemplate` children above level 510.
 
@@ -60,7 +59,7 @@ Companion `v1.0.1` and SignPath wording (Tyler can paste whenever convenient).
 tag `v0.9`, CurseForge Beta `9747981`).
 
 **Next step (2026-12-09):**
-- Tyler extracts `auxForever-0.10.1-build2.zip`, runs `/reload` (since `build 1` restart already happened), and runs `TESTING.md` `0.10.1 build 2` Steps 2 to 6; once passing, prepare `0.10.1` release when he says ready.
+- Once Tyler gives the go-ahead, date `docs/changelog.md`, merge `gemini/0.10.1-history` -> `main`, and run the Release workflow (`v0.10.1`).
 - **Later / queued after History pop-out tests (`0.10.1`+ / `0.11`):**
   - **Posting rules based on usual price (`FB-031`):** sleeker floor/normal/ceiling UX (mockup first;
     visual price ladder notes in `docs/tsm-research-4.15.md`).
