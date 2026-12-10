@@ -72,7 +72,35 @@ function SlashCmdList.AUX(command)
             scan.measure_item_list()
         end
     elseif arguments[1] == 'price' then
-        -- auxForever (0.5): /aux price <item link or exact name>
+        -- auxForever (0.5, 0.10.0.2 FB-087): /aux price <item> or /aux price reset <item>
+        local reset_target = strmatch(command, '^%s*price%s+[Rr][Ee][Ss][Ee][Tt]%s+(.-)%s*$')
+        if reset_target ~= nil or strlower(arguments[2] or '') == 'reset' then
+            local target = reset_target or ''
+            local item_id, suffix_id
+            if strfind(target, 'item:', 1, true) then
+                item_id, suffix_id = info.parse_link(target)
+            elseif target ~= '' then
+                item_id, suffix_id = info.split_ending(target), 0
+            end
+            if not item_id then
+                aux.print('Usage: /aux price reset followed by an item link (Shift-click the item) or its exact name.')
+            else
+                local item_info = info.item(item_id)
+                local label = item_info and item_info.link or ('item ' .. item_id)
+                local key = strfind(target, 'item:', 1, true) and info.link_price_key(target) or info.price_key(item_id, target)
+                local had_local, has_comp = history.reset(key)
+                if had_local and has_comp then
+                    aux.print('Cleared local price history for ' .. label .. '. Companion App hourly prices remain active for this item.')
+                elseif had_local then
+                    aux.print('Cleared local price history for ' .. label .. '.')
+                elseif has_comp then
+                    aux.print('No local price history saved for ' .. label .. '. Companion App hourly prices are active for this item.')
+                else
+                    aux.print('No saved price history for ' .. label .. '.')
+                end
+            end
+            return
+        end
         local target = strmatch(command, '^%s*price%s+(.-)%s*$') or ''
         local item_id, suffix_id
         if strfind(target, 'item:', 1, true) then
@@ -215,6 +243,24 @@ function SlashCmdList.AUX(command)
 	    tooltip_settings.usually = not tooltip_settings.usually
         aux.refresh_settings()
         aux.print('tooltip percent of usual ' .. status(tooltip_settings.usually))
+    elseif arguments[1] == 'tooltip' and arguments[2] == 'usual' then
+        local word = strlower(arguments[3] or '')
+        if word == 'on' or word == 'off' then
+            tooltip_settings.usual = word == 'on'
+        else
+            tooltip_settings.usual = not tooltip_settings.usual
+        end
+        aux.refresh_settings()
+        aux.print('tooltip usual price ' .. status(tooltip_settings.usual))
+    elseif arguments[1] == 'tooltip' and arguments[2] == 'listed' then
+        local word = strlower(arguments[3] or '')
+        if word == 'on' or word == 'off' then
+            tooltip_settings.listed = word == 'on'
+        else
+            tooltip_settings.listed = not tooltip_settings.listed
+        end
+        aux.refresh_settings()
+        aux.print('tooltip listed ' .. status(tooltip_settings.listed))
     elseif arguments[1] == 'tooltip' and arguments[2] == 'crate' then
 	    tooltip_settings.crate = not tooltip_settings.crate
         aux.refresh_settings()
@@ -301,6 +347,8 @@ function SlashCmdList.AUX(command)
         aux.print('- opacity [' .. aux.color.blue(floor(aux.account_data.background_opacity * 100 + .5) .. '%') .. ']')
 		aux.print('- tooltip value [' .. status(tooltip_settings.value) .. ']')
 		aux.print('- tooltip percent [' .. status(tooltip_settings.usually) .. ']')
+		aux.print('- tooltip usual [' .. status(tooltip_settings.usual) .. ']')
+		aux.print('- tooltip listed [' .. status(tooltip_settings.listed) .. ']')
 		aux.print('- tooltip daily [' .. status(tooltip_settings.daily) .. ']')
 		aux.print('- tooltip crate [' .. status(tooltip_settings.crate) .. ']')
 		aux.print('- tooltip inventory [' .. status(tooltip_settings.inventory) .. ']')
@@ -316,6 +364,7 @@ function SlashCmdList.AUX(command)
 		aux.print('- debug list (times the item list of the whole auction house)')
 		aux.print('- memory (how much memory aux uses)')
 		aux.print('- price <item> (what aux has recorded for an item)')
+		aux.print('- price reset <item> (clear local price history for one item)')
         aux.print('- clear post')
     end
 end

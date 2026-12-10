@@ -65,7 +65,7 @@ function aux.event.AUCTION_HOUSE_LOADED()
     end
 end
 
-StaticPopupDialogs.AUX_POST_CONFIRM = {
+aux.popups.AUX_POST_CONFIRM = {
     text = '%s',
     button1 = ACCEPT,
     button2 = CANCEL,

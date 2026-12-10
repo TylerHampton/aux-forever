@@ -6,6 +6,48 @@ CurseForge file's changelog box.
 A change that comes from a player's feedback credits them by in-game name at the end of its line:
 "(suggested by Darkhorse)" or "(reported by Darkhorse)". Who to credit is in `docs/feedback.md`.
 
+## 0.10.0.2 (2026-12-09)
+
+**`/reload` is enough** when updating from `0.10` or `0.10.0.1` (no new files added).
+
+### Blizzard UI taint, window switching, and Full scan reliability
+
+- **Bank tab taint fix:** Removed all direct `UpdateUIPanelPositions` calls and moved every
+  confirmation and alert dialog out of Blizzard's shared `StaticPopup` system into auxForever's own
+  popup dialog, plus deferred coalesced bank inventory scans (`C_Timer.After(0)`), preventing the
+  `"auxForever has been blocked from an action only available to the Blizzard UI"` popup when
+  buying a bank tab (reported by Zetal).
+- **Clean `Blizzard UI` switch and `auxForever` return button:** Clicking **Blizzard UI** now cleanly
+  hides auxForever without closing the auction house so third-party tabs added to Blizzard's frame
+  (such as Upgrade Scout) never fight overlapping windows, and adds a 1-click **auxForever** button
+  in the top right of Blizzard's window to switch right back (reported by user_zp0qyjf6fnf6fjsr).
+- **Full scan throttle wait, retry, and Cancel button:** Full scans now wait for the auction
+  house throttle queue before requesting data, retry automatically up to 3 times if dropped, restore
+  the saved cooldown timer if cancelled or timed out without an answer, and turn the **Full scan**
+  button into a clickable **Cancel scan** button while waiting (reported by REWSTON).
+
+### Sniper, tooltips, and container sorting
+
+- **Sniper 3-day notice and Companion awareness:** Sniper no longer shows `"Usual-price deals need
+  3 days of Full scans."` once 3+ days of local or Companion App history exist, updates known
+  history days immediately when opening Sniper or starting a round, and checks active Companion
+  App data before showing the stale local Full scan warning (reported by takoh).
+- **Opt-in `Usual price` tooltip line and clearer Settings label:** Added an off-by-default
+  **`Usual price`** switch under Settings > **Tooltip Lines** (and `/aux tooltip usual [on|off]`) to
+  display your multi-day `Usual:` gold price in tooltips, and clarified the `% of usual` switch
+  label to **`% of usual (on Value)`** (reported by DancinDamage and disculpe967).
+- **Opt-in `AH supply` tooltip line:** Added an off-by-default **`AH supply`** switch under
+  Settings > **Tooltip Lines** (and `/aux tooltip listed [on|off]`) showing how many units of an
+  item are currently listed (`Listed: N`) from the freshest local scan or Companion snapshot
+  (suggested by deep_structure).
+- **Reset local price history for one item:** Added `/aux price reset <item>` (item link via
+  Shift-click or exact item name) to wipe one item's local price history immediately without
+  wiping your whole realm database (suggested by disculpe967).
+- **Sortable container `Slots` column in Search:** Bag and quiver searches now read slot counts from
+  Blizzard's `GetExtraBrowseInfo` (with `EXTRA_BROWSE_INFO_RECEIVED` updates and tooltip slot text
+  fallback), sort containers by slot size, and dynamically label the **`iLvl`** column as
+  **`Slots`** whenever container results are shown (suggested by jebbush).
+
 ## 0.10.0.1 (2026-12-02)
 
 **`/reload` is enough** when updating from 0.10 (no new files added).

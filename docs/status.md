@@ -1,8 +1,8 @@
 # Status
 
-Last updated 2026-12-02, Tyler's time (**`0.10.0.1`** released on `main` 2026-12-02; **auxForever
-Companion `v1.0.0`** live, **`v1.0.1`** opt-in startup candidate built on `gemini/companion-v1.0.1`
-awaiting Tyler's Windows test + VirusTotal check).
+Last updated 2026-12-09, Tyler's time (**`0.10.0.2`** releasing on `main`, 8/8 checks passed across
+`build 1` + `build 2` including `FB-092` `[Seen]`; **auxForever Companion `v1.0.3`** releasing on
+`main` from PR #9; starting **`0.10.1`** History pop-out).
 
 Keep this file short: where things stand, the next step, open questions. When a version is
 released, move its notes to `docs/status-history.md` (everything before 2026-11-20 and 0.9's
@@ -10,7 +10,20 @@ build-by-build log are there).
 
 ## Start here (next session)
 
-**Released (`0.10.0.1` on 2026-12-02 on `main`):**
+**Ready to release (`0.10.0.2` on `gemini/0.10.0.2` -> `main`):**
+- **`build 2` result (2026-12-09, Tyler): 1/1 passed** (`FB-089` Step 1 return button passed, making `0.10.0.2` `8/8` passed in game alongside `build 1` Steps 2-8).
+- **`0.10.1` History probes settled `[Seen]` (Tyler, 2026-12-09):** `Frame:CreateLine()`, `SetStartPoint`, `SetThickness` all present (`CreateLine: true true true`); expired auction mails return `nil` from `GetInboxInvoiceInfo`, `0` money, and subjects like `"Auction expired: Waylaid Crate: Expert Curiosities (4)"`.
+- **Engineering guard added to `AGENTS.md` (2026-12-09):** Inspect `Gethe/wow-ui-source` (`forever`) before touching Blizzard frames, UI globals, or event payloads; ban calling layout/popup globals; place `PortraitFrameTemplate` children above level 510.
+
+**Companion App `v1.0.3` (open in `TylerHampton/aux-forever-companion` PR #9, `gemini/update-check-v1.0.3`, run `48466529647` green):**
+- Publishes optional `app_version` inside `data/index.json` (zero new network hosts, Manual Only still silent at startup) and shows an optional gold `Update vX.Y.Z` button in the title bar when a newer release exists. `11/11` Python tests, `21/21` C# tests, and Windows `.NET Framework 4.8` CI build passed.
+
+**Released (`auxForever Companion v1.0.2` on 2026-12-08 on `TylerHampton/aux-forever-companion` `main`, PR #4 `fd7c71f`, Release run `48219768570`, tag `v1.0.2`):**
+- Merged security hardening PR #4 (`fd7c71f`), enabled GitHub Actions SHA pinning
+  (`sha_pinning_required = true`), and tagged/released `v1.0.2` (`auxForeverCompanion.exe` 105.5 KB,
+  SHA-256 `5b544cea540d2ff20f0d460da9581dcbbabd52b66aed171fd66a6037134c0cb7`).
+
+**Released (`0.10.0.1` on 2026-12-02 on `main`, PR #51 `308c965`, Release run `47033874275`, tag `v0.10.0.1`, CurseForge Beta file `9982589`):**
 - **Granular scan-age timestamps & freshness colors:** `<1m`, `1m` to `59m`, `1h` to `23h`, `1d` /
   `14d 3h`, capped at `>30d`, using the 5-tier color palette (`<3h` blue, `3-9h` green, `9-24h`
   yellow, `24-48h` orange, `48h+` red, New and Classic looks) in item tooltips (`Value:` line),
@@ -31,27 +44,28 @@ build-by-build log are there).
 - Tests: 1,766 checks passing in both New and Classic looks, 0 unknown globals, 200 random-player
   fuzz runs with 0 errors; 7/7 tested in-game checks passed (`TESTING.md`).
 
-**Active Companion App candidate (`gemini/companion-v1.0.1` on `TylerHampton/aux-forever-companion`, awaiting Tyler's Windows test + VirusTotal check):**
-- Opt-in **"Start minimized in tray with Windows"** checkbox (off by default, `HKCU\...\Run`,
-  `--minimized` quiet tray launch, Glass Box confirmation dialog, 1-click removal, auto-cleanup on
-  mode switch). `102 KB`, 14/14 C# tests and 7/7 Python tests passing, SHA-256 `b38a7789...`.
+**CurseForge front page updated (2026-12-01):** Companion App banner (`docs/images/companion-banner.png`,
+102 KB) and policy-compliant CurseForge copy (`docs/curseforge-description.md`) merged on `main`
+(PR #49 `edd8299`, PR #50 `f79ec06`). Updated `docs/curseforge-description.md` bottom section for
+Companion `v1.0.1` and SignPath wording (Tyler can paste whenever convenient).
 
 **Earlier releases:** **0.10** on 2026-12-01 (`main` `7f02831`, tag `v0.10`, CurseForge Beta
 `9962090`; Companion `v1.0.0` `96c8c97`, 0/69 clean VirusTotal), **0.9.0.1** on 2026-11-23 (`main`
 `94100dd`, tag `v0.9.0.1`, CurseForge Beta `9771064`), and **0.9** on 2026-11-22 (`main` `4c4d3a9`,
 tag `v0.9`, CurseForge Beta `9747981`).
 
-**Next step (2026-12-02):**
-- Test and VirusTotal-check `auxForeverCompanion v1.0.1` (`gemini/companion-v1.0.1`), then merge and
-  release `v1.0.1` (and wire SignPath Foundation Windows code signing once approved).
-- Start `0.10.1` on `gemini/0.10.1`:
-  - Sniper speedups + Companion App integration (feed fresh Companion `market` prices into Sniper's
-    pre-filter, clear Sniper's stale Full scan notice when Companion App is fresh, plus E10 / E11a /
-    E11b speedups from `docs/sniper-research-pointblanksniper.md`).
+**Next step (2026-12-08):**
+- Tyler tests `0.10.0.2 build 1` (`TESTING.md`) in game (`/reload` enough); if all checks pass,
+  merge `gemini/0.10.0.2` -> `main` and trigger Release workflow (`v0.10.0.2`).
+- After `0.10.0.2` ships, fold back into `0.10.1` (`gemini/0.10.1` / `gemini/0.10.0.2`):
+  - Rebase/merge `main` into `gemini/0.10.1` once `0.10.0.2` releases.
+  - Sniper speedups + Companion App `market` pre-filter (`E10` / `E11a` / `E11b` in
+    `docs/sniper-research-pointblanksniper.md`).
   - History pop-out (`FB-069`, `FB-074`, `FB-030`, Option A approved), Posting rules (`FB-031`),
-    Buy-all-in-tier keybind (`FB-075`), Live scan interval (`FB-084`).
+    Buy-all-in-tier keybind (`FB-075`), Live scan interval (`FB-084`), Waylaid Crate Favor/Writs
+    (`FB-059`/`FB-042`/`FB-020`), and BagPad / crate addon outreach (`FB-078`).
 
-**After `0.10` ships (`0.10.1` and side items):**
+**After `0.10.0.1` (`0.10.1` and side items):**
 - **History pop-out (`FB-069`, `FB-074`, `FB-030`):** Option A floating pop-out already approved
   by Tyler on 2026-11-29 (`docs/mockups/history-popout-2026-11-29.html`). Top-right **History**
   button + `/aux history`, **Ledger** first (clean 3 summary cards + Trades/By Item table, no
@@ -60,16 +74,13 @@ tag `v0.9`, CurseForge Beta `9747981`).
   selection toggle).
 - **Posting rules based on usual price (`FB-031`):** sleeker floor/normal/ceiling UX (mockup first;
   visual price ladder notes in `docs/tsm-research-4.15.md`).
-- **Buy-all-in-tier commodity keybind (`FB-075`), Auctions polish, and Waylaid Crate Favor / Writs
-  (`FB-059`, `FB-042`, `FB-020`, pending in-game turn-in screenshots + mockup).**
+- **Buy-all-in-tier commodity keybind (`FB-075`), Live scan interval (`FB-084`), Auctions polish,
+  and Waylaid Crate Favor / Writs (`FB-059`, `FB-042`, `FB-020`, pending in-game turn-in screenshots
+  + mockup).**
 - **BagPad Forever outreach (`FB-078`, zero code):** short message to `TheFerdinandGamer` with our
   `docs/api.md` `AuxForeverAPI` snippet.
-- **Parked for `0.11` (final beta before `1.0`):** Recipe profit list (`FB-079`), granular scan-age
-  timestamps & cleaner tooltips, Neutral AH (pending E2), Full scan / Sniper speed pass, 1.0
-  readiness (`docs/roadmap.md`).
-
-**Tyler, when convenient:** paste `docs/curseforge-description.md` into the CurseForge project page
-(or update it together with the `0.10` release).
+- **Parked for `0.11` (final beta before `1.0`):** Recipe profit list (`FB-079`), Neutral AH
+  (pending E2), Full scan / Sniper speed pass, 1.0 readiness (`docs/roadmap.md`).
 
 **TSM 4.15.9 & Desktop App research complete (2026-11-24, `docs/tsm-research-4.15.md`):**
 - Studied all 9 active public `TradeSkillMaster` GitHub repos AND TSM 4.15.9's Forever addon
@@ -101,8 +112,8 @@ Protection" tooltips (FB-045, not tried).
 **Open questions for Tyler (low priority, none blocking `0.10`):**
 1. When ready to message BagPad's author (`FB-078`), want a short copy-paste note with our
    `AuxForeverAPI` snippet?
-2. `FB-054` (jebbush, "cannot sort by bag slots"), `FB-053` (gamepad triggers), `FB-046` (Bagnon),
-   and `E1` / `E4` sale & expiry mail screenshots (useful before building `0.10.1` Ledger).
+2. `FB-053` (gamepad triggers), `FB-046` (Bagnon), and `E1` / `E4` sale & expiry mail
+   screenshots (useful before building `0.10.1` Ledger).
 3. Replies to the players of the 2026-11-08 and 2026-11-16 feedback batches are not written; does
    he want them?
 
