@@ -9,7 +9,7 @@ build-by-build log are there).
 
 ## Start here (next session)
 
-**Released (`auxForever v0.10.1` on 2026-12-09 on `main`, tag `v0.10.1`):**
+**Released (`auxForever v0.10.1` on 2026-12-09 on `main`, PR #54 `4aeca7e`, Release run `48482835583`, tag `v0.10.1`, CurseForge Beta file `10183123`):**
 - **History Pop-Out (`FB-069`, `FB-074`, `FB-030`):** Built against approved Option A mockup (`docs/mockups/history-popout-2026-11-29.html`): `core/ledger.lua`, `gui/history_frame.lua`, `core/history.lua` (30-day storage, 14-day Usual math preserved, read-only `daily_series`), top-bar **History** button + `/aux history [item]`, opt-in **Your Avg Buy** tooltip line, instant AH buy/cancel + mailbox sale/buy/expired/cancelled capture, `/aux clear ledger` + `/aux memory detail`, `listing.lua` header row re-anchoring and cell padding, and opaque pop-out backdrop.
 - **In-game and automated verification (2026-12-09, Tyler):** `6/6` passed in game (`build 1` Step 1 + `build 2` Steps 2 to 6); automated suite `1,832` checks in New & Classic + `60` fuzz runs, `luac` clean, `0` unknown globals. Requires a full game restart when upgrading from `0.10.0.2` or earlier.
 - **`0.10.1` History probes settled `[Seen]` (Tyler, 2026-12-09):** `Frame:CreateLine()`, `SetStartPoint`, `SetThickness` all present (`CreateLine: true true true`); expired auction mails return `nil` from `GetInboxInvoiceInfo`, `0` money, and subjects like `"Auction expired: Waylaid Crate: Expert Curiosities (4)"`.
@@ -58,18 +58,14 @@ Companion `v1.0.1` and SignPath wording (Tyler can paste whenever convenient).
 tag `v0.9`, CurseForge Beta `9747981`).
 
 **Next step (2026-12-09):**
-- Start next feature branch from `main` for queued post-`0.10.1` work (optional CurseForge description page refresh for History Pop-Out whenever Tyler is ready):
+- Branch `gemini/0.10.2` holds the newly logged CurseForge feedback (`FB-093` Sniper vendor comparison from `xxkonanxxx`, `FB-094` to `FB-097` + seconds on `FB-074`, `FB-075`, `FB-078` from `sk0g6`); waiting on `xxkonanxxx`'s example item for `FB-093` and optional CurseForge front-page description update for `0.10.1`.
+- Queued next (`0.10.2` / Companion `v1.0.4` / `0.11`):
+  - **Sniper vendor check (`FB-093`)** once an example item arrives, plus **Default post quantity (`FB-095`)**, **Search default sort & tier prefill / keybind (`FB-096`, `FB-075`)**, **Auctionator API bridge for BagPad / DaylightUI / crates (`FB-078`)**, and **Live scan interval (`FB-084`)**.
   - **Posting rules based on usual price (`FB-031`):** sleeker floor/normal/ceiling UX (mockup first;
     visual price ladder notes in `docs/tsm-research-4.15.md`).
-  - **Buy-all-in-tier commodity keybind (`FB-075`), Live scan interval (`FB-084`), Auctions polish,
-    and Waylaid Crate Favor / Writs (`FB-059`, `FB-042`, `FB-020`, pending in-game turn-in screenshots
-    + mockup).**
-  - **Sniper speedups + Companion App `market` pre-filter (`E10` / `E11a` / `E11b` in
-    `docs/sniper-research-pointblanksniper.md`).**
-  - **BagPad Forever outreach (`FB-078`, zero code):** short message to `TheFerdinandGamer` with our
-    `docs/api.md` `AuxForeverAPI` snippet.
-  - **Parked for `0.11` (final beta before `1.0`):** Recipe profit list (`FB-079`), Neutral AH
-    (pending E2), Full scan / Sniper speed pass, 1.0 readiness (`docs/roadmap.md`).
+  - **Waylaid Crate Favor / Writs (`FB-059`, `FB-042`, `FB-020`, pending in-game turn-in screenshots + mockup)** and **Sniper speedups + Companion App `market` pre-filter (`E10` / `E11a` / `E11b`)**.
+  - **Companion `v1.0.4` polish idea:** quit instructions + `Open GitHub Releases & Quit` button in the update dialog so overwriting the `.exe` never hits a System Tray file lock.
+  - **Parked for `0.11` (final beta before `1.0`):** Recipe profit list (`FB-079`, `FB-094`), Neutral AH (pending E2), Full scan / Sniper speed pass, 1.0 readiness (`docs/roadmap.md`).
 
 **TSM 4.15.9 & Desktop App research complete (2026-11-24, `docs/tsm-research-4.15.md`):**
 - Studied all 9 active public `TradeSkillMaster` GitHub repos AND TSM 4.15.9's Forever addon

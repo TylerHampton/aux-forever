@@ -180,17 +180,17 @@ For whoever fixes or builds from it:
 | [FB-071](#fb-071-single-item-listing-button-and-keeping-post-quantity-from-resetting-to-max) | 2026-11-25 | user_xfnva6wai40ziruy | request | Post | n/a | Button to list a single item and stop Post quantity resetting back to Max after posting | built 0.10 (released 2026-12-01) |
 | [FB-072](#fb-072-waylaid-crate-apprentice-curiosities-missing-cheapest-fill-price-in-tooltip) | 2026-11-25 | sarrathsilentstrider | bug | Other | S3 | Waylaid Crate: Apprentice Curiosities missing "Cheapest fill price" in bag and AH tooltips | fixed 0.10 (released 2026-12-01) |
 | [FB-073](#fb-073-blizzard-ui-button-shows-a-distorted-window-1-scale-conflict-with-skins-and-tsm) | 2026-11-29 | user_dukecs8kvla8mj40, marstech1 | bug | Window | S2 | Blizzard UI button shows a distorted/garbled window and warped tabs (1% scale conflict with UI skins and TSM) | fixed 0.10 (released 2026-12-01) |
-| [FB-074](#fb-074-30-day-price-history-graph-showing-price-movements) | 2026-11-29 | user_ocz0x8hzb0rkl7me | request | Other | n/a | A graphic price history graph showing 30+ days of price movements | released 0.10.1 (2026-12-09) |
-| [FB-075](#fb-075-keybind-to-buy-all-units-of-the-selected-commodity-tier) | 2026-11-29 | larilille | request | Buy bar | n/a | A keybind to buy all units of the selected commodity price tier without typing the quantity | planned 0.10.1 |
+| [FB-074](#fb-074-30-day-price-history-graph-showing-price-movements) | 2026-11-29 (seconded 2026-12-09) | user_ocz0x8hzb0rkl7me, sk0g6 | request | Other | n/a | A graphic price history graph showing 30+ days of price movements | released 0.10.1 (2026-12-09) |
+| [FB-075](#fb-075-keybind-to-buy-all-units-of-the-selected-commodity-tier) | 2026-11-29 (seconded 2026-12-09) | larilille, sk0g6 | request | Buy bar | n/a | A keybind to buy all units of the selected commodity price tier without typing the quantity | new (2 requests, planned) |
 | [FB-076](#fb-076-recipe-item-tooltips-show-the-crafted-items-value-instead-of-the-recipe-itself) | 2026-11-29 | reebs071 | bug | Other | S2 | Recipe item tooltips show the crafted item's Value/Vendor/Owned instead of the recipe itself | fixed 0.10 (released 2026-12-01) |
 | [FB-077](#fb-077-total-column-in-the-auctions-tab-qty-x-price-per-item) | 2026-11-29 | ThePurplePhoenixx | request | Auctions | n/a | Add a Total column (qty x price per item) in the Auctions tab | built 0.10 (released 2026-12-01) |
-| [FB-078](#fb-078-bagpad-addon-integration-for-ah-prices-in-backpack-detail-panel) | 2026-11-29 (seconded 2026-12-05) | user_jl76jdehc3cd9mqn, sarrathsilentstrider | request | Other | n/a | Work with addons reading Auctionator's API (BagPad Forever, Waylaid Crate addons) | new (researched; BagPad and crate addons read Auctionator.API.v1) |
+| [FB-078](#fb-078-bagpad-addon-integration-for-ah-prices-in-backpack-detail-panel) | 2026-11-29 (seconded 2026-12-05, 2026-12-09) | user_jl76jdehc3cd9mqn, sarrathsilentstrider, sk0g6 | request | Other | n/a | Work with addons reading Auctionator's API (BagPad Forever, Waylaid Crate addons, DaylightUI) | new (3 requests; researched Auctionator.API.v1) |
 | [FB-079](#fb-079-recipe-profit-list-window-across-all-known-recipes-like-auctionmaster) | 2026-11-29 | user_8x4058mi6z7xu8yp | request | Recipe search | n/a | A window viewing a sortable list of crafting profits across all known recipes (like AuctionMaster) | new |
 | [FB-080](#fb-080-sold-stackable-auctions-multiply-total-price-by-quantity-again-in-auctions-tab) | 2026-12-02 | jebbush | bug | Auctions | S2 | Sold stackable auctions show total sale payout as per-item price and multiply it by quantity again in Total | fixed 0.10.0.1 (released 2026-12-02) |
 | [FB-081](#fb-081-total-gold-in-mail-shown-at-the-top-of-the-auctions-tab) | 2026-12-02 | jebbush | request | Auctions | n/a | Show total gold in mail across sold auctions at the top of the Auctions tab | built 0.10.0.1 (released 2026-12-02) |
 | [FB-082](#fb-082-sniper-deals-stay-hidden-until-switching-tabs-when-mouse-hovers-empty-table) | 2026-12-02 | user_vtclfg65t6y8kk7p | bug | Sniper | S2 | Sniper finds deals in the background but keeps the list blank until switching tabs when mouse hovers the empty Deals area | fixed 0.10.0.1 (released 2026-12-02) |
 | [FB-083](#fb-083-buyout-shortcut-and-keybind-discoverability-on-sniper-tab) | 2026-12-02 | user_vtclfg65t6y8kk7p | request | Sniper | n/a | Buyout shortcut/keybind on Sniper mode (keybinds already exist in Options > Keybindings; Sniper lacked Alt-click action shortcut) | built 0.10.0.1 (released 2026-12-02; Alt-click added, keybinds in 0.9) |
-| [FB-084](#fb-084-configurable-live-scan-interval-05s-1s-2s) | 2026-12-02 | user_vtclfg65t6y8kk7p | request | Live | n/a | Option to change Live scan interval (0.5s / 1s / 2s like Classic aux) | new (planned 0.10.1) |
+| [FB-084](#fb-084-configurable-live-scan-interval-05s-1s-2s) | 2026-12-02 | user_vtclfg65t6y8kk7p | request | Live | n/a | Option to change Live scan interval (0.5s / 1s / 2s like Classic aux) | new (planned) |
 | [FB-085](#fb-085-full-scan-takes-over-10-minutes-and-times-out-on-forever-pvp-eu) | 2026-12-05 | REWSTON | bug | Full scan | S2 | Full scan takes over 10 minutes and times out on Forever PVP EU in recent days | released 0.10.0.2 (2026-12-09) |
 | [FB-086](#fb-086-tooltip-shows-todays-value-instead-of-historical-usual-price) | 2026-12-05 | DancinDamage, disculpe967 | ux | Settings (tooltips) | n/a | Tooltip shows today's scanned price on Value and never shows the historical/usual price in gold | released 0.10.0.2 (2026-12-09) |
 | [FB-087](#fb-087-manual-way-to-reset-an-items-historical-value) | 2026-12-05 | disculpe967 | request | Other (price history) | n/a | Manual way to reset an item's historical value when bad scans leave it stuck at 5% or 10% | released 0.10.0.2 (2026-12-09) |
@@ -199,6 +199,11 @@ For whoever fixes or builds from it:
 | [FB-090](#fb-090-use-ahdb-scanned-prices-instead-of-running-a-separate-aux-scan) | 2026-12-05 | BKMorpheus | request | Other (price data) | n/a | Use AHDB scanned prices instead of needing aux's own Full scan | new |
 | [FB-091](#fb-091-sniper-says-needs-3-days-of-full-scans-despite-weeks-of-scanning) | 2026-12-08 | takoh | ux | Sniper | S2 | Sniper says "needs 3 days of Full scans" even after weeks of scanning | released 0.10.0.2 (2026-12-09) |
 | [FB-092](#fb-092-buying-a-bank-tab-blocked-with-blizzard-ui-taint-popup-on-latest-version) | 2026-12-08 | Zetal | bug | Other (Bank) | S1 | Buying a bank tab fails with "auxForever has been blocked from an action only available to the Blizzard UI" on latest version | released 0.10.0.2 (2026-12-09) |
+| [FB-093](#fb-093-sniper-compared-to-showing-wrong-vendor-prices-as-of-yesterday) | 2026-12-09 | xxkonanxxx | bug | Sniper | S2 | Sniper "Compared to" showing wrong Vendor prices as of yesterday | new (needs example item from player) |
+| [FB-094](#fb-094-show-crafting-cost-and-profit-in-item-tooltips-for-daylightui-users) | 2026-12-09 | sk0g6 | request | Other (tooltips) | n/a | Show crafting cost and profit directly in item tooltips (for DaylightUI users) | new |
+| [FB-095](#fb-095-configurable-default-post-sell-quantity-1-or-stack) | 2026-12-09 | sk0g6 | request | Post | n/a | Configurable default Post sell quantity (1 or 1 stack instead of all units) | new |
+| [FB-096](#fb-096-configurable-default-search-sort-option-and-clicked-tier-quantity-prefill) | 2026-12-09 | sk0g6 | request | Search | n/a | Configurable default Search sort option (plus prefill buy amount to clicked row tier, see FB-075) | new |
+| [FB-097](#fb-097-share-updated-scan-results-between-players-over-addon-channel) | 2026-12-09 | sk0g6 | request | Other (price data) | n/a | Share updated scan results between players over addon communication channel | new (Companion App already covers fresh prices without scanning) |
 
 ## Players
 
@@ -324,6 +329,10 @@ Who gives feedback, so a reader can weigh it. Add a player the first time they a
   and uses Sniper; reported FB-091.
 - **Zetal**: CurseForge commenter (CurseForge name; in-game name unknown). Reported FB-092 (bank
   tab purchase blocked on the latest version).
+- **xxkonanxxx**: CurseForge commenter (CurseForge name; in-game name unknown). Uses Sniper;
+  reported FB-093.
+- **sk0g6**: CurseForge commenter (CurseForge name; in-game name unknown). Uses DaylightUI
+  alongside auxForever; seconded FB-074, FB-075, and FB-078, and asked for FB-094 through FB-097.
 - **Garsterson**: Tyler's brother. Found the gear posting error fixed in 0.1.1 (earlier docs call
   him "Tyler's brother"). His feedback so far reaches the log as Tyler's retelling, not his own
   words.
@@ -4275,6 +4284,148 @@ Recorder's notes:
 Unknowns: `[Unknown]` which exact taint vector fired in `Zetal`'s session (`UpdateUIPanelPositions` vs `StaticPopup` vs `inventory.lua` vs interaction with another addon), since we have no in-game `taint.log` yet. Removing all three vectors in `auxForever` fixes the block without needing to follow up with the player.
 
 Ask Tyler: approve shipping the `FB-092` taint cleanup in `0.10.0.2` right away? If Tyler has an alt that has not bought all bank bag slots yet, testing one bank slot purchase with `/console taintLog 2` (or testing the `0.10.0.2` build) can confirm it `[Seen]`.
+
+### FB-093: Sniper "Compared to" showing wrong Vendor prices as of yesterday
+
+- Received: 2026-12-09 (posted 10-15 hours before Tyler's screenshots)
+- From: xxkonanxxx (1 report)
+- Where: CurseForge comment on the auxForever project page
+- Source: [source](feedback/sources/2026-12-09-curseforge-comments.md)
+- Version: unknown (`0.10.0.1` likely; posted before `0.10.0.2` and `0.10.1`)
+- Type: bug
+- Area: Sniper
+- Severity: S2 (wrong vendor comparison price can show false deals or hide real ones)
+- Status: new (needs example item from player)
+- Proposed: 0.10.2 (once an example item is confirmed)
+
+Said:
+> as of yesteday The Sniper "Compared to" is now showing the wrong Vendor prices
+
+Steps / setup: uses Sniper; as of 2026-12-08 noticed the "Compared to" column showing wrong vendor prices.
+
+Tyler's notes: passed on 2026-12-09.
+
+Recorder's notes:
+- Fact (`[Code]`, `auxForever/tabs/sniper/core.lua:200-219`, `auxForever/tabs/sniper/frame.lua:60-67`): nothing in `0.10.0.1`, `0.10.0.2`, or `0.10.1` changed Sniper's vendor price lookup. When `Why` is `below vendor`, `Compared to` displays `record.deal_vendor`, which comes directly from `GetItemInfo(item_id)` `sell_price` (and only falls back to aux's saved item cache `info.item_info(item_id)` if `GetItemInfo` returns nil).
+- Three possibilities: (1) Blizzard hotfixed vendor prices on some Forever items and local item caches hold stale prices (`/aux clear item cache` + restart clears aux's saved cache), (2) a specific item variant where `GetItemInfo(item_id)` differs from merchant sell value, or (3) rows where `Why` is comparing against `% of market` or `% of usual` rather than `below vendor`.
+
+Unknowns: `[Unknown]` example item name, what Sniper shows in `Compared to` and `Why`, and what a vendor pays for 1 of it in game.
+
+Ask Tyler: send `xxkonanxxx` the follow-up asking for an example item name and having them try `/aux clear item cache` + restart?
+
+### FB-094: Show crafting cost and profit in item tooltips (for DaylightUI users)
+
+- Received: 2026-12-09 (posted 19 hours / 1 day before Tyler's screenshots)
+- From: sk0g6 (1 report)
+- Where: CurseForge comment on the auxForever project page
+- Source: [source](feedback/sources/2026-12-09-curseforge-comments.md)
+- Version: unknown
+- Type: request
+- Area: Other (tooltips)
+- Severity: n/a
+- Status: new
+- Proposed: later (`0.10.2` or `0.11`, alongside `FB-078` and `FB-079`)
+
+Said:
+> Oh and actually another request - is it possible to always add the craft cost/profit into an item's tooltip?
+> I ask because I'm using DaylightUI, and it supports craft profit from its own AH scans. Without those, it's using very stale data, and does not use information from this (currently).
+> Having that info be available in the tooltip is an easy way around that at least.
+
+Steps / setup: uses DaylightUI alongside auxForever and wants crafting cost/profit shown directly on item tooltips so players do not need stale DaylightUI AH scans just to see craft profit.
+
+Tyler's notes: passed on 2026-12-09.
+
+Recorder's notes:
+- Fact (`[Code]`, `auxForever/tabs/search/recipe.lua`): auxForever already computes single-recipe crafting cost and net profit in the Professions window when a profession is open (`history.latest` + vendor prices - 5% AH cut), and `FB-078` researches implementing `Auctionator.API.v1` so third-party addons like DaylightUI can read auxForever prices natively without scanning separately.
+- Tradeoff: an arbitrary item's tooltip outside the Professions window does not carry its schematic unless cached when the player opens that profession (like TradeSkillMaster or Auctionator's reagent cache), so mapping crafted item ID -> known schematic would need an opt-in or lightweight schematic cache (related to `FB-079`).
+
+Unknowns: whether `FB-078` (an `Auctionator.API.v1` bridge) already makes DaylightUI's own craft profit feature work cleanly with auxForever prices without cluttering tooltips, or whether an opt-in tooltip line for cached recipes is still wanted.
+
+Ask Tyler: discuss after checking how `FB-078` behaves with DaylightUI.
+
+### FB-095: Configurable default Post sell quantity (1 or 1 stack instead of all units)
+
+- Received: 2026-12-09 (posted 21 hours / 1 day before Tyler's screenshots)
+- From: sk0g6 (1 report)
+- Where: CurseForge comment on the auxForever project page
+- Source: [source](feedback/sources/2026-12-09-curseforge-comments.md)
+- Version: unknown
+- Type: request
+- Area: Post
+- Severity: n/a
+- Status: new
+- Proposed: 0.10.2
+
+Said:
+> 3. Allow configuring of default sell amount please, I expect it to default to 1 or a stack and have posted hundreds before :|
+
+Steps / setup: clicks an item to post on the Post tab; auxForever defaults Stack Size to the full stack and Quantity to as many stacks as the player carries (or total units on Forever's stackless commodity AH), leading to accidentally posting hundreds at once.
+
+Tyler's notes: passed on 2026-12-09.
+
+Recorder's notes:
+- Related to `FB-071` (built in `0.10`), which added a `1` button and stopped resetting Post quantity back to Max after posting. Selecting a new item still initializes to the full stack / all units (`tabs/post/core.lua`).
+- Adding a configurable setting (e.g. **Default post quantity: All / 1 stack / 1**, matching Buying's **Default buy quantity: 1 / Stack** from `FB-066`) fits cleanly in Settings without extra Post-tab clutter.
+
+Unknowns: none.
+
+Ask Tyler: include a `Default post quantity` choice (`All` / `Stack` / `1`) in `0.10.2`?
+
+### FB-096: Configurable default Search sort option and clicked tier quantity prefill
+
+- Received: 2026-12-09 (posted 21 hours / 1 day before Tyler's screenshots)
+- From: sk0g6 (1 report)
+- Where: CurseForge comment on the auxForever project page
+- Source: [source](feedback/sources/2026-12-09-curseforge-comments.md)
+- Version: unknown
+- Type: request
+- Area: Search
+- Severity: n/a
+- Status: new
+- Proposed: 0.10.2 (alongside `FB-075`)
+
+Said:
+> 4. Buying/search interface should allow configuring default sort option. When I click a listing's offerings - a particular row of them, could the buy amount prefill to match that stack size?
+
+Steps / setup: runs Search queries on the Search tab and clicks a commodity tier row (`For sale` count on that price row).
+
+Tyler's notes: passed on 2026-12-09.
+
+Recorder's notes:
+- Part 1 (default Search sort column + direction) is new and not currently saved as a default preference across searches.
+- Part 2 (prefilling the Search buy bar quantity to the selected commodity tier's count when clicked) directly complements `FB-075` (keybind / click action to buy all units of the selected tier) and `FB-066` (Default buy quantity `1` vs `Stack`). Must respect Tyler's safety rule against accidentally spending too much gold if someone only meant to buy 1 (`FB-050`), so making tier-prefill opt-in or an explicit modifier/action (`FB-075`) should be weighed before building.
+
+Unknowns: whether Part 2 should be a new `Tier` option under Settings > **Default buy quantity** (`1` / `Stack` / `Selected row`) or stay triggered by a keybind (`FB-075`).
+
+Ask Tyler: pick whether `Default buy quantity` adds `Selected row` and which default Search sort choices are needed for `0.10.2`.
+
+### FB-097: Share updated scan results between players over addon channel
+
+- Received: 2026-12-09 (posted 21 hours / 1 day before Tyler's screenshots)
+- From: sk0g6 (1 report)
+- Where: CurseForge comment on the auxForever project page
+- Source: [source](feedback/sources/2026-12-09-curseforge-comments.md)
+- Version: unknown
+- Type: request
+- Area: Other (price data)
+- Severity: n/a
+- Status: new (Companion App already covers fresh prices without scanning)
+- Proposed: none (reply explaining Companion App)
+
+Said:
+> 5. Could players communicate updated scan results with each other over the plugin communication channel? Could be handy to get up to date info without scanning or reloading.
+
+Steps / setup: wants up-to-date auction house prices without having to run a manual Full scan or reload.
+
+Tyler's notes: passed on 2026-12-09.
+
+Recorder's notes:
+- Sharing live full-AH price lists over WoW addon comms (`C_ChatInfo.SendAddonMessage`) is severely throttled by Blizzard, adds background CPU/bandwidth overhead in groups and raids, and lets any modified client spoof fake deal/market prices onto other players' screens.
+- The optional **auxForever Companion** desktop app (`v1.0.0` through `v1.0.3`) already gives players fresh hourly prices across realms/factions without scanning in game, keeping zero background addon-channel chatter.
+
+Unknowns: none (need to note in reply that switching the Companion app file still requires `/reload` for WoW to re-read `auxForever_AppData`).
+
+Ask Tyler: reply to `sk0g6` pointing to **auxForever Companion** and `v0.10.1` (for #2 History graphs)?
 
 ## Before this log
 
