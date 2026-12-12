@@ -1889,4 +1889,125 @@ return function(env)
 
     post_teardown(server, post)
   end)
+
+  -- 0.10.2 (FB-031, user_yt0k9lezehn1ukm993387): Posting Rules clamp posted unit prices sent to the
+  -- server when enabled, and stay dormant when disabled.
+  try('timing: 0.10.2 FB-031 Posting Rules clamp posted prices to Floor and Ceiling on slow server', function()
+    local server = new_server(env)
+    local post = module 'aux.tabs.post'
+    local hist = module 'aux.core.history'
+    local aux_mod = module 'aux'
+    local now_day = hist.today()
+    aux_mod.faction_data.history['2835:0'] = string.format('%d#1000#1000#1000#%d@1000@20;%d@1000@20;%d@1000@20#%d', now_day, now_day - 1, now_day - 2, now_day - 3, os.time() - 60)
+    hist.invalidate_cache()
+    server.items[2835] = {name = 'Rough Stone', commodity = true, quality = 1, vendor = 2}
+    server.listings[2835] = {{price = 500, quantity = 20}}
+    server.bag = {{id = 2835, count = 6}}
+    server:install()
+    for _, box in ipairs{post.stack_size_input, post.stack_count_input} do
+      local n = 1
+      rawset(box, 'SetNumber', function(self, v) n = math.max(0, math.min(v, self.max_value or v)) end)
+      rawset(box, 'GetNumber', function() return n end)
+    end
+    rawset(post.duration_dropdown, 'GetIndex', function() return 1 end)
+    post.set_undercut_mode(false)
+    post.reset_post_rules()
+    post.set_post_rules_enabled(false)
+    aux.set_tab(3)
+    local ready = function() return aux.status_bar.done and post.selected_item and post.selected_item.key == '2835:0' end
+
+    -- 1. Rules OFF: posts 1 unit matching lowest (500c)
+    post.select_item('2835:0')
+    check('FB-031 timing: listings arrive with rules OFF', server:wait(ready, 80))
+    server:ticks(3)
+    post.stack_count_input:SetNumber(1)
+    check('FB-031 timing: Post clicked with rules OFF', click_post(post))
+    check('FB-031 timing: OFF post completes', server:wait(function() return post.posting == nil and server:pending() == 0 end, 80))
+    check('FB-031 timing: rules OFF sends lowest price (500c) to server',
+      #server.posts == 1 and server.posts[1].unit_price == 500)
+
+    -- 2. Turn Rules ON (floor 80% = 800c): posts 800c floor even though lowest is 500c
+    post.set_post_rules_enabled(true)
+    check('FB-031 timing: listings reload with rules ON', server:wait(ready, 80))
+    server:ticks(3)
+    post.stack_count_input:SetNumber(1)
+    check('FB-031 timing: Post clicked with Floor rule ON', click_post(post))
+    check('FB-031 timing: Floor post completes', server:wait(function() return post.posting == nil and server:pending() == 0 end, 80))
+    check('FB-031 timing: Floor rule sends 800c (not 500c) to server',
+      #server.posts == 2 and server.posts[2].unit_price == 800)
+
+    -- 3. Market above Ceiling (3000c > 200% ceiling = 2000c): sends 2000c ceiling
+    server.listings[2835] = {{price = 3000, quantity = 10}}
+    post.select_item('2835:0')
+    check('FB-031 timing: high listings arrive', server:wait(ready, 80))
+    server:ticks(3)
+    post.stack_count_input:SetNumber(1)
+    check('FB-031 timing: Post clicked with Ceiling rule ON', click_post(post))
+    check('FB-031 timing: Ceiling post completes', server:wait(function() return post.posting == nil and server:pending() == 0 end, 80))
+    check('FB-031 timing: Ceiling rule sends 2000c (not 3000c) to server',
+      #server.posts == 3 and server.posts[3].unit_price == 2000)
+
+    post.set_post_rules_enabled(false)
+    post.reset_post_rules()
+    aux_mod.faction_data.history['2835:0'] = nil
+    hist.invalidate_cache()
+    post_teardown(server, post)
+  end)
+
+  -- 0.10.2 (FB-075, larilille, sk0g6): AUXFOREVER_BUY_TIER keybind buys all units up through the
+  -- selected commodity price tier against the slow server, still honoring Confirm before buying.
+  try('timing: 0.10.2 FB-075 buy_tier keybind buys exact cumulative tier count against slow server', function()
+    local server = new_server(env)
+    local bar = module 'aux.gui.buy_bar'
+    local search = module 'aux.tabs.search'
+    local aux_mod = module 'aux'
+    server.items[2589] = {name = 'Linen Cloth', commodity = true, max_stack = 200}
+    server.listings[2589] = {{price = 100, quantity = 10}, {price = 150, quantity = 25}, {price = 200, quantity = 40}}
+    server:install()
+    local bought = 0
+    local function tiers()
+      local list = {}
+      for _, l in ipairs(server.listings[2589]) do
+        if l.quantity > 0 then table.insert(list, {count = l.quantity, commodity_unit_price = l.price}) end
+      end
+      return list
+    end
+    local prev_confirm = aux_mod.account_data.buy_confirm
+    local prev_shown = aux_frame.__shown
+    aux_frame.__shown = true
+    aux.set_tab(1)
+    search.frame:Show()
+    bar.attach(search.frame)
+    aux_mod.account_data.buy_confirm = false
+
+    bar.show_commodity{item_id = 2589, name = 'Linen Cloth', max_stack = 20, selected_tier_price = 150, tiers = tiers,
+      on_success = function(n) bought = bought + n end, on_refresh = function() end}
+    server:ticks(12)
+    check('FB-075 timing: buy_tier keybind sends quote for cumulative 35 units',
+      G.AuxForever_RunBinding('buy_tier') == true)
+    check('FB-075 timing: slow server buys 35 for 4750c (10*100 + 25*150)',
+      server:wait(function() return bought == 35 end, 40)
+      and #server.purchases == 1 and server.purchases[1].quantity == 35 and server.purchases[1].total == 4750)
+
+    -- With buy_confirm = true on remaining 40 @ 200c: buy_tier quotes & enters Confirm without auto-buying
+    server:ticks(15)
+    aux_mod.account_data.buy_confirm = true
+    bar.show_commodity{item_id = 2589, name = 'Linen Cloth', max_stack = 20, selected_tier_price = 200, tiers = tiers,
+      on_success = function(n) bought = bought + n end, on_refresh = function() end}
+    check('FB-075 timing: buy_tier quotes remaining 40 units', G.AuxForever_RunBinding('buy_tier') == true)
+    check('FB-075 timing: bar pauses on Confirm instead of auto-buying',
+      server:wait(function() return (bar.primary_label() or ''):find('^Confirm') ~= nil end, 30) and #server.purchases == 1)
+    check('FB-075 timing: pressing buy_tier again does not bypass Confirm',
+      G.AuxForever_RunBinding('buy_tier') == false and #server.purchases == 1)
+    check('FB-075 timing: pressing confirm completes the 40-unit tier purchase',
+      G.AuxForever_RunBinding('confirm') == true
+      and server:wait(function() return bought == 75 end, 40)
+      and #server.purchases == 2 and server.purchases[2].quantity == 40 and server.purchases[2].total == 8000)
+
+    bar.clear()
+    search.frame:Hide()
+    aux_frame.__shown = prev_shown
+    aux_mod.account_data.buy_confirm = prev_confirm
+    server:restore()
+  end)
 end

@@ -6,6 +6,48 @@ CurseForge file's changelog box.
 A change that comes from a player's feedback credits them by in-game name at the end of its line:
 "(suggested by Darkhorse)" or "(reported by Darkhorse)". Who to credit is in `docs/feedback.md`.
 
+## 0.10.2 (2026-12-12, unreleased)
+
+**Full game restart required** when updating to `0.10.2` (one new file added: `tabs/post/rules.lua`;
+`/reload` alone will not load it).
+
+### Posting Rules, Buying & Search Ergonomics, Compatibility Bridge, and Auctions Polish
+
+- **Opt-in Posting Rules (`FB-031`, suggested by `user_yt0k9lezehn1ukm993387`):** Completely off by
+  default with zero extra labels or clutter until enabled. Adds a compact **Rules** button in the
+  Post tab middle column opening an anchored popover with **Floor / Normal / Ceiling (% of Usual)**
+  thresholds (`80% / 120% / 200%` default), actions when the lowest auction sits below floor
+  (**Floor**, **Normal**, or **Warn & Skip** keeping Post clickable with a 1-click **Skip**
+  banner) or above ceiling (**Ceiling**, **Normal**, or **Undercut**), **All items** vs
+  **Trade Goods / Gear** split presets, and **Never post below vendor break-even** (accounting for
+  the 5% AH cut). When enabled, inline **FLOOR**, **NORMAL**, **CEILING**, and **YOUR POST** rows
+  highlight where your auto-pick lands. Also controlled with `/aux post rules [on|off|reset]`.
+- **Default Post quantity (`FB-095`, suggested by `sk0g6`):** Choose **All**, **Stack**, or **1** as
+  your starting Post tab quantity when selecting an item (`All` by default, configurable in
+  Settings > **Posting** or `/aux post quantity all|stack|1`).
+- **Buy-all-in-tier keybind (`FB-075`, suggested by `larilille` and `sk0g6`) & Selected row quantity
+  prefill (`FB-096`, suggested by `sk0g6`):** Adds a **Buy all in selected price tier** keybind under
+  **Options > Keybindings > auxForever** to buy all units up through the selected commodity tier in
+  one press (still honoring **Confirm before buying** and balance checks), plus an opt-in **Row**
+  choice under Settings > **Buying > Default quantity** (`1` / `Stack` / `Row`, or
+  `/aux buy quantity row`) that prefills cumulative units up through whichever price tier row you
+  click.
+- **Default Search sort (`FB-096`, suggested by `sk0g6`) & Live scan interval (`FB-084`, suggested
+  by `user_vtclfg65t6y8kk7p`):** New **Search** section in Settings (and `/aux search sort`,
+  `/aux live interval`) to start new searches sorted by **% of usual**, **Buyout**, **Name**,
+  **iLvl**, or **Remember last** (recalling your last clicked column header), and to set the Live
+  mode interval to `0.5s`, `1s`, or `2s`.
+- **Opt-in Auctionator API compatibility bridge (`FB-078`, suggested by `user_jl76jdehc3cd9mqn`,
+  `sarrathsilentstrider`, and `sk0g6`):** Off by default under Settings > **General** > **Auctionator
+  API bridge** (`/aux auctionator bridge [on|off]`). Exposes `Auctionator.API.v1` backed by
+  auxForever's price history, vendor sell prices, disenchant values, and DB-update notifications for
+  third-party addons such as BagPad Forever, crate calculators, or DaylightUI when real Auctionator
+  is not loaded (never overwrites an installed Auctionator addon).
+- **Auctions tab polish:** Flags your active listings as **Underpriced** when you are the cheapest
+  seller by a wide margin (`>= 20%` and at least `1s` total gain before the next cheapest seller, kept
+  separate from **Cancel undercut**), and shows a confirmation dialog before cancelling an auction
+  that already has a bidder.
+
 ## 0.10.1 (2026-12-09)
 
 **Full game restart required** when updating to `0.10.1` (two new files added: `core/ledger.lua`

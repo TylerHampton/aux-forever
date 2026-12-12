@@ -3990,7 +3990,7 @@ try('0.6: settings', function()
   check('settings: and offers a reload', a.reload_button.__shown == true and a.reload_note.__text:find('theme after a reload', 1, true) ~= nil)
   -- Tyler, build 4: players see it as the Theme, not the Look
   local src = io.open('frame.lua'):read('*a')
-  check('settings: the row is called Theme', src:find("30, 'Theme',", 1, true) ~= nil and not src:find("30, 'Look',", 1, true))
+  check('settings: the row is called Theme', src:find("26, 'Theme',", 1, true) ~= nil and not src:find("26, 'Look',", 1, true))
   local reloaded
   G.ReloadUI = function() reloaded = true end
   a.reload_button.__scripts.OnClick(a.reload_button)
@@ -10350,6 +10350,272 @@ try('0.10.1 History pop-out, Ledger, 30-day series, and Your Avg Buy tooltip', f
   a.faction_data.history['991003:of the wolf'] = nil
   hist.invalidate_cache()
   for i = #saved, 1, -1 do rawset(saved[i][1], saved[i][2], saved[i][3]) end
+end)
+
+try('0.10.2: Posting Rules, Post Qty, Auctionator Bridge, Buy Tier, Search Sort, Live Interval, Auctions Polish, and Settings Layout', function()
+  local a = loadstring("select(2, ...) 'aux'; return _M")('auxForever', addon)
+  local post = loadstring("select(2, ...) 'aux.tabs.post'; return _M")('auxForever', addon)
+  local search = loadstring("select(2, ...) 'aux.tabs.search'; return _M")('auxForever', addon)
+  local bar = loadstring("select(2, ...) 'aux.gui.buy_bar'; return _M")('auxForever', addon)
+  local auctions = loadstring("select(2, ...) 'aux.tabs.auctions'; return _M")('auxForever', addon)
+  local api = loadstring("select(2, ...) 'aux.core.api'; return _M")('auxForever', addon)
+  local hist = loadstring("select(2, ...) 'aux.core.history'; return _M")('auxForever', addon)
+  local slash = loadstring("select(2, ...) 'aux.core.slash'; return _M")('auxForever', addon)
+  local function plain(s) return (tostring(s or ''):gsub('|c%x%x%x%x%x%x%x%x', ''):gsub('|r', ''):gsub('FONT_COLOR_CODE_CLOSE', '')) end
+
+  -- 1. FB-031 Posting Rules: OFF by default, zero clutter, exact math, inline ladder only when ON, Skip keeps Post enabled
+  check('0.10.2 FB-031: post_rules disabled by default', a.account_data.post_rules and a.account_data.post_rules.enabled == false and post.rules_button:GetText() == 'Rules: Off')
+
+  -- Unit math checks
+  check('0.10.2 FB-031: vendor_break_even accounts for 5% AH cut', post.vendor_break_even(500, 1) == 527 and floor(527 * 0.95) >= 500 and floor(526 * 0.95) < 500)
+  local r_floor = post.evaluate_posting_rule{ cfg = { floor = 80, normal = 120, ceiling = 200, below_floor = 'floor', above_ceiling = 'ceiling', vendor_safe = true }, usual = 1000, lowest = 600, vendor = 200, step = 1 }
+  check('0.10.2 FB-031: below_floor=floor clamps to 80% floor (800)', r_floor and r_floor.price == 800 and r_floor.marker == 'floor' and not r_floor.warn_skip)
+  local r_skip = post.evaluate_posting_rule{ cfg = { floor = 80, normal = 120, ceiling = 200, below_floor = 'skip', above_ceiling = 'ceiling', vendor_safe = true }, usual = 1000, lowest = 600, vendor = 200, step = 1 }
+  check('0.10.2 FB-031: below_floor=skip flags warn_skip while setting floor reference', r_skip and r_skip.price == 800 and r_skip.warn_skip == true)
+  local r_norm = post.evaluate_posting_rule{ cfg = { floor = 80, normal = 120, ceiling = 200, below_floor = 'normal', above_ceiling = 'ceiling', vendor_safe = true }, usual = 1000, lowest = 600, vendor = 200, step = 1 }
+  check('0.10.2 FB-031: below_floor=normal picks 120% normal (1200)', r_norm and r_norm.price == 1200 and r_norm.marker == 'normal')
+  local r_ceil = post.evaluate_posting_rule{ cfg = { floor = 80, normal = 120, ceiling = 200, below_floor = 'floor', above_ceiling = 'ceiling', vendor_safe = true }, usual = 1000, lowest = 3000, vendor = 200, step = 1 }
+  check('0.10.2 FB-031: above_ceiling=ceiling clamps to 200% ceiling (2000)', r_ceil and r_ceil.price == 2000 and r_ceil.marker == 'ceiling')
+  local r_mkt = post.evaluate_posting_rule{ cfg = { floor = 80, normal = 120, ceiling = 200, below_floor = 'floor', above_ceiling = 'market', vendor_safe = true }, usual = 1000, lowest = 3000, undercut_on = true, vendor = 200, step = 1 }
+  check('0.10.2 FB-031: above_ceiling=market undercuts/matches market', r_mkt and r_mkt.price == 2999 and r_mkt.marker == nil)
+  local r_empty = post.evaluate_posting_rule{ cfg = { floor = 80, normal = 120, ceiling = 200, below_floor = 'floor', above_ceiling = 'ceiling', vendor_safe = true }, usual = 1000, lowest = nil, vendor = 200, step = 1 }
+  check('0.10.2 FB-031: empty AH posts at normal (1200)', r_empty and r_empty.price == 1200 and r_empty.marker == 'normal')
+  local r_vlift = post.evaluate_posting_rule{ cfg = { floor = 80, normal = 120, ceiling = 200, below_floor = 'floor', above_ceiling = 'ceiling', vendor_safe = true }, usual = 500, lowest = 300, vendor = 500, step = 1 }
+  check('0.10.2 FB-031: vendor_safe lifts 400 floor to 527 break-even', r_vlift and r_vlift.floor_price == 527 and r_vlift.price == 527 and r_vlift.vendor_lifted_floor == true)
+  local r_nouvlift = post.evaluate_posting_rule{ cfg = { floor = 80, normal = 120, ceiling = 200, below_floor = 'floor', above_ceiling = 'ceiling', vendor_safe = false }, usual = 500, lowest = 300, vendor = 500, step = 1 }
+  check('0.10.2 FB-031: turning vendor_safe off leaves 80% floor (400)', r_nouvlift and r_nouvlift.floor_price == 400 and r_nouvlift.price == 400)
+
+  -- Split scope: Trade Goods vs Gear
+  local roots = post.ensure_post_rules()
+  roots.enabled = true
+  roots.scope = 'split'
+  roots.trade.enabled = true
+  roots.gear.enabled = false
+  check('0.10.2 FB-031: split scope selects Trade preset vs disabled Gear preset',
+    post.active_posting_rule({commodity = true}) == roots.trade and post.active_posting_rule({commodity = false}) == nil)
+  post.reset_post_rules()
+  roots.scope = 'all'
+  roots.enabled = false
+
+  -- Inline ladder visibility, rule_warning banner + Skip, popover editing, /aux post rules
+  local now_d = hist.today()
+  a.faction_data.history['992001:0'] = format('%d#1000#1000#1000#%d@1000@10#%d', now_d, now_d - 1, time() - 60)
+  hist.invalidate_cache()
+  local post_rows
+  rawset(post.buyout_listing, 'SetData', function(_, rows) post_rows = rows end)
+  post.clear_auctions()
+  post.record_auction({item_key = '992001:0', commodity = true, unit_buyout_price = 600, count = 15, duration = 4, owner = 'Someone'})
+  post.selected_item = {commodity = true, key = '992001:0', item_id = 992001, name = 'Test Herb', quality = 1, count = 10, max_stack = 20, unit_vendor_price = 50}
+  post.listings_ready['992001:0'] = true
+  post.set_post_rules_enabled(false)
+  post.reapply_posting_rule()
+  post.update_item_configuration()
+  post.update_auction_listings()
+  local has_ladder_off = false
+  for _, row in ipairs(post_rows or {}) do if row.record.rule_marker then has_ladder_off = true end end
+  check('0.10.2 FB-031: when Rules OFF, no inline ladder rows and price matches lowest (600)',
+    not has_ladder_off and post.get_unit_buyout_price() == 600 and not post.rule_warning:IsShown())
+
+  -- Turn Rules ON with below_floor = 'skip' via popover widgets
+  post.rules_button:Click()
+  check('0.10.2 FB-031: clicking Rules button opens popover', post.rules_popover:IsShown() == true)
+  post.rules_popover.use_switch.on_click(post.rules_popover.use_switch)
+  post.rules_popover.below_floor_btn:Click() -- floor -> normal
+  post.rules_popover.below_floor_btn:Click() -- normal -> skip
+  post.rules_popover.floor_input:SetText('75')
+  post.rules_popover.floor_input.focus_loss(post.rules_popover.floor_input)
+  post.update_item_configuration()
+  post.update_auction_listings()
+  local markers = {}
+  for _, row in ipairs(post_rows or {}) do
+    if row.record.rule_marker then markers[row.record.rule_marker] = true end
+  end
+  check('0.10.2 FB-031: when Rules ON, inline FLOOR/NORMAL/CEILING ladder shows and rule_warning shows while Post stays clickable',
+    markers.floor and markers.normal and markers.ceiling
+    and post.get_unit_buyout_price() == 750
+    and post.rule_warning:IsShown() == true
+    and plain(post.rule_warning.label.__text) == 'Below 75% floor')
+  local skipped_clicked = false
+  local orig_skip = post.skip_current_item
+  post.skip_current_item = function() skipped_clicked = true end
+  post.rule_warning.skip_button:Click()
+  post.skip_current_item = orig_skip
+  check('0.10.2 FB-031: rule_warning Skip button calls skip_current_item()', skipped_clicked == true)
+  SlashCmdList.AUX('post rules reset')
+  SlashCmdList.AUX('post rules off')
+  check('0.10.2 FB-031: /aux post rules reset and off clear ladder and restore defaults',
+    post.ensure_post_rules().enabled == false and post.ensure_post_rules().all.floor == 80 and post.rules_button:GetText() == 'Rules: Off')
+  post.rules_popover:Hide()
+  rawset(post.buyout_listing, 'SetData', nil)
+  post.listings_ready['992001:0'] = nil
+  post.selected_item = nil
+  post.clear_auctions()
+
+  -- 2. FB-095 Default Post quantity (all / stack / 1)
+  check('0.10.2 FB-095: post_default_quantity defaults to all', a.account_data.post_default_quantity == 'all')
+  check('0.10.2 FB-095: all uses max bag count (55)', post.default_post_count(55, {max_stack = 20}) == 55)
+  a.post_default_quantity_buttons['stack']:Click()
+  check('0.10.2 FB-095: stack setting returns stack size (20) capped by bags',
+    a.account_data.post_default_quantity == 'stack' and post.default_post_count(55, {max_stack = 20}) == 20 and post.default_post_count(8, {max_stack = 20}) == 8)
+  SlashCmdList.AUX('post quantity 1')
+  check('0.10.2 FB-095: /aux post quantity 1 sets 1 unit', a.account_data.post_default_quantity == '1' and post.default_post_count(55, {max_stack = 20}) == 1)
+  SlashCmdList.AUX('post quantity all')
+
+  -- 3. FB-078 Opt-in Auctionator.API.v1 bridge
+  local orig_get_item_info = rawget(G, 'GetItemInfo')
+  local orig_auctionator = G.Auctionator
+  rawset(G, 'GetItemInfo', function(id)
+    local num = tonumber(tostring(id):match('(%d+)'))
+    if num == 992001 then
+      return 'Test Herb', '|cffffffff|Hitem:992001::::::0:0|h[Test Herb]|h|r', 1, 10, 1, 'Trade Goods', 'Herb', 20, '', 13456, 250
+    elseif num == 992002 then
+      return 'Test Tunic', '|cff1eff00|Hitem:992002::::::0:0|h[Test Tunic]|h|r', 2, 25, 20, 'Armor', 'Leather', 1, 'INVTYPE_CHEST', 132620, 420
+    elseif num == 10940 then
+      return 'Strange Dust', '|cffffffff|Hitem:10940::::::0:0|h[Strange Dust]|h|r', 1, 1, 1, 'Trade Goods', 'Enchanting', 20, '', 132858, 1
+    end
+    if orig_get_item_info then return orig_get_item_info(id) end
+  end)
+  a.faction_data.history['10940:0'] = format('%d#200#200#200##%d', now_d, time() - 30)
+  hist.invalidate_cache()
+  check('0.10.2 FB-078: Auctionator bridge is OFF by default', a.account_data.auctionator_bridge == false and G.Auctionator == nil)
+  a.auctionator_bridge_switch.on_click(a.auctionator_bridge_switch)
+  local db_notified = 0
+  local v1 = G.Auctionator and G.Auctionator.API and G.Auctionator.API.v1
+  if v1 then v1.RegisterForDBUpdate('BagPad', function() db_notified = db_notified + 1 end) end
+  api.notify_db_update()
+  local de_val = v1 and v1.GetDisenchantPriceByItemID('BagPad', 992002)
+  check('0.10.2 FB-078: opt-in Auctionator.API.v1 returns market, age, vendor, DE, and DB update callbacks',
+    v1 ~= nil
+    and v1.GetAuctionPriceByItemID('BagPad', 992001) == 1000
+    and v1.GetAuctionPriceByItemLink('BagPad', '|cffffffff|Hitem:992001::::::0:0|h[Test Herb]|h|r') == 1000
+    and v1.GetExactAuctionPriceByItemLink('BagPad', '|cffffffff|Hitem:992001::::::0:0|h[Test Herb]|h|r') == 1000
+    and v1.GetAuctionAgeByItemID('BagPad', 992001) == 0
+    and v1.GetVendorPriceByItemID('BagPad', 992001) == 250
+    and de_val ~= nil and de_val > 0
+    and db_notified == 1
+    and v1.ConvertToSearchString('BagPad', {searchString = 'linen'}) == 'linen')
+  SlashCmdList.AUX('auctionator bridge off')
+  check('0.10.2 FB-078: disabling clears _G.Auctionator bridge cleanly', a.account_data.auctionator_bridge == false and G.Auctionator == nil)
+  G.Auctionator = { API = { v1 = { real_marker = true } } }
+  SlashCmdList.AUX('auctionator bridge on')
+  check('0.10.2 FB-078: never overwrites real loaded Auctionator',
+    api.has_real_auctionator() == true and G.Auctionator and G.Auctionator.API.v1.real_marker == true and G.Auctionator.__auxForeverBridge == nil)
+  G.Auctionator = orig_auctionator
+  a.set_auctionator_bridge(false)
+  rawset(G, 'GetItemInfo', orig_get_item_info)
+  a.faction_data.history['992001:0'] = nil
+  a.faction_data.history['10940:0'] = nil
+  hist.invalidate_cache()
+
+  -- 4. FB-075 Buy-all-in-tier keybind & FB-096 Row prefill
+  local xml_src = io.open('Bindings.xml'):read('*a')
+  check('0.10.2 FB-075: AUXFOREVER_BUY_TIER binding exists in Bindings.xml and globals',
+    xml_src:find('name="AUXFOREVER_BUY_TIER"', 1, true) ~= nil and type(G.BINDING_NAME_AUXFOREVER_BUY_TIER) == 'string')
+  local started_qty = {}
+  local real_start_comm = rawget(C_AuctionHouse, 'StartCommoditiesPurchase')
+  local real_get_money = rawget(G, 'GetMoney')
+  rawset(C_AuctionHouse, 'StartCommoditiesPurchase', function(_, q) tinsert(started_qty, q) end)
+  local prev_buy_confirm = a.account_data.buy_confirm
+  local prev_buy_default = a.account_data.buy_default
+  local prev_frame_shown = a.frame.__shown
+  a.frame.__shown = true
+  a.set_tab(1)
+  search.frame:Show()
+  bar.attach(search.frame)
+  local tiers_2 = function() return {{commodity_unit_price = 100, unit_buyout_price = 100, count = 10}, {commodity_unit_price = 150, unit_buyout_price = 150, count = 25}} end
+  SlashCmdList.AUX('buy quantity row')
+  bar.show_commodity{item_id = 2835, name = 'Rough Stone', texture = 'icon', quality = 1, max_stack = 20, selected_tier_price = 100, tiers = tiers_2, on_success = function() end, on_refresh = function() end}
+  local q_tier1 = tonumber(bar.other_input:GetText())
+  bar.show_commodity{item_id = 2835, name = 'Rough Stone', texture = 'icon', quality = 1, max_stack = 20, selected_tier_price = 150, tiers = tiers_2, on_success = function() end, on_refresh = function() end}
+  local q_tier2 = tonumber(bar.other_input:GetText())
+  check('0.10.2 FB-096: buy_default=row prefills cumulative units on tier 1 (10) and tier 2 (35)',
+    a.account_data.buy_default == 'row' and q_tier1 == 10 and q_tier2 == 35)
+  SlashCmdList.AUX('buy quantity 1')
+  bar.clear()
+  bar.show_commodity{item_id = 2835, name = 'Rough Stone', texture = 'icon', quality = 1, max_stack = 20, selected_tier_price = 150, tiers = tiers_2, on_success = function() end, on_refresh = function() end}
+  a.account_data.buy_confirm = true
+  rawset(G, 'GetMoney', function() return 100 end) -- unaffordable (35 * 150 > 100)
+  local tier_blocked = G.AuxForever_RunBinding('buy_tier')
+  rawset(G, 'GetMoney', function() return 100000 end)
+  local tier_sent = G.AuxForever_RunBinding('buy_tier')
+  check('0.10.2 FB-075: buy_tier keybind blocks unaffordable purchase and sends cumulative tier qty (35) when affordable',
+    tier_blocked == false and tier_sent == true and #started_qty == 1 and started_qty[1] == 35)
+  bar.clear()
+  rawset(G, 'GetMoney', real_get_money)
+  rawset(C_AuctionHouse, 'StartCommoditiesPurchase', real_start_comm)
+  a.account_data.buy_confirm = prev_buy_confirm
+  a.set_buy_default(prev_buy_default)
+  search.frame:Hide()
+  a.frame.__shown = prev_frame_shown
+
+  -- 5. FB-096 Default Search Sort & FB-084 Live Interval
+  local tbl = search.current_search().table
+  tbl.on_user_sort(-8)
+  check('0.10.2 FB-096: header click records search_last_sort', a.account_data.search_last_sort == -8)
+  a.search_default_sort_button:Click() -- usual -> buyout
+  local cycle_1 = a.account_data.search_default_sort
+  SlashCmdList.AUX('search sort ilvl')
+  check('0.10.2 FB-096: Settings cycle and /aux search sort switch default sort',
+    cycle_1 == 'buyout' and a.account_data.search_default_sort == 'ilvl')
+  SlashCmdList.AUX('search sort remember')
+  search.new_search('linen/exact', search.NORMAL_MODE)
+  local rem_sorts = search.current_search().table.sorts
+  check('0.10.2 FB-096: remember mode restores last user sort (-8)', rem_sorts[1] and rem_sorts[1].index == 8 and rem_sorts[1].descending == true)
+  SlashCmdList.AUX('search sort usual')
+
+  SlashCmdList.AUX('live interval 0.5')
+  check('0.10.2 FB-084: Live interval 0.5s saved and exposed cleanly', a.account_data.live_interval == 0.5 and search.live_interval() == 0.5)
+  SlashCmdList.AUX('live interval 1')
+  check('0.10.2 FB-084: Live interval 1s saved cleanly', search.live_interval() == 1)
+  a.live_interval_buttons[2]:Click()
+  check('0.10.2 FB-084: Settings 2s button restores 2s interval', a.account_data.live_interval == 2 and search.live_interval() == 2)
+
+  -- 6. Auctions tab polish: underpriced status + bid-cancel popup guard
+  auctions.checks['992005:0'] = { lowest = 250, at_price = {} }
+  local under_rec = { auction_id = 7001, name = 'Underpriced Herb', item_search_key = {itemID = 992005}, item_id = 992005, buyout_price = 300, unit_buyout_price = 100, count = 3, sale_status = 0 }
+  local tiny_rec = { auction_id = 7002, name = 'Close To Market', item_search_key = {itemID = 992005}, item_id = 992005, buyout_price = 210, unit_buyout_price = 210, count = 1, sale_status = 0 }
+  local u_st, u_diff, u_low = auctions.auction_status(under_rec)
+  local t_st = auctions.auction_status(tiny_rec)
+  check('0.10.2 Auctions: underpriced flagged only when >= 20% and >= 1s total gain',
+    u_st == 'underpriced' and u_diff == 150 and u_low == 250 and t_st == 'lowest')
+  check('0.10.2 Auctions: summary_text formats underpriced counts',
+    auctions.summary_text({total = 2, undercut = 1, underpriced = 1}) == '2 auctions: 1 undercut, 1 underpriced')
+
+  local cancelled_ids = {}
+  local real_can_cancel = rawget(C_AuctionHouse, 'CanCancelAuction')
+  local real_cancel_auc = rawget(C_AuctionHouse, 'CancelAuction')
+  local real_cancel_cost = rawget(C_AuctionHouse, 'GetCancelCost')
+  local aux_pub = loadstring("select(2, ...) 'aux.test0102'; return require 'aux'")('auxForever', addon)
+  local popped_name
+  rawset(C_AuctionHouse, 'CanCancelAuction', function() return true end)
+  rawset(C_AuctionHouse, 'CancelAuction', function(id) tinsert(cancelled_ids, id) end)
+  rawset(C_AuctionHouse, 'GetCancelCost', function() return 50 end)
+  rawset(aux_pub, 'show_popup', function(name) popped_name = name end)
+
+  local no_bid_rec = { auction_id = 7003, name = 'Starting Bid Gear', buyout_price = 500, high_bid = 400, high_bidder = nil, count = 1 }
+  local bidded_rec = { auction_id = 7004, name = 'Bidded Gear', buyout_price = 500, high_bid = 400, high_bidder = 'Player-1', count = 1 }
+  auctions.cancel_auction(no_bid_rec)
+  local res_bid = auctions.cancel_auction(bidded_rec)
+  check('0.10.2 Auctions: high_bid without high_bidder cancels directly; high_bidder opens AUX_CANCEL_BID_CONFIRM without cancelling',
+    #cancelled_ids == 1 and cancelled_ids[1] == 7003 and res_bid == false and popped_name == 'AUX_CANCEL_BID_CONFIRM')
+  a.popups.AUX_CANCEL_BID_CONFIRM.OnAccept()
+  check('0.10.2 Auctions: accepting AUX_CANCEL_BID_CONFIRM sends CancelAuction for bidded auction',
+    #cancelled_ids == 2 and cancelled_ids[2] == 7004)
+
+  auctions.cancelling[7003] = nil
+  auctions.cancelling[7004] = nil
+  auctions.cancelling_keys[7003] = nil
+  auctions.cancelling_keys[7004] = nil
+  auctions.checks['992005:0'] = nil
+  rawset(C_AuctionHouse, 'CanCancelAuction', real_can_cancel)
+  rawset(C_AuctionHouse, 'CancelAuction', real_cancel_auc)
+  rawset(C_AuctionHouse, 'GetCancelCost', real_cancel_cost)
+  rawset(aux_pub, 'show_popup', nil)
+
+  -- 7. Settings layout bounds check (fits inside 536px popup and above -554 rule in Blizzard Options panel)
+  check('0.10.2 Settings layout: left column fits inside 536px popup and -554 Options panel even with Theme reload shown',
+    a.popup_left_layout_bottom and a.popup_left_layout_bottom.pending >= -536
+    and a.options_view and a.options_view.left_layout_bottom and a.options_view.left_layout_bottom.pending > -554)
 end)
 
 -- what players do while the auction house is still answering: a slow auction house that answers

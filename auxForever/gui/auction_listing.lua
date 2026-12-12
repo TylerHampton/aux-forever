@@ -546,7 +546,11 @@ local methods = {
         if #rt.sorts > 0 and rt.sorts[1].index == self.columnIndex then
             descending = not rt.sorts[1].descending
         end
-        rt:SetSort((descending and -1 or 1) * self.columnIndex)
+        local sort_code = (descending and -1 or 1) * self.columnIndex
+        rt:SetSort(sort_code)
+        if rt.on_user_sort then
+            rt.on_user_sort(sort_code)
+        end
     end,
 
     OnIconEnter = function(self)

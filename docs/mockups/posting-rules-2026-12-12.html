@@ -1,0 +1,1456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>auxForever - Posting Rules Mockup (FB-031)</title>
+  <style>
+    * { box-sizing: border-box; }
+    :root {
+      --background: #0d0e11;
+      --card: #15171c;
+      --border: #2b2f38;
+      --foreground: #e6e6e6;
+      --muted-foreground: #9ea4b0;
+      --primary: #e5be5b;
+      --primary-foreground: #16130b;
+    }
+    body {
+      margin: 0;
+      padding: 20px 16px 40px;
+      background: var(--background);
+      color: var(--foreground);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .meta-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .seg-group {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+      font-size: 12px;
+    }
+    .seg-group button {
+      border: 0;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      background: transparent;
+      color: var(--foreground);
+    }
+    .seg-group button + button { border-left: 1px solid var(--border); }
+    .pill-btn {
+      padding: 4px 10px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    /* Utility layout classes matching the artifact */
+    .flex { display: flex; }
+    .flex-col { flex-direction: column; }
+    .flex-1 { flex: 1; }
+    .flex-wrap { flex-wrap: wrap; }
+    .items-center { align-items: center; }
+    .items-start { align-items: flex-start; }
+    .items-baseline { align-items: baseline; }
+    .justify-between { justify-content: space-between; }
+    .justify-center { justify-content: center; }
+    .gap-1 { gap: 4px; }
+    .gap-1\.5 { gap: 6px; }
+    .gap-2 { gap: 8px; }
+    .gap-2\.5 { gap: 10px; }
+    .gap-3 { gap: 12px; }
+    .gap-4 { gap: 16px; }
+    .min-w-0 { min-width: 0; }
+    .text-center { text-align: center; }
+    .text-right { text-align: right; }
+    .text-xs { font-size: 12px; }
+    .font-semibold { font-weight: 600; }
+    .cursor-pointer { cursor: pointer; }
+    .overflow-y-auto { overflow-y: auto; }
+    .overflow-hidden { overflow: hidden; }
+    .space-y-1\.5 > * + * { margin-top: 6px; }
+    .space-y-2 > * + * { margin-top: 8px; }
+    .space-y-2\.5 > * + * { margin-top: 10px; }
+    .pb-2 { padding-bottom: 8px; }
+    .mb-2\.5 { margin-bottom: 10px; }
+    .pt-2\.5 { padding-top: 10px; }
+    .mt-2\.5 { margin-top: 10px; }
+
+    /* Authentic auxForever themes from auxForever/color.lua */
+    .aux-theme-new {
+      --aux-win-bg: rgba(26, 26, 26, 0.98);
+      --aux-win-border: #000000;
+      --aux-band: #101010;
+      --aux-panel: #131313;
+      --aux-content: #2a2a2a;
+      --aux-content-bottom: #1e1e1e;
+      --aux-input-bg: #0c0c0c;
+      --aux-input-border: #404040;
+      --aux-input-focus: rgba(229, 190, 91, 0.65);
+      --aux-header-bg: #222222;
+      --aux-header-text: #cfcfcf;
+      --aux-text: #ebebeb;
+      --aux-label: #a8a8a8;
+      --aux-muted: #6b6b6b;
+      --aux-accent: #e5be5b;
+      --aux-accent-text: #e5be5b;
+      --aux-accent-selected: #2a2312;
+      --aux-selected-row: rgba(229, 190, 91, 0.14);
+      --aux-stripe: rgba(255, 255, 255, 0.04);
+      --aux-hover: rgba(255, 255, 255, 0.07);
+      --aux-track: #090909;
+      --aux-green: #4dcc66;
+      --aux-yellow: #e8d44d;
+      --aux-orange: #f0943c;
+      --aux-red: #e8574a;
+      --aux-blue: #5aa9ff;
+      --aux-purple: #b088ff;
+      --aux-blizzard: #00b4ff;
+      --aux-radius: 3px;
+    }
+
+    .aux-theme-classic {
+      --aux-win-bg: rgba(22, 24, 27, 0.98);
+      --aux-win-border: #2b2f35;
+      --aux-band: #16181b;
+      --aux-panel: #181a1d;
+      --aux-content: #1d2024;
+      --aux-content-bottom: #181b1f;
+      --aux-input-bg: #0f1113;
+      --aux-input-border: #3a3f46;
+      --aux-input-focus: #e3a43b;
+      --aux-header-bg: #1d2024;
+      --aux-header-text: #8e8a81;
+      --aux-text: #f3efe6;
+      --aux-label: #a8a49b;
+      --aux-muted: #7d7a73;
+      --aux-accent: #e3a43b;
+      --aux-accent-text: #e3a43b;
+      --aux-accent-selected: #3a2e15;
+      --aux-selected-row: rgba(227, 164, 59, 0.22);
+      --aux-stripe: rgba(255, 255, 255, 0.035);
+      --aux-hover: rgba(255, 255, 255, 0.08);
+      --aux-track: #111316;
+      --aux-green: #16ff16;
+      --aux-yellow: #ffff00;
+      --aux-orange: #ff9218;
+      --aux-red: #ff3a3a;
+      --aux-blue: #2992ff;
+      --aux-purple: #b898ff;
+      --aux-blizzard: #00b4ff;
+      --aux-radius: 0px;
+    }
+
+    .aux-window {
+      background: var(--aux-win-bg);
+      border: 1px solid var(--aux-win-border);
+      color: var(--aux-text);
+      border-radius: var(--aux-radius);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+      font-size: 13px;
+      line-height: 1.35;
+      position: relative;
+      overflow: visible;
+    }
+
+    .aux-band {
+      background: var(--aux-band);
+      border-bottom: 1px solid var(--aux-win-border);
+      min-height: 40px;
+      padding: 0 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .aux-footer {
+      background: var(--aux-band);
+      border-top: 1px solid var(--aux-win-border);
+      min-height: 36px;
+      padding: 5px 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--aux-label);
+    }
+
+    .aux-panel {
+      background: var(--aux-panel);
+      border: 1px solid var(--aux-win-border);
+      border-radius: var(--aux-radius);
+    }
+
+    .aux-btn {
+      background: linear-gradient(180deg, var(--aux-content) 0%, var(--aux-content-bottom) 100%);
+      border: 1px solid var(--aux-win-border);
+      color: var(--aux-text);
+      border-radius: var(--aux-radius);
+      height: 26px;
+      padding: 0 10px;
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .aux-btn:hover { filter: brightness(1.12); border-color: var(--aux-input-border); }
+
+    .aux-btn-active {
+      background: var(--aux-accent-selected);
+      border-color: var(--aux-accent);
+      color: var(--aux-accent-text);
+      font-weight: 600;
+    }
+
+    .aux-btn-primary {
+      background: linear-gradient(180deg, var(--aux-accent) 0%, #b88b2e 100%);
+      border: 1px solid #000000;
+      color: #161208;
+      border-radius: var(--aux-radius);
+      height: 30px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+    }
+    .aux-btn-primary:hover { filter: brightness(1.08); }
+
+    .aux-tab {
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      height: 40px;
+      padding: 0 4px;
+      font-size: 12px;
+      color: var(--aux-label);
+      cursor: pointer;
+    }
+    .aux-tab.active {
+      color: var(--aux-accent-text);
+      border-bottom-color: var(--aux-accent);
+      font-weight: 600;
+    }
+
+    .aux-input {
+      background: var(--aux-input-bg);
+      border: 1px solid var(--aux-input-border);
+      color: var(--aux-text);
+      border-radius: var(--aux-radius);
+      padding: 3px 7px;
+      font-size: 13px;
+      outline: none;
+      font-variant-numeric: tabular-nums;
+    }
+    .aux-input:focus { border-color: var(--aux-input-focus); }
+
+    .aux-select {
+      background: var(--aux-input-bg);
+      border: 1px solid var(--aux-input-border);
+      color: var(--aux-text);
+      border-radius: var(--aux-radius);
+      padding: 3px 6px;
+      font-size: 12px;
+      outline: none;
+      cursor: pointer;
+    }
+    .aux-select:focus { border-color: var(--aux-input-focus); }
+
+    .aux-track {
+      background: var(--aux-track);
+      border: 1px solid var(--aux-input-border);
+      border-radius: var(--aux-radius);
+      padding: 2px;
+      display: inline-flex;
+      gap: 2px;
+    }
+    .aux-track-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--aux-label);
+      border-radius: var(--aux-radius);
+      height: 24px;
+      padding: 0 8px;
+      font-size: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .aux-track-btn.active {
+      background: var(--aux-accent-selected);
+      border-color: var(--aux-accent);
+      color: var(--aux-accent-text);
+      font-weight: 600;
+    }
+
+    .coin-g { color: #ffd700; }
+    .coin-s { color: #c7c7cf; }
+    .coin-c { color: #eda55f; }
+
+    .aux-bag-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 8px;
+      cursor: pointer;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      font-size: 12px;
+    }
+    .aux-bag-row:hover { background: var(--aux-hover); }
+    .aux-bag-row.selected {
+      background: var(--aux-selected-row);
+      box-shadow: inset 2px 0 0 var(--aux-accent);
+    }
+
+    .aux-popover {
+      position: absolute;
+      top: 70px;
+      left: 0;
+      width: 390px;
+      max-width: calc(100vw - 40px);
+      background: var(--aux-win-bg);
+      border: 1px solid var(--aux-accent);
+      border-radius: var(--aux-radius);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.72);
+      padding: 12px;
+      z-index: 40;
+    }
+
+    .aux-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .aux-table th {
+      background: var(--aux-header-bg);
+      color: var(--aux-header-text);
+      font-weight: 500;
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--aux-win-border);
+      white-space: nowrap;
+    }
+    .aux-table td {
+      padding: 6px 8px;
+      font-variant-numeric: tabular-nums;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+    }
+
+    .aux-row-live { cursor: pointer; }
+    .aux-row-live:nth-child(even) { background: var(--aux-stripe); }
+    .aux-row-live:hover { background: var(--aux-hover); }
+    .aux-row-selected { background: var(--aux-selected-row) !important; }
+
+    .aux-marker-floor { background: rgba(240, 148, 60, 0.11); cursor: pointer; }
+    .aux-marker-floor:hover { background: rgba(240, 148, 60, 0.18); }
+    .aux-marker-normal { background: rgba(90, 169, 255, 0.10); cursor: pointer; }
+    .aux-marker-normal:hover { background: rgba(90, 169, 255, 0.17); }
+    .aux-marker-ceiling { background: rgba(176, 136, 255, 0.10); cursor: pointer; }
+    .aux-marker-ceiling:hover { background: rgba(176, 136, 255, 0.17); }
+    .aux-marker-yourpost {
+      background: rgba(229, 190, 91, 0.18) !important;
+      box-shadow: inset 3px 0 0 var(--aux-accent);
+    }
+
+    .aux-pill-badge {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 2px;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.3;
+    }
+
+    .aux-warn-red {
+      background: rgba(232, 87, 74, 0.16);
+      border: 1px solid var(--aux-red);
+      color: var(--aux-red);
+      border-radius: var(--aux-radius);
+      padding: 4px 8px;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .aux-warn-amber {
+      background: rgba(240, 148, 60, 0.16);
+      border: 1px solid var(--aux-orange);
+      color: var(--aux-orange);
+      border-radius: var(--aux-radius);
+      padding: 4px 8px;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .aux-params-grid {
+      display: grid;
+      grid-template-columns: 224px minmax(250px, 1fr) 254px;
+      min-height: 216px;
+    }
+    @media (max-width: 920px) {
+      .aux-params-grid { grid-template-columns: 1fr; }
+      .aux-col-div {
+        border-left: 0 !important;
+        border-right: 0 !important;
+        border-top: 1px solid var(--aux-win-border);
+        border-bottom: 1px solid var(--aux-win-border);
+      }
+    }
+    .aux-main-split {
+      display: grid;
+      grid-template-columns: 212px 1fr;
+      gap: 4px;
+    }
+    @media (max-width: 740px) {
+      .aux-main-split { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+
+    <!-- Top Controls Outside WoW Window -->
+    <div class="meta-card">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 style="font-size:15px; font-weight:600; color:#f3f3f3; margin:0;">Posting Rules (FB-031): Interactive Post Tab Mockup</h1>
+          <p style="font-size:12px; color:var(--muted-foreground); margin:4px 0 0;">
+            Compare Option A (compact Rules popover) vs Option B (always-visible strip), switch themes, or click any scenario and listing row to test rules live.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="seg-group">
+            <button id="opt-a-btn" onclick="setOption('A')">Option A: Popover (Recommended)</button>
+            <button id="opt-b-btn" onclick="setOption('B')">Option B: Inline Strip</button>
+          </div>
+          <div class="seg-group">
+            <button id="theme-new-btn" onclick="setTheme('new')">New</button>
+            <button id="theme-classic-btn" onclick="setTheme('classic')">Classic</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2" style="padding-top:10px; border-top:1px solid var(--border); font-size:12px;">
+        <span style="color:var(--muted-foreground); font-weight:500; margin-right:4px;">Market scenario:</span>
+        <div id="scenario-pills" class="flex flex-wrap gap-1.5"></div>
+      </div>
+    </div>
+
+    <!-- Simulated auxForever Window -->
+    <div id="stage" class="aux-theme-new">
+      <div class="aux-window">
+        <!-- Main AH Top Bar -->
+        <div class="aux-band">
+          <div class="flex items-center gap-4">
+            <span style="font-size:17px; font-weight:700;">
+              <span style="color:var(--aux-text)">aux</span><span style="color:var(--aux-accent)">Forever</span>
+            </span>
+            <div class="flex items-center gap-3">
+              <button class="aux-tab">Search</button>
+              <button class="aux-tab">Sniper</button>
+              <button class="aux-tab active">Post</button>
+              <button class="aux-tab">Auctions</button>
+              <button class="aux-tab">Bids</button>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button class="aux-btn">History</button>
+            <button class="aux-btn" style="width:26px; padding:0;" title="Settings">&#9881;</button>
+            <button class="aux-btn">Full scan</button>
+            <button class="aux-btn" style="color:var(--aux-blizzard)">Blizzard UI</button>
+            <button style="background:none; border:0; color:var(--aux-label); font-size:18px; width:24px; cursor:pointer;">&times;</button>
+          </div>
+        </div>
+
+        <!-- Post Tab Body -->
+        <div style="padding: 6px;">
+          <div class="aux-main-split">
+            <!-- Left Bag Inventory Column (212px) -->
+            <div class="aux-panel flex flex-col" style="min-height: 496px;">
+              <div style="height: 44px; padding: 0 10px; border-bottom: 1px solid var(--aux-win-border); display:flex; align-items:center; justify-content:center;">
+                <label class="flex items-center gap-2 cursor-pointer text-xs" style="color:var(--aux-text);">
+                  <input id="show-hidden-cb" type="checkbox" onchange="toggleShowHidden()" style="accent-color:var(--aux-accent);" />
+                  Show hidden items
+                </label>
+              </div>
+              <div id="bag-list" class="flex-1 overflow-y-auto"></div>
+            </div>
+
+            <!-- Right Content Area -->
+            <div class="flex flex-col gap-1 min-w-0">
+              <!-- Top 3-Column Parameters Panel -->
+              <div class="aux-panel aux-params-grid">
+
+                <!-- Column 1: Item, Quantity, Duration, Message, Hide -->
+                <div style="padding: 8px 10px 10px; display:flex; flex-direction:column; justify-content:space-between; gap:8px;">
+                  <div class="space-y-2.5">
+                    <div class="flex items-center gap-2.5">
+                      <div id="item-icon-box" style="width:36px; height:36px; border:1px solid #000; border-radius:2px; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:12px; color:#fff; position:relative; flex-shrink:0;">
+                        <span id="item-abbr"></span>
+                        <span id="item-bag-badge" style="position:absolute; bottom:1px; right:2px; font-size:12px; line-height:1; text-shadow:0 1px 2px #000;"></span>
+                      </div>
+                      <div class="min-w-0">
+                        <div id="item-name" style="font-size:14px; font-weight:600; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></div>
+                        <div id="item-bag-detail" style="font-size:12px; color:var(--aux-label);"></div>
+                      </div>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2" style="margin-top:6px;">
+                      <span style="font-size:12px; color:var(--aux-text);">Quantity</span>
+                      <div class="flex items-center gap-1">
+                        <button class="aux-btn" style="width:24px; padding:0;" onclick="stepQty(-1)">-</button>
+                        <input id="qty-input" class="aux-input text-center" style="width:42px; height:26px;" type="number" min="1" onchange="setQty(this.value)" onkeydown="if(event.key==='Enter') this.blur()" />
+                        <button class="aux-btn" style="width:24px; padding:0;" onclick="stepQty(1)">+</button>
+                        <button class="aux-btn" style="width:36px; padding:0;" onclick="setQtyMax()">Max</button>
+                      </div>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2">
+                      <span style="font-size:12px; color:var(--aux-text);">Duration</span>
+                      <div class="flex items-center gap-1" id="duration-btns"></div>
+                    </div>
+
+                    <div id="col1-status" style="min-height:28px; font-size:12px;"></div>
+                  </div>
+
+                  <label class="flex items-center gap-2 cursor-pointer text-xs" style="color:var(--aux-text);">
+                    <input id="hide-item-cb" type="checkbox" onchange="toggleHideCurrent()" style="accent-color:var(--aux-accent);" />
+                    Hide from this list
+                  </label>
+                </div>
+
+                <!-- Column 2: Match/Undercut, Option A Rules Popover, Price, % of usual, Note -->
+                <div class="aux-col-div" style="padding: 8px 12px 10px; border-left: 1px solid var(--aux-win-border); border-right: 1px solid var(--aux-win-border); position: relative; display:flex; flex-direction:column; gap:8px;">
+                  <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <div class="flex items-center gap-1.5">
+                      <div class="aux-track">
+                        <button id="mode-match-btn" class="aux-track-btn" onclick="setUndercut(false)">Match lowest</button>
+                        <button id="mode-undercut-btn" class="aux-track-btn" onclick="setUndercut(true)">
+                          <span style="color:var(--aux-green); font-weight:700;">G</span> Undercut
+                        </button>
+                      </div>
+                      <button class="aux-btn" style="width:24px; height:28px; padding:0;" title="Match lowest keeps prices from sliding. Undercut goes 1c lower.">?</button>
+                    </div>
+
+                    <div id="option-a-rule-btn-wrap">
+                      <button id="option-a-rule-btn" class="aux-btn" style="height:28px;" onclick="togglePopover()"></button>
+                    </div>
+                  </div>
+
+                  <!-- Anchored Option A Popover -->
+                  <div id="rules-popover" class="aux-popover" style="display:none;"></div>
+
+                  <div class="flex items-center gap-2.5" style="margin-top:2px;">
+                    <span style="font-size:12px; color:var(--aux-text); width:46px;">Price</span>
+                    <div class="flex flex-col">
+                      <span style="font-size:12px; color:var(--aux-muted); text-align:right; line-height:1.1; margin-bottom:2px;">PER ITEM</span>
+                      <input id="price-input" class="aux-input text-right" style="width:116px; height:32px; font-size:15px; font-weight:600;" type="text" onchange="onPriceEdited(this.value)" onkeydown="if(event.key==='Enter') this.blur()" />
+                    </div>
+                    <div style="padding-top:14px;">
+                      <div id="pct-badge-val" style="font-size:14px; font-weight:700;"></div>
+                      <div style="font-size:12px; color:var(--aux-muted); line-height:1.1;">of usual</div>
+                    </div>
+                  </div>
+
+                  <div id="price-note" style="font-size:12px; color:var(--aux-label); line-height:1.35; margin-top:2px;"></div>
+                </div>
+
+                <!-- Column 3: Receipt, Vendor Warning, Skip Warning, Deposit, Post Button -->
+                <div style="padding: 10px 12px; display:flex; flex-direction:column; justify-content:space-between; gap:6px;">
+                  <div class="space-y-1.5">
+                    <div class="flex items-center justify-between text-xs">
+                      <span id="receipt-total-label" style="color:var(--aux-label);"></span>
+                      <span id="receipt-total-val" style="color:var(--aux-text); font-weight:500;"></span>
+                    </div>
+                    <div class="flex items-center justify-between text-xs">
+                      <span style="color:var(--aux-label);">AH cut (5%)</span>
+                      <span id="receipt-cut-val"></span>
+                    </div>
+                    <div style="height:1px; background:var(--aux-win-border); margin:4px 0;"></div>
+                    <div class="flex items-baseline justify-between">
+                      <span style="font-size:14px; color:var(--aux-text);">You get</span>
+                      <span id="receipt-net-val" style="font-size:15px; font-weight:700;"></span>
+                    </div>
+                    <div id="receipt-net-detail" style="font-size:12px; color:var(--aux-muted); min-height:16px;"></div>
+                    <div id="receipt-banner"></div>
+                  </div>
+
+                  <div class="space-y-1.5">
+                    <div class="flex items-center justify-between text-xs">
+                      <span style="color:var(--aux-muted);">Deposit</span>
+                      <span id="receipt-deposit-val"></span>
+                    </div>
+                    <button id="post-btn" class="aux-btn-primary" onclick="simulatePost()"></button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Option B Inline Rule Strip (shown only in Option B) -->
+              <div id="option-b-strip" class="aux-panel" style="display:none; padding: 6px 10px;"></div>
+
+              <!-- Bottom Buyout Listings + Price Ladder Table -->
+              <div class="aux-panel flex-1 flex flex-col overflow-hidden" style="min-height: 274px;">
+                <div style="overflow-x:auto; flex:1;">
+                  <table class="aux-table">
+                    <thead>
+                      <tr>
+                        <th style="width:22%; text-align:center;">For sale</th>
+                        <th style="width:24%; text-align:center;">Time Left</th>
+                        <th style="width:34%; text-align:right;">Auction Buyout (per item)</th>
+                        <th style="width:20%; text-align:center;">% of usual</th>
+                      </tr>
+                    </thead>
+                    <tbody id="listings-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Status Bar & Footer -->
+        <div class="aux-footer">
+          <div class="flex items-center gap-2 flex-1 min-w-0">
+            <div style="background:var(--aux-input-bg); border:1px solid var(--aux-input-border); border-radius:var(--aux-radius); height:24px; padding:0 10px; display:flex; align-items:center; flex:1; max-width:440px;">
+              <span id="status-bar-text" style="color:var(--aux-text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></span>
+            </div>
+            <button class="aux-btn" style="height:24px;" onclick="refreshScenario()">Refresh</button>
+          </div>
+          <span style="color:var(--aux-muted);">aux by shirsig, re-imagined by a fan</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Summary & Questions Note for Tyler -->
+    <div class="meta-card" style="font-size:12px;">
+      <div style="font-weight:600; color:#f3f3f3;">How Option A and Option B differ</div>
+      <ul style="margin:0; padding-left:18px; color:var(--muted-foreground); display:flex; flex-direction:column; gap:4px;">
+        <li><strong style="color:var(--foreground);">Option A (Compact Popover, Recommended):</strong> Keeps the Post tab at its exact 3-column height (214px) with one sleek <strong style="color:var(--foreground);">Rules</strong> button next to Match lowest / Undercut. Clicking it opens the settings popover and updates the price ladder immediately.</li>
+        <li><strong style="color:var(--foreground);">Option B (Inline Rule Strip):</strong> Places an always-visible rule bar right between the top panel and the buyout listings table, trading about 36px of listing table height so you never have to open a popover to change percentages or toggles.</li>
+        <li><strong style="color:var(--foreground);">Non-blocking design:</strong> Even on <strong style="color:var(--foreground);">Warn &amp; Skip</strong>, clicking any row in the table or typing a custom price overrides the rule immediately and keeps Post ready.</li>
+      </ul>
+    </div>
+  </div>
+
+  <script>
+    const SCENARIOS = [
+      {
+        id: 'linen',
+        pill: '1. Normal market',
+        name: 'Linen Cloth',
+        abbr: 'LC',
+        iconBg: '#4c4335',
+        bagCount: 20,
+        usual: 200,
+        vendor: 13,
+        listings: [
+          { qty: 45, time: '8h', price: 185, own: false },
+          { qty: 120, time: '24h', price: 195, own: false },
+          { qty: 80, time: '8h', price: 220, own: false },
+          { qty: 40, time: '2h', price: 260, own: false }
+        ]
+      },
+      {
+        id: 'wool',
+        pill: '2. Crashed market',
+        name: 'Wool Cloth',
+        abbr: 'WC',
+        iconBg: '#3c4552',
+        bagCount: 40,
+        usual: 200,
+        vendor: 33,
+        listings: [
+          { qty: 12, time: '2h', price: 110, own: false },
+          { qty: 30, time: '8h', price: 125, own: false },
+          { qty: 95, time: '24h', price: 190, own: false },
+          { qty: 60, time: '8h', price: 230, own: false }
+        ]
+      },
+      {
+        id: 'swift',
+        pill: '3. Empty market',
+        name: 'Swiftness Potion',
+        abbr: 'SP',
+        iconBg: '#2b4d54',
+        bagCount: 5,
+        usual: 4500,
+        vendor: 150,
+        listings: []
+      },
+      {
+        id: 'silk',
+        pill: '4. Inflated market',
+        name: 'Silk Cloth',
+        abbr: 'SC',
+        iconBg: '#453b59',
+        bagCount: 20,
+        usual: 300,
+        vendor: 150,
+        listings: [
+          { qty: 15, time: '2h', price: 850, own: false },
+          { qty: 40, time: '24h', price: 900, own: false }
+        ]
+      },
+      {
+        id: 'stone',
+        pill: '5. Vendor floor',
+        name: 'Rough Stone',
+        abbr: 'RS',
+        iconBg: '#4c3b2f',
+        bagCount: 60,
+        usual: 12,
+        vendor: 15,
+        listings: [
+          { qty: 150, time: '8h', price: 10, own: false },
+          { qty: 200, time: '24h', price: 14, own: false },
+          { qty: 90, time: '8h', price: 20, own: false }
+        ]
+      }
+    ];
+
+    const DEFAULT_RULES = {
+      all: { enabled: true, floorPct: 80, normalPct: 120, ceilingPct: 200, belowFloor: 'floor', aboveCeiling: 'ceiling', neverBelowVendor: true },
+      trade: { enabled: true, floorPct: 80, normalPct: 120, ceilingPct: 200, belowFloor: 'floor', aboveCeiling: 'ceiling', neverBelowVendor: true },
+      gear: { enabled: true, floorPct: 60, normalPct: 110, ceilingPct: 180, belowFloor: 'normal', aboveCeiling: 'ceiling', neverBelowVendor: true }
+    };
+
+    const state = {
+      option: 'A',
+      theme: 'new',
+      scenarioId: 'linen',
+      popoverOpen: false,
+      scopeMode: 'all',
+      editingPreset: 'all',
+      rules: JSON.parse(JSON.stringify(DEFAULT_RULES)),
+      undercut: false,
+      duration: 2,
+      qtyByScenario: { linen: 20, wool: 40, swift: 5, silk: 20, stone: 60 },
+      hiddenByScenario: {},
+      showHidden: false,
+      overridePrice: null,
+      overrideRowIdx: null,
+      overrideSource: null,
+      postedNotice: null
+    };
+
+    function getScenario() {
+      return SCENARIOS.find(s => s.id === state.scenarioId) || SCENARIOS[0];
+    }
+
+    function getActiveRule() {
+      if (state.scopeMode === 'all') return state.rules.all;
+      return state.rules[state.editingPreset === 'gear' ? 'gear' : 'trade'];
+    }
+
+    function getEffectiveRuleForScenario() {
+      if (state.scopeMode === 'all') return state.rules.all;
+      return state.rules.trade;
+    }
+
+    function fmtPlain(c) {
+      const a = Math.max(0, Math.round(c));
+      if (a === 0) return '0c';
+      const g = Math.floor(a / 10000);
+      const s = Math.floor((a % 10000) / 100);
+      const cp = a % 100;
+      const parts = [];
+      if (g > 0) parts.push(`${g}g`);
+      if (s > 0) parts.push(`${s}s`);
+      if (cp > 0) parts.push(`${cp}c`);
+      return parts.join(' ');
+    }
+
+    function fmtMoney(c) {
+      const a = Math.max(0, Math.round(c));
+      if (a === 0) return '0<span class="coin-c">c</span>';
+      const g = Math.floor(a / 10000);
+      const s = Math.floor((a % 10000) / 100);
+      const cp = a % 100;
+      const parts = [];
+      if (g > 0) parts.push(`${g}<span class="coin-g">g</span>`);
+      if (s > 0) parts.push(`${s}<span class="coin-s">s</span>`);
+      if (cp > 0) parts.push(`${cp}<span class="coin-c">c</span>`);
+      return parts.join(' ');
+    }
+
+    function parseMoney(str) {
+      const text = String(str || '').trim().toLowerCase();
+      if (!text) return 0;
+      if (/^\d+$/.test(text)) return Math.max(1, parseInt(text, 10));
+      let total = 0;
+      const g = text.match(/(\d+)\s*g/);
+      const s = text.match(/(\d+)\s*s/);
+      const c = text.match(/(\d+)\s*c/);
+      if (g) total += parseInt(g[1], 10) * 10000;
+      if (s) total += parseInt(s[1], 10) * 100;
+      if (c) total += parseInt(c[1], 10);
+      return total;
+    }
+
+    function pctColor(pct) {
+      if (pct < 50) return 'var(--aux-blue)';
+      if (pct < 80) return 'var(--aux-green)';
+      if (pct < 110) return 'var(--aux-yellow)';
+      if (pct < 135) return 'var(--aux-orange)';
+      return 'var(--aux-red)';
+    }
+
+    function evalPrice(sc) {
+      const rule = getEffectiveRuleForScenario();
+      const sorted = [...sc.listings].sort((a, b) => a.price - b.price);
+      const lowest = sorted[0] || null;
+      const vendorSafeMin = (rule.neverBelowVendor && sc.vendor > 0) ? Math.ceil(sc.vendor / 0.95) : 0;
+
+      const rawFloor = Math.max(1, Math.round(sc.usual * (rule.floorPct / 100)));
+      const rawNormal = Math.max(1, Math.round(sc.usual * (rule.normalPct / 100)));
+      const rawCeiling = Math.max(1, Math.round(sc.usual * (rule.ceilingPct / 100)));
+
+      const floorPrice = Math.max(rawFloor, vendorSafeMin);
+      const normalPrice = rule.neverBelowVendor ? Math.max(rawNormal, vendorSafeMin) : rawNormal;
+      const ceilingPrice = Math.max(floorPrice, rule.neverBelowVendor ? Math.max(rawCeiling, vendorSafeMin) : rawCeiling);
+      const vendorLiftedFloor = rule.enabled && rule.neverBelowVendor && vendorSafeMin > rawFloor;
+
+      let activePrice = 0;
+      let note = '';
+      let warnSkip = false;
+      let activeMarker = null;
+
+      if (state.overridePrice !== null && state.overridePrice > 0) {
+        activePrice = state.overridePrice;
+        note = state.overrideSource === 'row'
+          ? 'Your selected row (overrides rule; click row again to reset)'
+          : 'Your own price (overrides rule)';
+      } else if (!rule.enabled) {
+        if (lowest) {
+          activePrice = state.undercut ? Math.max(1, lowest.price - 1) : lowest.price;
+          note = state.undercut
+            ? `1 copper below the lowest listing (${fmtPlain(lowest.price)})`
+            : 'Same as the lowest listing';
+        } else {
+          activePrice = sc.usual;
+          note = 'The usual price for this item';
+        }
+      } else {
+        if (!lowest) {
+          activePrice = normalPrice;
+          activeMarker = 'normal';
+          note = `None for sale: posted at Normal (${rule.normalPct}% of usual)`;
+          if (rule.neverBelowVendor && vendorSafeMin > rawNormal) {
+            note = `None for sale: raised to ${fmtPlain(normalPrice)} to cover vendor (${fmtPlain(sc.vendor)})`;
+          }
+        } else {
+          const marketCandidate = state.undercut ? Math.max(1, lowest.price - 1) : lowest.price;
+          if (lowest.price < floorPrice || (lowest.price === floorPrice && marketCandidate < floorPrice)) {
+            if (rule.belowFloor === 'floor') {
+              activePrice = floorPrice;
+              activeMarker = 'floor';
+              note = vendorLiftedFloor
+                ? `Floor raised to ${fmtPlain(floorPrice)} so You get covers vendor (${fmtPlain(sc.vendor)})`
+                : `Lowest (${fmtPlain(lowest.price)}) is below ${rule.floorPct}% floor: posted at Floor (${fmtPlain(floorPrice)})`;
+            } else if (rule.belowFloor === 'normal') {
+              activePrice = normalPrice;
+              activeMarker = 'normal';
+              note = `Lowest (${fmtPlain(lowest.price)}) is below ${rule.floorPct}% floor: posted at Normal (${fmtPlain(normalPrice)})`;
+            } else {
+              activePrice = floorPrice;
+              activeMarker = 'floor';
+              warnSkip = true;
+              note = `Lowest (${fmtPlain(lowest.price)}) is below ${rule.floorPct}% floor: recommended to skip`;
+            }
+          } else if (lowest.price > ceilingPrice) {
+            if (rule.aboveCeiling === 'ceiling') {
+              activePrice = ceilingPrice;
+              activeMarker = 'ceiling';
+              note = `Lowest (${fmtPlain(lowest.price)}) is above ${rule.ceilingPct}% ceiling: capped at Ceiling (${fmtPlain(ceilingPrice)})`;
+            } else if (rule.aboveCeiling === 'normal') {
+              activePrice = normalPrice;
+              activeMarker = 'normal';
+              note = `Lowest (${fmtPlain(lowest.price)}) is above ${rule.ceilingPct}% ceiling: posted at Normal (${fmtPlain(normalPrice)})`;
+            } else {
+              activePrice = marketCandidate;
+              note = (state.undercut ? `1c below lowest (${fmtPlain(lowest.price)})` : 'Same as lowest listing') + ' (following market above ceiling)';
+            }
+          } else {
+            activePrice = marketCandidate;
+            note = (state.undercut ? `1c below lowest (${fmtPlain(lowest.price)})` : 'Same as lowest listing') + ' (inside rule)';
+          }
+        }
+      }
+
+      return {
+        rule,
+        sorted,
+        lowest,
+        floorPrice,
+        normalPrice,
+        ceilingPrice,
+        vendorLiftedFloor,
+        activePrice,
+        note,
+        warnSkip,
+        activeMarker
+      };
+    }
+
+    function setOption(opt) {
+      state.option = opt;
+      state.popoverOpen = false;
+      render();
+    }
+
+    function setTheme(t) {
+      state.theme = t;
+      render();
+    }
+
+    function selectScenario(id) {
+      state.scenarioId = id;
+      state.overridePrice = null;
+      state.overrideRowIdx = null;
+      state.overrideSource = null;
+      state.postedNotice = null;
+      render();
+    }
+
+    function setUndercut(on) {
+      state.undercut = on;
+      state.overridePrice = null;
+      state.overrideRowIdx = null;
+      state.overrideSource = null;
+      state.postedNotice = null;
+      render();
+    }
+
+    function togglePopover() {
+      state.popoverOpen = !state.popoverOpen;
+      render();
+    }
+
+    function setPresetScope(mode, preset) {
+      state.scopeMode = mode;
+      state.editingPreset = preset || (mode === 'all' ? 'all' : 'trade');
+      state.overridePrice = null;
+      state.overrideRowIdx = null;
+      state.overrideSource = null;
+      render();
+    }
+
+    function updateRuleField(field, val) {
+      const rule = getActiveRule();
+      if (field === 'enabled' || field === 'neverBelowVendor') {
+        rule[field] = !!val;
+      } else if (field === 'belowFloor' || field === 'aboveCeiling') {
+        rule[field] = val;
+      } else {
+        const num = parseInt(val, 10);
+        if (!isNaN(num)) {
+          rule[field] = Math.max(1, Math.min(999, num));
+        }
+      }
+      state.overridePrice = null;
+      state.overrideRowIdx = null;
+      state.overrideSource = null;
+      state.postedNotice = null;
+      render();
+    }
+
+    function resetDefaults() {
+      state.rules = JSON.parse(JSON.stringify(DEFAULT_RULES));
+      state.overridePrice = null;
+      state.overrideRowIdx = null;
+      state.overrideSource = null;
+      render();
+    }
+
+    function stepQty(delta) {
+      const sc = getScenario();
+      const cur = state.qtyByScenario[sc.id] || sc.bagCount;
+      state.qtyByScenario[sc.id] = Math.max(1, Math.min(sc.bagCount, cur + delta));
+      state.postedNotice = null;
+      render();
+    }
+
+    function setQty(v) {
+      const sc = getScenario();
+      const num = parseInt(v, 10);
+      state.qtyByScenario[sc.id] = Math.max(1, Math.min(sc.bagCount, isNaN(num) ? 1 : num));
+      state.postedNotice = null;
+      render();
+    }
+
+    function setQtyMax() {
+      const sc = getScenario();
+      state.qtyByScenario[sc.id] = sc.bagCount;
+      state.postedNotice = null;
+      render();
+    }
+
+    function setDuration(d) {
+      state.duration = d;
+      render();
+    }
+
+    function toggleShowHidden() {
+      state.showHidden = !state.showHidden;
+      render();
+    }
+
+    function toggleHideCurrent() {
+      state.hiddenByScenario[state.scenarioId] = !state.hiddenByScenario[state.scenarioId];
+      render();
+    }
+
+    function onPriceEdited(val) {
+      const parsed = parseMoney(val);
+      if (parsed > 0) {
+        state.overridePrice = parsed;
+        state.overrideRowIdx = null;
+        state.overrideSource = 'manual';
+      } else {
+        state.overridePrice = null;
+        state.overrideRowIdx = null;
+        state.overrideSource = null;
+      }
+      state.postedNotice = null;
+      render();
+    }
+
+    function clickListingRow(idx, price) {
+      if (state.overrideSource === 'row' && state.overrideRowIdx === idx) {
+        state.overridePrice = null;
+        state.overrideRowIdx = null;
+        state.overrideSource = null;
+      } else {
+        state.overridePrice = price;
+        state.overrideRowIdx = idx;
+        state.overrideSource = 'row';
+      }
+      state.postedNotice = null;
+      render();
+    }
+
+    function clickMarkerRow(price) {
+      if (state.overridePrice === price && state.overrideSource === 'marker') {
+        state.overridePrice = null;
+        state.overrideRowIdx = null;
+        state.overrideSource = null;
+      } else {
+        state.overridePrice = price;
+        state.overrideRowIdx = null;
+        state.overrideSource = 'marker';
+      }
+      state.postedNotice = null;
+      render();
+    }
+
+    function skipItem() {
+      const visible = SCENARIOS.filter(s => state.showHidden || !state.hiddenByScenario[s.id]);
+      const idx = visible.findIndex(s => s.id === state.scenarioId);
+      const next = visible[(idx + 1) % visible.length] || SCENARIOS[0];
+      selectScenario(next.id);
+    }
+
+    function simulatePost() {
+      const sc = getScenario();
+      const qty = state.qtyByScenario[sc.id] || sc.bagCount;
+      const calc = evalPrice(sc);
+      state.postedNotice = `Posted ${qty} x ${sc.name} at ${fmtPlain(calc.activePrice)} each`;
+      render();
+    }
+
+    function refreshScenario() {
+      state.overridePrice = null;
+      state.overrideRowIdx = null;
+      state.overrideSource = null;
+      state.postedNotice = null;
+      render();
+    }
+
+    function render() {
+      const sc = getScenario();
+      const calc = evalPrice(sc);
+      const qty = state.qtyByScenario[sc.id] || sc.bagCount;
+
+      const optABtn = document.getElementById('opt-a-btn');
+      const optBBtn = document.getElementById('opt-b-btn');
+      optABtn.style.background = state.option === 'A' ? 'var(--primary)' : 'transparent';
+      optABtn.style.color = state.option === 'A' ? 'var(--primary-foreground)' : 'var(--foreground)';
+      optBBtn.style.background = state.option === 'B' ? 'var(--primary)' : 'transparent';
+      optBBtn.style.color = state.option === 'B' ? 'var(--primary-foreground)' : 'var(--foreground)';
+
+      const tNewBtn = document.getElementById('theme-new-btn');
+      const tClsBtn = document.getElementById('theme-classic-btn');
+      tNewBtn.style.background = state.theme === 'new' ? 'var(--primary)' : 'transparent';
+      tNewBtn.style.color = state.theme === 'new' ? 'var(--primary-foreground)' : 'var(--foreground)';
+      tClsBtn.style.background = state.theme === 'classic' ? 'var(--primary)' : 'transparent';
+      tClsBtn.style.color = state.theme === 'classic' ? 'var(--primary-foreground)' : 'var(--foreground)';
+
+      document.getElementById('stage').className = state.theme === 'new' ? 'aux-theme-new' : 'aux-theme-classic';
+
+      document.getElementById('scenario-pills').innerHTML = SCENARIOS.map(s => {
+        const active = s.id === state.scenarioId;
+        const style = active
+          ? 'background:var(--primary); color:var(--primary-foreground); border-color:var(--primary); font-weight:600;'
+          : 'background:var(--card); color:var(--foreground); border-color:var(--border);';
+        return `<button class="pill-btn" style="${style}" onclick="selectScenario('${s.id}')">${s.pill}: ${s.name}</button>`;
+      }).join('');
+
+      document.getElementById('show-hidden-cb').checked = state.showHidden;
+      const bagRows = SCENARIOS.filter(s => state.showHidden || !state.hiddenByScenario[s.id]);
+      document.getElementById('bag-list').innerHTML = bagRows.map(s => {
+        const isSel = s.id === sc.id;
+        const hiddenTag = state.hiddenByScenario[s.id] ? ' <span style="color:var(--aux-muted)">(hidden)</span>' : '';
+        return `
+          <div class="aux-bag-row ${isSel ? 'selected' : ''}" onclick="selectScenario('${s.id}')">
+            <div class="flex items-center gap-2 min-w-0">
+              <div style="width:20px; height:20px; background:${s.iconBg}; border:1px solid #000; border-radius:2px; display:flex; align-items:center; justify-content:center; font-size:12px; color:#fff; flex-shrink:0;">${s.abbr[0]}</div>
+              <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:${isSel ? 'var(--aux-accent-text)' : 'var(--aux-text)'};">${s.name}${hiddenTag}</span>
+            </div>
+            <span style="color:var(--aux-label); flex-shrink:0;">x${s.bagCount}</span>
+          </div>
+        `;
+      }).join('');
+
+      const iconBox = document.getElementById('item-icon-box');
+      iconBox.style.background = sc.iconBg;
+      document.getElementById('item-abbr').textContent = sc.abbr;
+      document.getElementById('item-bag-badge').textContent = sc.bagCount;
+      document.getElementById('item-name').textContent = sc.name;
+      document.getElementById('item-bag-detail').textContent = `${sc.bagCount} in your bags`;
+      document.getElementById('qty-input').value = qty;
+      document.getElementById('qty-input').max = sc.bagCount;
+      document.getElementById('hide-item-cb').checked = !!state.hiddenByScenario[sc.id];
+
+      document.getElementById('duration-btns').innerHTML = [1, 2, 3].map(d => {
+        const hrs = d === 1 ? '2h' : d === 2 ? '8h' : '24h';
+        return `<button class="aux-btn ${state.duration === d ? 'aux-btn-active' : ''}" style="width:39px; padding:0;" onclick="setDuration(${d})">${hrs}</button>`;
+      }).join('');
+
+      const col1Status = document.getElementById('col1-status');
+      if (state.postedNotice) {
+        col1Status.innerHTML = `<span style="color:var(--aux-green); font-weight:600;">${state.postedNotice}</span>`;
+      } else if (calc.warnSkip) {
+        col1Status.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span style="color:var(--aux-orange);">Below ${calc.rule.floorPct}% floor</span>
+            <button class="aux-btn aux-btn-active" style="height:22px; padding:0 8px;" onclick="skipItem()">Skip item</button>
+          </div>
+        `;
+      } else {
+        col1Status.innerHTML = `<span style="color:var(--aux-muted);">Usual: ${fmtMoney(sc.usual)} each</span>`;
+      }
+
+      document.getElementById('mode-match-btn').className = `aux-track-btn ${!state.undercut ? 'active' : ''}`;
+      document.getElementById('mode-undercut-btn').className = `aux-track-btn ${state.undercut ? 'active' : ''}`;
+
+      const optABtnWrap = document.getElementById('option-a-rule-btn-wrap');
+      const optBStrip = document.getElementById('option-b-strip');
+      const popover = document.getElementById('rules-popover');
+
+      if (state.option === 'A') {
+        optABtnWrap.style.display = 'block';
+        optBStrip.style.display = 'none';
+        const rBtn = document.getElementById('option-a-rule-btn');
+        const activeR = getEffectiveRuleForScenario();
+        rBtn.className = `aux-btn ${activeR.enabled ? 'aux-btn-active' : ''}`;
+        rBtn.innerHTML = activeR.enabled
+          ? `Rules: ${activeR.floorPct} / ${activeR.normalPct} / ${activeR.ceilingPct}% &#9662;`
+          : `Rules: Off &#9662;`;
+
+        if (state.popoverOpen) {
+          popover.style.display = 'block';
+          const edRule = getActiveRule();
+          popover.innerHTML = `
+            <div class="flex items-center justify-between pb-2 mb-2.5" style="border-bottom:1px solid var(--aux-win-border);">
+              <label class="flex items-center gap-2 cursor-pointer text-xs font-semibold" style="color:var(--aux-text);">
+                <input type="checkbox" ${edRule.enabled ? 'checked' : ''} onchange="updateRuleField('enabled', this.checked)" style="accent-color:var(--aux-accent);" />
+                Use posting rules
+              </label>
+              <button class="aux-btn" style="height:22px; padding:0 7px;" onclick="togglePopover()">Done</button>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 mb-2.5 text-xs">
+              <span style="color:var(--aux-label);">Apply to</span>
+              <div class="aux-track">
+                <button class="aux-track-btn ${state.scopeMode === 'all' ? 'active' : ''}" onclick="setPresetScope('all', 'all')">All items</button>
+                <button class="aux-track-btn ${state.scopeMode === 'split' && state.editingPreset === 'trade' ? 'active' : ''}" onclick="setPresetScope('split', 'trade')">Trade Goods</button>
+                <button class="aux-track-btn ${state.scopeMode === 'split' && state.editingPreset === 'gear' ? 'active' : ''}" onclick="setPresetScope('split', 'gear')">Gear</button>
+              </div>
+            </div>
+            ${state.scopeMode === 'split' && state.editingPreset === 'gear' ? '<div style="font-size:12px; color:var(--aux-accent); margin-bottom:8px;">Previewing Gear preset (sample bag items above are Trade Goods).</div>' : ''}
+
+            <div class="space-y-2 text-xs">
+              <div class="flex items-center justify-between gap-2">
+                <span style="color:var(--aux-orange); font-weight:600; width:56px;">Floor</span>
+                <div class="flex items-center gap-1">
+                  <input class="aux-input text-center" style="width:52px; height:24px;" type="number" value="${edRule.floorPct}" onchange="updateRuleField('floorPct', this.value)" onkeydown="if(event.key==='Enter') this.blur()" />
+                  <span style="color:var(--aux-label);">%</span>
+                </div>
+                <select class="aux-select flex-1" onchange="updateRuleField('belowFloor', this.value)">
+                  <option value="floor" ${edRule.belowFloor === 'floor' ? 'selected' : ''}>Below floor: Post at Floor</option>
+                  <option value="normal" ${edRule.belowFloor === 'normal' ? 'selected' : ''}>Below floor: Post at Normal</option>
+                  <option value="skip" ${edRule.belowFloor === 'skip' ? 'selected' : ''}>Below floor: Warn &amp; Skip</option>
+                </select>
+              </div>
+
+              <div class="flex items-center justify-between gap-2">
+                <span style="color:var(--aux-blue); font-weight:600; width:56px;">Normal</span>
+                <div class="flex items-center gap-1">
+                  <input class="aux-input text-center" style="width:52px; height:24px;" type="number" value="${edRule.normalPct}" onchange="updateRuleField('normalPct', this.value)" onkeydown="if(event.key==='Enter') this.blur()" />
+                  <span style="color:var(--aux-label);">%</span>
+                </div>
+                <span class="flex-1" style="color:var(--aux-muted);">Used when none are listed</span>
+              </div>
+
+              <div class="flex items-center justify-between gap-2">
+                <span style="color:var(--aux-purple); font-weight:600; width:56px;">Ceiling</span>
+                <div class="flex items-center gap-1">
+                  <input class="aux-input text-center" style="width:52px; height:24px;" type="number" value="${edRule.ceilingPct}" onchange="updateRuleField('ceilingPct', this.value)" onkeydown="if(event.key==='Enter') this.blur()" />
+                  <span style="color:var(--aux-label);">%</span>
+                </div>
+                <select class="aux-select flex-1" onchange="updateRuleField('aboveCeiling', this.value)">
+                  <option value="ceiling" ${edRule.aboveCeiling === 'ceiling' ? 'selected' : ''}>Above ceiling: Post at Ceiling</option>
+                  <option value="normal" ${edRule.aboveCeiling === 'normal' ? 'selected' : ''}>Above ceiling: Post at Normal</option>
+                  <option value="market" ${edRule.aboveCeiling === 'market' ? 'selected' : ''}>Above ceiling: Follow market</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-2.5 mt-2.5 text-xs" style="border-top:1px solid var(--aux-win-border);">
+              <label class="flex items-center gap-2 cursor-pointer" style="color:var(--aux-text);">
+                <input type="checkbox" ${edRule.neverBelowVendor ? 'checked' : ''} onchange="updateRuleField('neverBelowVendor', this.checked)" style="accent-color:var(--aux-accent);" />
+                Never below vendor
+              </label>
+              <button class="aux-btn" style="height:22px; padding:0 8px;" onclick="resetDefaults()">Reset</button>
+            </div>
+            <div style="font-size:12px; color:var(--aux-muted); margin-top:6px;">
+              Click any listing row below to override for this item.
+            </div>
+          `;
+        } else {
+          popover.style.display = 'none';
+        }
+      } else {
+        optABtnWrap.style.display = 'none';
+        popover.style.display = 'none';
+        optBStrip.style.display = 'block';
+        const edRule = getEffectiveRuleForScenario();
+        optBStrip.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <label class="flex items-center gap-1.5 cursor-pointer font-semibold" style="color:${edRule.enabled ? 'var(--aux-accent-text)' : 'var(--aux-label)'};">
+              <input type="checkbox" ${edRule.enabled ? 'checked' : ''} onchange="updateRuleField('enabled', this.checked)" style="accent-color:var(--aux-accent);" />
+              Rules
+            </label>
+            <div class="flex items-center gap-1">
+              <span style="color:var(--aux-orange);">Floor</span>
+              <input class="aux-input text-center" style="width:44px; height:22px; font-size:12px;" type="number" value="${edRule.floorPct}" onchange="updateRuleField('floorPct', this.value)" onkeydown="if(event.key==='Enter') this.blur()" />%
+              <select class="aux-select" style="height:22px; padding:0 4px;" onchange="updateRuleField('belowFloor', this.value)">
+                <option value="floor" ${edRule.belowFloor === 'floor' ? 'selected' : ''}>Post Floor</option>
+                <option value="normal" ${edRule.belowFloor === 'normal' ? 'selected' : ''}>Post Normal</option>
+                <option value="skip" ${edRule.belowFloor === 'skip' ? 'selected' : ''}>Warn &amp; Skip</option>
+              </select>
+            </div>
+            <div class="flex items-center gap-1">
+              <span style="color:var(--aux-blue);">Normal</span>
+              <input class="aux-input text-center" style="width:44px; height:22px; font-size:12px;" type="number" value="${edRule.normalPct}" onchange="updateRuleField('normalPct', this.value)" onkeydown="if(event.key==='Enter') this.blur()" />%
+            </div>
+            <div class="flex items-center gap-1">
+              <span style="color:var(--aux-purple);">Ceiling</span>
+              <input class="aux-input text-center" style="width:44px; height:22px; font-size:12px;" type="number" value="${edRule.ceilingPct}" onchange="updateRuleField('ceilingPct', this.value)" onkeydown="if(event.key==='Enter') this.blur()" />%
+              <select class="aux-select" style="height:22px; padding:0 4px;" onchange="updateRuleField('aboveCeiling', this.value)">
+                <option value="ceiling" ${edRule.aboveCeiling === 'ceiling' ? 'selected' : ''}>Post Ceiling</option>
+                <option value="normal" ${edRule.aboveCeiling === 'normal' ? 'selected' : ''}>Post Normal</option>
+                <option value="market" ${edRule.aboveCeiling === 'market' ? 'selected' : ''}>Follow market</option>
+              </select>
+            </div>
+            <label class="flex items-center gap-1.5 cursor-pointer" style="color:var(--aux-text);">
+              <input type="checkbox" ${edRule.neverBelowVendor ? 'checked' : ''} onchange="updateRuleField('neverBelowVendor', this.checked)" style="accent-color:var(--aux-accent);" />
+              Vendor safe
+            </label>
+          </div>
+        `;
+      }
+
+      document.getElementById('price-input').value = fmtPlain(calc.activePrice);
+      const pct = Math.round((calc.activePrice / sc.usual) * 100);
+      const pctEl = document.getElementById('pct-badge-val');
+      pctEl.textContent = `${pct}%`;
+      pctEl.style.color = pctColor(pct);
+      document.getElementById('price-note').textContent = calc.note;
+
+      const total = calc.activePrice * qty;
+      const net = Math.floor(total * 0.95);
+      const cut = total - net;
+      const vendorTotal = sc.vendor * qty;
+      const belowVendor = sc.vendor > 0 && net < vendorTotal;
+      const deposit = Math.max(1, Math.round(sc.vendor * qty * (state.duration === 1 ? 0.15 : state.duration === 2 ? 0.30 : 0.60)));
+
+      document.getElementById('receipt-total-label').textContent = `Total, ${qty} ${qty === 1 ? 'item' : 'items'}`;
+      document.getElementById('receipt-total-val').innerHTML = fmtMoney(total);
+      document.getElementById('receipt-cut-val').innerHTML = `<span style="color:var(--aux-red);">-</span>${fmtMoney(cut)}`;
+      document.getElementById('receipt-net-val').innerHTML = `<span style="color:${belowVendor ? 'var(--aux-red)' : 'var(--aux-green)'};">${fmtMoney(net)}</span>`;
+
+      const eachNet = Math.floor(calc.activePrice * 0.95);
+      const netDetailParts = [];
+      if (qty > 1) netDetailParts.push(`${fmtPlain(eachNet)} each`);
+      if (!belowVendor && sc.vendor > 0) netDetailParts.push(`vendor pays ${fmtPlain(vendorTotal)}`);
+      document.getElementById('receipt-net-detail').textContent = netDetailParts.join(', ');
+
+      const banner = document.getElementById('receipt-banner');
+      if (belowVendor) {
+        banner.innerHTML = `
+          <div class="aux-warn-red" style="margin-top:4px;">
+            <span style="font-weight:700;">! Vendor pays more</span>
+            <span style="color:var(--aux-text);">${fmtMoney(vendorTotal)}</span>
+          </div>
+        `;
+      } else if (calc.warnSkip) {
+        banner.innerHTML = `
+          <div class="aux-warn-amber" style="margin-top:4px;">
+            <span>Market below ${calc.rule.floorPct}% floor</span>
+            <button class="aux-btn aux-btn-active" style="height:20px; padding:0 7px;" onclick="skipItem()">Skip</button>
+          </div>
+        `;
+      } else {
+        banner.innerHTML = '';
+      }
+
+      document.getElementById('receipt-deposit-val').innerHTML = `<span style="color:var(--aux-red);">-</span>${fmtMoney(deposit)}`;
+      document.getElementById('post-btn').textContent = calc.warnSkip
+        ? `Post ${qty} ${qty === 1 ? 'item' : 'items'} anyway`
+        : `Post ${qty} ${qty === 1 ? 'item' : 'items'}`;
+
+      const tbody = document.getElementById('listings-tbody');
+      const rows = [];
+      const autoLiveSelected = calc.rule.enabled && !state.undercut && state.overrideSource === null && calc.activeMarker === null;
+
+      if (!calc.rule.enabled) {
+        calc.sorted.forEach((l, idx) => {
+          rows.push({ kind: 'live', idx, qty: l.qty, time: l.time, price: l.price, own: l.own });
+        });
+        rows.push({ kind: 'usual_ref', price: sc.usual });
+        rows.sort((a, b) => a.price - b.price || (a.kind === 'live' ? -1 : 1));
+      } else {
+        calc.sorted.forEach((l, idx) => {
+          const isRowSel = (state.overrideSource === 'row' && state.overrideRowIdx === idx) ||
+            (autoLiveSelected && idx === 0 && l.price === calc.activePrice);
+          rows.push({ kind: 'live', idx, qty: l.qty, time: l.time, price: l.price, own: l.own, isRowSel });
+        });
+        const matchedLive = rows.some(r => r.kind === 'live' && r.isRowSel);
+        const markers = [
+          { tag: 'FLOOR', pct: calc.rule.floorPct, price: calc.floorPrice, cls: 'aux-marker-floor', col: 'var(--aux-orange)', sub: calc.vendorLiftedFloor ? '(vendor floor)' : '' },
+          { tag: 'NORMAL', pct: calc.rule.normalPct, price: calc.normalPrice, cls: 'aux-marker-normal', col: 'var(--aux-blue)', sub: '' },
+          { tag: 'CEILING', pct: calc.rule.ceilingPct, price: calc.ceilingPrice, cls: 'aux-marker-ceiling', col: 'var(--aux-purple)', sub: '' }
+        ];
+        markers.forEach(m => {
+          rows.push({ kind: 'marker', ...m, isYourPost: !matchedLive && calc.activePrice === m.price });
+        });
+        const matchedMarker = rows.some(r => r.kind === 'marker' && r.isYourPost);
+        if (!matchedLive && !matchedMarker) {
+          rows.push({ kind: 'your_post', price: calc.activePrice });
+        }
+        rows.sort((a, b) => {
+          if (a.price !== b.price) return a.price - b.price;
+          const rank = { your_post: 0, marker: 1, live: 2 };
+          return (rank[a.kind] ?? 3) - (rank[b.kind] ?? 3);
+        });
+      }
+
+      tbody.innerHTML = rows.map(r => {
+        if (r.kind === 'usual_ref') {
+          return `
+            <tr class="aux-row-live" onclick="clickMarkerRow(${r.price})">
+              <td style="text-align:center; color:var(--aux-muted);">---</td>
+              <td style="text-align:center; color:var(--aux-muted);">---</td>
+              <td style="text-align:right; color:var(--aux-green); font-weight:600;">${fmtMoney(r.price)}</td>
+              <td style="text-align:center; color:var(--aux-yellow);">100%</td>
+            </tr>
+          `;
+        }
+        if (r.kind === 'your_post') {
+          const rPct = Math.round((r.price / sc.usual) * 100);
+          return `
+            <tr class="aux-marker-yourpost">
+              <td style="text-align:center;">
+                <span class="aux-pill-badge" style="background:var(--aux-accent); color:#161208;">YOUR POST</span>
+              </td>
+              <td style="text-align:center; color:var(--aux-accent-text);">${qty} to post</td>
+              <td style="text-align:right; font-weight:700;">${fmtMoney(r.price)}</td>
+              <td style="text-align:center; color:${pctColor(rPct)}; font-weight:600;">${rPct}%</td>
+            </tr>
+          `;
+        }
+        if (r.kind === 'marker') {
+          const rPct = Math.round((r.price / sc.usual) * 100);
+          const yourBadge = r.isYourPost
+            ? `<span class="aux-pill-badge" style="background:var(--aux-accent); color:#161208; margin-right:4px;">YOUR POST</span>`
+            : '';
+          const markerBadge = `<span class="aux-pill-badge" style="border:1px solid ${r.col}; color:${r.col};">${r.tag} (${r.pct}%)</span>`;
+          return `
+            <tr class="${r.cls} ${r.isYourPost ? 'aux-marker-yourpost' : ''}" onclick="clickMarkerRow(${r.price})">
+              <td style="text-align:center;" colspan="2">
+                ${yourBadge}${markerBadge}
+                ${r.sub ? `<span style="color:var(--aux-orange); margin-left:4px;">${r.sub}</span>` : ''}
+              </td>
+              <td style="text-align:right; font-weight:600;">${fmtMoney(r.price)}</td>
+              <td style="text-align:center; color:${pctColor(rPct)}; font-weight:600;">${rPct}%</td>
+            </tr>
+          `;
+        }
+        const rPct = Math.round((r.price / sc.usual) * 100);
+        const yourTag = r.isRowSel
+          ? `<span class="aux-pill-badge" style="background:var(--aux-accent); color:#161208; margin-left:4px;">YOUR POST</span>`
+          : '';
+        return `
+          <tr class="aux-row-live ${r.isRowSel ? 'aux-row-selected aux-marker-yourpost' : ''}" onclick="clickListingRow(${r.idx}, ${r.price})">
+            <td style="text-align:center;">${r.qty}</td>
+            <td style="text-align:center; color:var(--aux-label);">${r.time}${yourTag}</td>
+            <td style="text-align:right;">${fmtMoney(r.price)}</td>
+            <td style="text-align:center; color:${pctColor(rPct)}; font-weight:600;">${rPct}%</td>
+          </tr>
+        `;
+      }).join('') + (sc.listings.length === 0 && !calc.rule.enabled
+        ? `<tr><td colspan="4" style="text-align:center; color:var(--aux-muted); padding:18px;">No other listings found for ${sc.name}.</td></tr>`
+        : '');
+
+      const sb = document.getElementById('status-bar-text');
+      if (state.postedNotice) {
+        sb.textContent = state.postedNotice;
+      } else if (calc.warnSkip) {
+        sb.textContent = `${sc.name}: market below ${calc.rule.floorPct}% floor (review or skip)`;
+      } else {
+        sb.textContent = `Listings ready for ${sc.name} (${sc.listings.length} price ${sc.listings.length === 1 ? 'tier' : 'tiers'})`;
+      }
+    }
+
+    render();
+  </script>
+</body>
+</html>

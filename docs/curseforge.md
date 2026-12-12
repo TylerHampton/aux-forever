@@ -69,7 +69,8 @@ from aux on Classic:
   game always sells the cheapest units first. The buy bar offers quantities with their total cost,
   asks the server for the real price when you click Buy and buys only if it is no higher than the
   price on the button. If the price went up in the meantime, nothing is bought and the listings
-  are read again. It starts at 1 by default (switch to a full stack in Settings or `/aux buy quantity`).
+  are read again. It starts at 1 by default (switch to a full stack or selected row in Settings
+  or `/aux buy quantity`).
 - **Gear is bought one at a time** at the price on the button, and can still be bid on.
 - **One click buys.** For a second click first, turn on "Confirm before buying" in Settings
   (`/aux buy confirm`): Buy then shows the price on a Confirm button, for trade goods and gear.
@@ -91,10 +92,12 @@ from aux on Classic:
 - A resizable window that remembers its size and position.
 - Settings behind the gear at the auction house, and anywhere in the world under **Escape > Options >
   AddOns > auxForever** (`/aux settings`): two themes (New, and Classic for the 0.5 look),
-  background opacity, window scale, default auction length, buying and posting toggles, Auto Full
-  scan, Professions cost line toggle, and an on/off switch for each tooltip line.
+  background opacity, window scale, default auction length, default post and buy quantities, default
+  Search sort, Live interval (`0.5s`, `1s`, or `2s`), buying and posting toggles, Auto Full scan,
+  Professions cost line toggle, opt-in `Auctionator.API.v1` compatibility bridge, and an on/off
+  switch for each tooltip line.
 - Optional buying keybinds under **Options > Keybindings > auxForever** for Buy, Confirm, Cancel,
-  and Buy or confirm (works on Search and Sniper).
+  Buy or confirm (works on Search and Sniper), and Buy all in selected price tier (Search).
 - Many convenient shortcuts.
 - Works with a controller in Forever's gamepad mode: the D-pad moves between controls, A presses,
   B goes back, X right-clicks, Y does the tab's main action (buy, post, start the Sniper), LB and
@@ -105,9 +108,9 @@ from aux on Classic:
 - Fast searches: a search over many items lists each item once with its lowest price, read in
   seconds. Click an item to see its auctions. Switch to Full to read every auction as aux always
   did.
-- Live mode repeats a search every few seconds, with a countdown on the Live button, and alerts you
-  when a new auction matches one of your alert favorites. It waits while you buy, and any new
-  search ends it.
+- Live mode repeats a search on a configurable interval (`0.5s`, `1s`, or `2s` in Settings,
+  default `2s`), with a countdown on the Live button, and alerts you when a new auction matches
+  one of your alert favorites. It waits while you buy, and any new search ends it.
 - Advanced search filters which can be combined with logical operators, with autocompletion.
 - A Filter Builder that writes those searches for you: conditions in plain words, Match All or
   Any, "not", and groups inside groups, read back in plain English as you build.
@@ -119,10 +122,14 @@ from aux on Classic:
   and how many sellers, whoever sells them and whatever their time left.
 - Gear with a random ending is its own item: `medicine staff of the wolf/exact` finds that ending
   only, `medicine staff/exact` every ending.
-- Sorting across all results, by unit price or by percentage of the historical value.
+- Sorting across all results, by unit price or by percentage of the historical value, with a
+  configurable default Search sort (`% of usual`, `Buyout`, `Name`, `iLvl`, or `Remember last`) in
+  Settings.
 - A count of the results and a summary of what they hold: price levels, items for sale and when
   the search ran.
-- A buy bar under the results that never spends more than the price you saw.
+- A buy bar under the results that never spends more than the price you saw, with optional
+  **Selected row** quantity prefill and an optional keybind to buy all units in the selected price
+  tier.
 
 **Recipes & Crafting Shopping List**
 
@@ -162,11 +169,15 @@ from aux on Classic:
 **Post**
 
 - Lists the auctionable items in your bags, the reagent bag included; hide the ones you never sell.
-- Trade goods are posted as one listing of any quantity, up to everything you have. Typing a partial
-  quantity keeps that number ready for your next post (clamped to remaining stock) instead of
-  resetting to Max.
+- Trade goods are posted as one listing of any quantity, up to everything you have. Choose the
+  default starting quantity (`All`, `Stack`, or `1`) in Settings. Typing a partial quantity keeps
+  that number ready for your next post (clamped to remaining stock) instead of resetting to Max.
 - Reads the existing auctions for the item and starts at the lowest price (or one step below in
   undercut mode). Click any listing to use its price instead.
+- Optional **Posting Rules** (off by default behind the **Rules** button): set `% of usual` Floor,
+  Normal, and Ceiling rules globally for all items or separately for Trade Goods and Gear, with a
+  "Never post below vendor break-even" guard and a quick **Skip** button when an item is below
+  your floor.
 - Gear with a random ending is priced against listings of the same name only. When nobody sells
   that name, aux suggests the cheapest other ending of the item, and says so.
 - A receipt beside the price: the total, the auction house cut, what you get and the deposit, with
@@ -176,18 +187,21 @@ from aux on Classic:
 
 **Auctions**
 
-- Compares each of your auctions with the other sellers: undercut (and by how much), tied, lowest
-  or sold, with a sortable **Total** column (`qty x price per item`) right next to your unit price.
-- "Cancel undercut" cancels the undercut ones, one click each, and shows what each cancel costs.
-  Cancelled items come back by mail.
+- Compares each of your auctions with the other sellers: undercut (and by how much), underpriced,
+  tied, lowest or sold, with a sortable **Total** column (`qty x price per item`) right next to
+  your unit price.
+- "Cancel undercut" cancels the undercut ones, one click each, and shows what each cancel costs,
+  with a confirmation guard before cancelling an auction that already has a bid. Cancelled items
+  come back by mail.
 
 **History & Opt-in Alt Inventory**
 
 - Gathers price history from every search and scan (and blends optional Companion App hourly
   snapshots automatically while keeping newer in-game scans and random-suffix gear local).
-- A single, simple but reliable historical value per item.
-- Tooltip with the full-stack historical value and vendor price by default (hold Shift for 1 item),
-  disenchant value and more.
+- Pop-out **History** window (`/aux history [item]`): 30-day Price History charts and an
+  **Accounting Ledger** of your purchases and sales.
+- Tooltip with the full-stack historical value, vendor price, optional **Your Avg Buy** cost basis,
+  disenchant value and more (hold Shift for 1 item).
 - Optional **Alt Inventory** tracking (completely off by default until turned on in **Settings >
   Tooltip Lines > Inventory counts** or **Count alts** on the Shopping List) tracks bags, bank,
   active auctions, and mail per realm and faction.
@@ -200,22 +214,32 @@ from aux on Classic:
 
 - `/aux` lists the settings.
 - `/aux settings` (or `/aux config`, `/aux options`) opens Options > AddOns > auxForever anywhere.
+- `/aux history [item]` opens the History pop-out (Accounting Ledger or 30-day Price History for an item).
 - `/aux companion [on|off]` checks Companion App status or switches companion prices on or off.
-- `/aux price <item>` shows recorded price history (including Companion App breakdown when loaded).
+- `/aux price <item>` shows recorded price history (including Companion App breakdown when loaded);
+  `/aux price reset <item>` clears local price history for one item.
 - `/aux scale factor` scales the window.
 - `/aux opacity N` sets the background opacity, from 50 to 100 percent.
 - `/aux undercut` explains undercutting on Forever; `/aux undercut on|off` sets undercut mode.
   It always starts off when the auction house opens.
 - `/aux buy confirm` turns the second Confirm click on or off before buying.
-- `/aux buy quantity 1|stack` sets whether the Search buy bar starts at 1 unit or a full stack.
+- `/aux buy quantity 1|stack|row` sets whether the Search buy bar starts at 1 unit, a full stack,
+  or the clicked price tier's quantity.
+- `/aux search sort usual|buyout|name|ilvl|remember` sets the default Search sort order.
+- `/aux live interval 0.5|1|2` sets the Live mode interval in seconds (`0.5`, `1`, or `2`).
+- `/aux auctionator bridge [on|off]` toggles the opt-in `Auctionator.API.v1` compatibility
+  bridge (skipped automatically if Auctionator itself is loaded).
 - `/aux right click post` controls whether right-clicking a bag item always opens the Post tab.
 - `/aux auto scan` toggles automatic Full scan when opening the auction house.
 - `/aux crafting cost` shows or hides the Materials and Profit line in the Professions window.
 - `/aux inventory on|off` turns opt-in Alt Inventory tracking on or off (starts off).
 - `/aux clear inventory` wipes saved Alt Inventory snapshots.
+- `/aux clear ledger` wipes recorded Accounting Ledger trades and item counters.
 - `/aux ignore owner` stops waiting for owner names when scanning.
 - `/aux action shortcuts` enables the Alt-click shortcuts for buyout, bid and cancel.
 - `/aux post bid` adds a bid price to the Post tab.
+- `/aux post quantity all|stack|1` sets the default Trade Goods posting quantity.
+- `/aux post rules [on|off|reset]` toggles optional Posting Rules on or off, or resets them.
 - `/aux post duration hours` sets the default auction duration (2, 8 or 24).
 - `/aux clear item cache` rebuilds the item list used for autocompletion.
 - `/aux debug` turns the search timing log on or off: after each search, chat says where the time
@@ -232,11 +256,16 @@ The same lines can be turned on and off in Settings (the gear or `/aux settings`
 
 - `/aux tooltip stack` (show full-stack prices by default, hold Shift for 1 item)
 - `/aux tooltip value`
+- `/aux tooltip percent` (or `usually`)
+- `/aux tooltip usual [on|off]`
+- `/aux tooltip listed [on|off]`
+- `/aux tooltip avg buy [on|off]`
 - `/aux tooltip daily`
 - `/aux tooltip disenchant value`
 - `/aux tooltip disenchant distribution`
 - `/aux tooltip merchant buy`
 - `/aux tooltip merchant sell`
+- `/aux tooltip crate`
 - `/aux tooltip inventory` (opt-in Owned counts across characters; off by default)
 - `/aux tooltip money icons`
 
@@ -296,7 +325,9 @@ Simon's [aux page](https://www.curseforge.com/wow/addons/aux) describes every fi
   in the same colors as the % columns.
 - **For addon authors:** other addons can read these prices through `AuxForeverAPI`
   (`GetLatestPrice`, `GetUsualPrice`); how to use it is in
-  [docs/api.md](https://github.com/TylerHampton/aux-forever/blob/main/docs/api.md).
+  [docs/api.md](https://github.com/TylerHampton/aux-forever/blob/main/docs/api.md). Players can
+  also turn on the opt-in `Auctionator.API.v1` compatibility bridge in Settings for bag addons
+  that expect Auctionator.
 
 ## Install
 

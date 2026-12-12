@@ -552,6 +552,27 @@ do
     end
 end
 
+local function normalize_post_rules(account_tbl)
+    local function fill_preset(tbl, defaults)
+        if type(tbl) ~= 'table' then tbl = {} end
+        for k, v in pairs(defaults) do
+            if tbl[k] == nil then
+                tbl[k] = v
+            end
+        end
+        return tbl
+    end
+    if type(account_tbl.post_rules) ~= 'table' then
+        account_tbl.post_rules = {}
+    end
+    local r = account_tbl.post_rules
+    if r.enabled == nil then r.enabled = false end
+    if r.scope ~= 'split' then r.scope = 'all' end
+    r.all = fill_preset(r.all, { floor = 80, normal = 120, ceiling = 200, below_floor = 'floor', above_ceiling = 'ceiling', vendor_safe = true })
+    r.trade = fill_preset(r.trade, { enabled = true, floor = 80, normal = 120, ceiling = 200, below_floor = 'floor', above_ceiling = 'ceiling', vendor_safe = true })
+    r.gear = fill_preset(r.gear, { enabled = true, floor = 60, normal = 110, ceiling = 180, below_floor = 'normal', above_ceiling = 'ceiling', vendor_safe = true })
+end
+
 function event.AUX_LOADED()
     _G.aux = aux or {}
     assign(aux, {
@@ -568,10 +589,26 @@ function event.AUX_LOADED()
         post_bid = nil,
         post_duration = post.DURATION_8,
         post_undercut = false,
+        -- 0.10.2 (FB-095): default Post quantity ('all', 'stack', or '1')
+        post_default_quantity = 'all',
+        -- 0.10.2 (FB-031): Posting Rules (off by default)
+        post_rules = {
+            enabled = false,
+            scope = 'all',
+            all = { floor = 80, normal = 120, ceiling = 200, below_floor = 'floor', above_ceiling = 'ceiling', vendor_safe = true },
+            trade = { enabled = true, floor = 80, normal = 120, ceiling = 200, below_floor = 'floor', above_ceiling = 'ceiling', vendor_safe = true },
+            gear = { enabled = true, floor = 60, normal = 110, ceiling = 180, below_floor = 'normal', above_ceiling = 'ceiling', vendor_safe = true },
+        },
         -- auxForever (0.8.2.2, FB-049): a second click on Confirm before anything is bought
         buy_confirm = false,
-        -- 0.9 build 4 (FB-066, user_ivpyccljovcjne72): Search buy bar starting quantity ('1' or 'stack')
+        -- 0.9 build 4 (FB-066, user_ivpyccljovcjne72) + 0.10.2 (FB-096): Search buy bar starting quantity ('1', 'stack', or 'row')
         buy_default = '1',
+        -- 0.10.2 (FB-096, FB-084): default Search sort ('usual', 'buyout', 'name', 'ilvl', or 'remember') and Live interval (0.5, 1, 2)
+        search_default_sort = 'usual',
+        search_last_sort = nil,
+        live_interval = 2,
+        -- 0.10.2 (FB-078): opt-in Auctionator.API.v1 compatibility bridge (off by default)
+        auctionator_bridge = false,
         -- 0.9: Phase 1 switches (FB-061, FB-062, FB-032; Tyler 2026-11-21: right_click_post on by default)
         crafting_cost = true,
         right_click_post = true,
@@ -603,6 +640,7 @@ function event.AUX_LOADED()
         auctionable_items = {},
         merchant_buy = {},
     })
+    normalize_post_rules(aux.account)
     -- 0.9.1 (FB-065, marcus4555; E12 Seen 2026-11-25): Forever shares one auction house across all
     -- backend subrealms in a region + ruleset, GetRealmName() returns "" since build 1.60.1.71037,
     -- and UnitName('player') returns first, surname separated by CHARACTERNAME_SURNAME_SEPARATOR.

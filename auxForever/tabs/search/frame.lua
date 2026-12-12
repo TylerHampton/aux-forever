@@ -107,7 +107,7 @@ do
     btn:SetScript('OnEnter', function(self)
         GameTooltip:SetOwner(self, 'ANCHOR_BOTTOM')
         GameTooltip:AddLine('Live')
-        GameTooltip:AddLine('Repeats the search every ' .. LIVE_INTERVAL .. ' seconds and shows what is listed now.', 1, 1, 1, true)
+        GameTooltip:AddLine('Repeats the search every ' .. live_interval() .. ' seconds and shows what is listed now.', 1, 1, 1, true)
         GameTooltip:AddLine('A new auction matching one of your alert favorites brings up an alert.', 1, 1, 1, true)
         GameTooltip:AddLine('It holds while you are on another tab.', 1, 1, 1, true)
         GameTooltip:Show()
@@ -511,6 +511,11 @@ for _ = 1, 5 do
         if not datum then return end
         find_auction(datum.record)
     end)
+    table.on_user_sort = function(sort_code)
+        if aux.account_data then
+            aux.account_data.search_last_sort = sort_code
+        end
+    end
     table.alt_hint = 'Alt-click: buy' .. gui.HINT_SEPARATOR .. 'Alt-right-click: bid'
     table:Hide()
     tinsert(tables, table)

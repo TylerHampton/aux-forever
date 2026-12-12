@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Author: shirsig
 ## Title: auxForever
-## Version: forever-0.10.1
+## Version: forever-0.10.2
 ## Notes: aux by shirsig, re-imagined by a fan
 ## SavedVariables: aux
 ## OptionalDeps: auxForever_AppData
@@ -53,6 +53,7 @@ tabs\search\crate.lua
 tabs\sniper\core.lua
 tabs\sniper\frame.lua
 
+tabs\post\rules.lua
 tabs\post\core.lua
 tabs\post\frame.lua
 

@@ -18,6 +18,7 @@ local tab = aux.tab 'Post'
 -- which items' listings are complete enough to pick from
 local auto_price_key
 local listings_ready = {}
+M.listings_ready = listings_ready
 -- items whose reading was stopped before all their listings were in (review H-006, finding 2)
 local listings_stopped = {}
 
@@ -231,11 +232,13 @@ function tab.OPEN()
     update_post_done()
     -- the Post button shows at once whether it can be pressed (nothing is selected yet)
     validate_parameters()
+    if refresh_rules_ui then refresh_rules_ui() end
 end
 
 function tab.CLOSE()
     selected_item = nil
     ClearCursor()
+    if rules_popover then rules_popover:Hide() end
     frame:Hide()
     aux.status_bar:set_done(false)
 end
@@ -300,33 +303,137 @@ function M.next_item_after(name, key, records)
 	return best
 end
 
+function M.skip_current_item()
+	if not selected_item then return end
+	local visible = visible_inventory()
+	local next_item = next_item_after(selected_item.name, selected_item.key, visible)
+	if not next_item then
+		for _, record in ipairs(visible) do
+			if record.key ~= selected_item.key and record.count > 0 then
+				next_item = record
+				break
+			end
+		end
+	end
+	if next_item then
+		update_item(next_item)
+	else
+		show_post_message('Skipped ' .. (selected_item.name or 'item') .. ' (no other bag items).', aux.color.gold, 5)
+		selected_item = nil
+		refresh = true
+	end
+end
+
+local function record_sort_rank(record)
+	if record.rule_your_post then
+		return 0
+	elseif record.rule_marker then
+		return 1
+	end
+	return 2
+end
+
 function update_auction_listing(listing, records, reference)
 	local rows = {}
 	if selected_item then
 		local historical_value = history.value(selected_item.key)
 		local stack_size = stack_size_input:GetNumber()
+		local show_ladder = listing == 'buyout' and historical_value and rules_enabled_for(selected_item)
+		local ladder, cheapest
+		if show_ladder then
+			for _, record in pairs(records[selected_item.key] or empty) do
+				if not cheapest or record.unit_price < cheapest.unit_price or (record.unit_price == cheapest.unit_price and cheapest.own and not record.own) then
+					cheapest = record
+				end
+			end
+			ladder = evaluate_posting_rule{
+				item = selected_item,
+				usual = historical_value,
+				lowest = cheapest and cheapest.unit_price or nil,
+				lowest_is_own = cheapest and cheapest.own or false,
+				vendor = selected_item.unit_vendor_price or 0,
+				undercut_on = aux.account_data.post_undercut,
+				step = price_step(),
+			}
+		end
 		-- every price in the list keeps all its parts when any of them has copper (money.set_full_parts)
 		local amounts = {historical_value and ceil(historical_value) or 0}
+		if ladder and not ladder.no_usual then
+			tinsert(amounts, ceil(ladder.floor_price or 0))
+			tinsert(amounts, ceil(ladder.normal_price or 0))
+			tinsert(amounts, ceil(ladder.ceiling_price or 0))
+			if reference and reference > 0 then
+				tinsert(amounts, ceil(reference))
+			end
+		end
 		for _, record in pairs(records[selected_item.key] or empty) do
 			tinsert(amounts, ceil(record.unit_price or 0))
 		end
 		money.set_full_parts(money.any_copper(amounts))
+
+		local sel = listing == 'buyout' and get_buyout_selection() or nil
+		local your_post_placed = false
+
 		for _, record in pairs(records[selected_item.key] or empty) do
 			local price_color = tonumber(tostring(undercut(record, stack_size_input:GetNumber(), listing == 'bid'))) < reference and aux.color.red
 			local price = record.unit_price * (listing == 'bid' and aux.account_data.post_bid == 'stack' and record.stack_size or 1)
 			-- units for sale at this price (yours in green)
 			local units = record.count * (record.stack_size or 1)
+			local time_text = al.time_left(record.duration)
+			if show_ladder and reference and reference > 0 and not your_post_placed then
+				local matches_sel = sel == record
+				local matches_rule = sel and sel.rule_price and sel.rule and not sel.rule.marker and record == cheapest and ceil(record.unit_price or 0) == ceil(reference)
+				if matches_sel or matches_rule then
+					time_text = aux.color.gold('YOUR POST') .. (time_text and (' ' .. time_text) or '')
+					your_post_placed = true
+				end
+			end
 			tinsert(rows, {
 				cols = {
                 { value = record.own and aux.color.green(units) or units },
-				{ value = al.time_left(record.duration) },
+				{ value = time_text },
 				{ value = money.to_string(price, true, nil, price_color) },
 				{ value = historical_value and gui.percentage_historical(aux.round(price / historical_value * 100)) or '---' },
             },
 				record = record,
             })
 		end
-		if historical_value then
+		if show_ladder and ladder and not ladder.no_usual then
+			local markers = {
+				{ key = 'floor', order = 1, label = aux.color.orange('FLOOR (' .. ladder.cfg.floor .. '%)'), price = ladder.floor_price, sub = ladder.vendor_lifted_floor and aux.color.orange('vendor') or '---', color = aux.color.orange },
+				{ key = 'normal', order = 2, label = aux.color.blue('NORMAL (' .. ladder.cfg.normal .. '%)'), price = ladder.normal_price, sub = '---', color = aux.color.blue },
+				{ key = 'ceiling', order = 3, label = aux.color.link('CEILING (' .. ladder.cfg.ceiling .. '%)'), price = ladder.ceiling_price, sub = '---', color = aux.color.link },
+			}
+			for _, m in ipairs(markers) do
+				local active_marker = not your_post_placed and reference and reference > 0 and ceil(reference) == ceil(m.price) and (not sel or not sel.rule_marker or sel.rule_marker == m.key)
+				if active_marker then
+					your_post_placed = true
+				end
+				local time_col = active_marker and aux.color.gold('YOUR POST') or m.sub
+				local pct = aux.round(m.price / historical_value * 100)
+				tinsert(rows, {
+					cols = {
+						{ value = m.label },
+						{ value = time_col },
+						{ value = money.to_string(m.price, true, nil, active_marker and aux.color.gold or m.color) },
+						{ value = gui.percentage_historical(pct) },
+					},
+					record = { rule_marker = m.key, marker_order = m.order, stack_size = stack_size, unit_price = m.price },
+				})
+			end
+			if reference and reference > 0 and not your_post_placed then
+				local pct = aux.round(reference / historical_value * 100)
+				tinsert(rows, {
+					cols = {
+						{ value = aux.color.gold('YOUR POST') },
+						{ value = aux.color.label.enabled(post_quantity() .. ' to post') },
+						{ value = money.to_string(reference, true, nil, aux.color.gold) },
+						{ value = gui.percentage_historical(pct) },
+					},
+					record = { rule_your_post = true, stack_size = stack_size, unit_price = reference },
+				})
+			end
+		elseif historical_value then
 			tinsert(rows, {
 				cols = {
 				{ value = '---' },
@@ -343,8 +450,11 @@ function update_auction_listing(listing, records, reference)
 				a.record.unit_price * (listing == 'bid' and a.record.stack_size or 1),
 				b.record.unit_price * (listing == 'bid' and b.record.stack_size or 1),
 
-				a.record.historical_value and 1 or 0,
-				b.record.historical_value and 1 or 0,
+				show_ladder and record_sort_rank(a.record) or (a.record.historical_value and 1 or 0),
+				show_ladder and record_sort_rank(b.record) or (b.record.historical_value and 1 or 0),
+
+				a.record.marker_order or 0,
+				b.record.marker_order or 0,
 
 				b.record.own and 0 or 1,
 				a.record.own and 0 or 1,
@@ -665,8 +775,55 @@ end
 -- auxForever: the line under the price saying how it was chosen
 function M.price_note_text()
     local selection = get_buyout_selection() or get_bid_selection()
+    local rules_on = selected_item and rules_enabled_for(selected_item)
     local note
-    if not selection then
+    if selection and selection.rule then
+        local r = selection.rule
+        if r.reason == 'empty_normal' then
+            note = aux.color.label.enabled('None for sale: posted at Normal (' .. r.cfg.normal .. '% of usual)')
+        elseif r.reason == 'empty_vendor_normal' then
+            note = aux.color.label.enabled('None for sale: raised to ' .. money.to_string(r.price, true) .. ' to cover vendor (' .. money.to_string(selected_item.unit_vendor_price or 0, true) .. ')')
+        elseif r.reason == 'vendor_floor' then
+            note = aux.color.orange('Floor raised to ' .. money.to_string(r.floor_price, true) .. ' to cover vendor (' .. money.to_string(selected_item.unit_vendor_price or 0, true) .. ')')
+        elseif r.reason == 'below_floor' then
+            note = aux.color.orange('Lowest (' .. money.to_string(r.lowest_price, true) .. ') is below ' .. r.cfg.floor .. '% floor: posted at Floor')
+        elseif r.reason == 'below_normal' then
+            note = aux.color.blue('Lowest (' .. money.to_string(r.lowest_price, true) .. ') is below ' .. r.cfg.floor .. '% floor: posted at Normal')
+        elseif r.reason == 'below_skip' then
+            note = aux.color.orange('Lowest (' .. money.to_string(r.lowest_price, true) .. ') is below ' .. r.cfg.floor .. '% floor: skip recommended')
+        elseif r.reason == 'above_ceiling' then
+            note = aux.color.link('Lowest (' .. money.to_string(r.lowest_price, true) .. ') is above ' .. r.cfg.ceiling .. '% ceiling: capped at Ceiling')
+        elseif r.reason == 'above_normal' then
+            note = aux.color.blue('Lowest (' .. money.to_string(r.lowest_price, true) .. ') is above ' .. r.cfg.ceiling .. '% ceiling: posted at Normal')
+        elseif r.reason == 'above_market' then
+            local base = (aux.account_data.post_undercut and not r.lowest_is_own)
+                and ('1c below lowest (' .. money.to_string(r.lowest_price, true) .. ')')
+                or 'Same as lowest listing'
+            note = aux.color.label.enabled(base .. ' (above ceiling, following market)')
+        elseif r.reason == 'inside_market' then
+            if aux.account_data.post_undercut and not r.lowest_is_own then
+                note = aux.color.gold('1c below lowest (' .. money.to_string(r.lowest_price, true) .. ') (inside rule)')
+            elseif r.lowest_is_own then
+                note = aux.color.label.enabled('Same as your own listing (inside rule)')
+            else
+                note = aux.color.label.enabled('Same as the lowest listing (inside rule)')
+            end
+        elseif r.no_usual and r.vendor_safe_min and r.vendor_safe_min > 0 then
+            note = aux.color.orange('No usual price: raised to ' .. money.to_string(selection.unit_price, true) .. ' to cover vendor')
+        else
+            note = aux.color.label.enabled('Posting rule active')
+        end
+    elseif rules_on then
+        if not selection then
+            note = aux.color.label.enabled('Your own price (overrides rule)')
+        elseif selection.rule_marker then
+            note = aux.color.label.enabled('Rule marker (' .. selection.rule_marker .. '): overrides automatic pick')
+        elseif selection.other_ending then
+            note = aux.color.label.enabled('None of this name for sale: the cheapest other ending')
+        else
+            note = aux.color.label.enabled('Your selected row (overrides rule)')
+        end
+    elseif not selection then
         note = aux.color.label.enabled('Your own price')
     elseif selection.historical_value then
         note = aux.color.label.enabled('The usual price for this item')
@@ -789,6 +946,7 @@ function update_item_configuration()
         hide_checkbox:Hide()
         for _, region in ipairs(summary) do region:Hide() end
         vendor_warning:Hide()
+        if rule_warning then rule_warning:Hide() end
         post_button:SetText('Post')
     else
 		-- Forever: commodities have no bids, only a buyout price per unit; gear is posted one per auction
@@ -849,6 +1007,7 @@ function update_item_configuration()
                 net_summary:SetText('-')
                 net_detail:SetText(vendor > 0 and ('vendor pays ' .. money.to_string(vendor, true)) or '')
                 if vendor_warning:IsShown() then vendor_warning:Hide() end
+                if rule_warning and rule_warning:IsShown() then rule_warning:Hide() end
             else
                 -- what the sale brings in; red, with the warning box, when a vendor would pay more
                 local net = floor(total * (1 - AUCTION_CUT))
@@ -869,12 +1028,23 @@ function update_item_configuration()
                 if below_vendor ~= vendor_warning:IsShown() then
                     if below_vendor then vendor_warning:Show() else vendor_warning:Hide() end
                 end
+                local sel = get_buyout_selection()
+                local show_rule_warn = (not below_vendor) and sel and sel.rule and sel.rule.warn_skip and true or false
+                if rule_warning then
+                    if show_rule_warn then
+                        rule_warning.label:SetText('Below ' .. sel.rule.cfg.floor .. '% floor')
+                    end
+                    if show_rule_warn ~= rule_warning:IsShown() then
+                        if show_rule_warn then rule_warning:Show() else rule_warning:Hide() end
+                    end
+                end
             end
         end
         post_button:SetText('Post ' .. quantity .. (quantity == 1 and ' item' or ' items'))
 
         refresh_button:Enable()
 	end
+    if refresh_rules_ui then refresh_rules_ui() end
 end
 
 function deposit_amount()
@@ -913,13 +1083,25 @@ end
 -- price sells first (Unknown on Forever, experiment E6 in docs/forever-auction-house.md). Undercut
 -- mode (the goblin toggle) goes one step below it, like aux on Classic.
 function M.undercut(record, stack_size, bid)
-    if record.historical_value or record.other_ending or record.own or not aux.account_data.post_undercut then
+    if record.historical_value or record.other_ending or record.own or record.rule_price or record.rule_marker or not aux.account_data.post_undercut then
         return record.unit_price
     else
         -- one step below: 1 copper (1 silver only where copper values are not supported)
         local step = price_step()
         return max(step, round_price(record.unit_price) - step)
     end
+end
+
+-- 0.10.2 (FB-095, sk0g6): default initial Post quantity ('all', 'stack', or '1')
+function M.default_post_count(max_stack_count, item)
+    local mode = aux.account_data and aux.account_data.post_default_quantity or 'all'
+    if mode == '1' then
+        return min(max_stack_count, 1)
+    elseif mode == 'stack' then
+        local stack = item and item.max_stack or 1
+        return min(max_stack_count, max(1, stack))
+    end
+    return max_stack_count
 end
 
 function quantity_update(maximize_count)
@@ -932,7 +1114,9 @@ function quantity_update(maximize_count)
             max_stack_count = min(max_stack_count, max(1, C_AuctionHouse.GetAvailablePostCount(location)))
         end
         stack_count_input.max_value = max_stack_count
-        if maximize_count or stack_count_input:GetNumber() > max_stack_count then
+        if maximize_count then
+            stack_count_input:SetNumber(default_post_count(max_stack_count, selected_item))
+        elseif stack_count_input:GetNumber() > max_stack_count then
             stack_count_input:SetNumber(max_stack_count)
         end
     end
@@ -975,6 +1159,7 @@ function update_item(item, keep_count)
     -- 27 at 13s from the full scan, 42 after Refresh).
     refresh_entries()
     update_post_done()
+    if refresh_rules_ui then refresh_rules_ui() end
 
     refresh = true
 end
@@ -1041,6 +1226,17 @@ function M.keep_player_price()
     auto_price_key = nil
 end
 
+function M.reapply_posting_rule()
+    if selected_item and listings_ready[selected_item.key] then
+        auto_price_key = selected_item.key
+        auto_pick_price()
+        price_update()
+        refresh = true
+    elseif refresh_rules_ui then
+        refresh_rules_ui()
+    end
+end
+
 -- auxForever: once an item's listings are in, start from the price most posts use: the lowest
 -- listing (matched, or one step below in undercut mode), else the item's usual price, so the
 -- player can post right away. Picking a row or typing a price afterwards still wins.
@@ -1054,6 +1250,62 @@ function M.auto_pick_price()
         if not cheapest or record.unit_price < cheapest.unit_price or (record.unit_price == cheapest.unit_price and cheapest.own and not record.own) then
             cheapest = record
         end
+    end
+    if rules_enabled_for(selected_item) then
+        local historical_value = history.value(selected_item.key)
+        local res = evaluate_posting_rule{
+            item = selected_item,
+            usual = historical_value,
+            lowest = cheapest and cheapest.unit_price or nil,
+            lowest_is_own = cheapest and cheapest.own or false,
+            vendor = selected_item.unit_vendor_price or 0,
+            undercut_on = aux.account_data.post_undercut,
+            step = price_step(),
+        }
+        if res and not res.no_usual then
+            set_buyout_selection{
+                rule_price = true,
+                unit_price = res.price,
+                stack_size = stack_size_input:GetNumber(),
+                rule = res,
+                own = res.lowest_is_own,
+            }
+            set_bid_selection()
+            refresh = true
+            return
+        end
+        if not cheapest and other_endings_lowest then
+            cheapest = { other_ending = true, stack_size = stack_size_input:GetNumber(), unit_price = other_endings_lowest }
+        end
+        if cheapest then
+            if res and res.vendor_safe_min and res.vendor_safe_min > 0 then
+                local base = undercut(cheapest, stack_size_input:GetNumber())
+                if base < res.vendor_safe_min then
+                    set_buyout_selection{
+                        rule_price = true,
+                        unit_price = res.vendor_safe_min,
+                        stack_size = stack_size_input:GetNumber(),
+                        rule = res,
+                    }
+                    set_bid_selection()
+                    refresh = true
+                    return
+                end
+            end
+            set_buyout_selection(cheapest)
+            set_bid_selection()
+            refresh = true
+        elseif res and res.vendor_safe_min and res.vendor_safe_min > 0 then
+            set_buyout_selection{
+                rule_price = true,
+                unit_price = res.vendor_safe_min,
+                stack_size = stack_size_input:GetNumber(),
+                rule = res,
+            }
+            set_bid_selection()
+            refresh = true
+        end
+        return
     end
     if not cheapest then
         local historical_value = history.value(selected_item.key)
@@ -1296,8 +1548,13 @@ end
 function M.set_undercut_mode(enabled)
     aux.account_data.post_undercut = enabled and true or false
     mode_switch:SetChecked(aux.account_data.post_undercut)
-    price_update()
-    refresh = true
+    local sel = selected_item and get_buyout_selection()
+    if sel and sel.rule_price and listings_ready[selected_item.key] then
+        reapply_posting_rule()
+    else
+        price_update()
+        refresh = true
+    end
 end
 
 function duration_selection_change()

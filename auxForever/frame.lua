@@ -480,8 +480,48 @@ do
         refresh()
     end
     function M.set_buy_default(mode)
-        account_data.buy_default = mode == 'stack' and 'stack' or '1'
+        if mode == 'stack' or mode == 'row' then
+            account_data.buy_default = mode
+        else
+            account_data.buy_default = '1'
+        end
         refresh()
+    end
+    function M.set_post_default_quantity(mode)
+        if mode == 'stack' or mode == '1' then
+            account_data.post_default_quantity = mode
+        else
+            account_data.post_default_quantity = 'all'
+        end
+        refresh()
+    end
+    function M.set_search_default_sort(mode)
+        if mode == 'buyout' or mode == 'name' or mode == 'ilvl' or mode == 'remember' then
+            account_data.search_default_sort = mode
+        else
+            account_data.search_default_sort = 'usual'
+        end
+        refresh()
+    end
+    function M.set_live_interval(seconds)
+        local n = tonumber(seconds)
+        if n == 0.5 or n == 1 or n == 2 then
+            account_data.live_interval = n
+        else
+            account_data.live_interval = 2
+        end
+        refresh()
+    end
+    function M.set_auctionator_bridge(on)
+        local api = require 'aux.core.api'
+        local active, reason
+        if api and api.apply_auctionator_bridge then
+            active, reason = api.apply_auctionator_bridge(on)
+        else
+            account_data.auctionator_bridge = on and true or false
+        end
+        refresh()
+        return active, reason
     end
     function M.set_right_click_post(on)
         account_data.right_click_post = on and true or false
@@ -496,6 +536,10 @@ do
         local history = require 'aux.core.history'
         if history and history.invalidate_cache then
             history.invalidate_cache()
+        end
+        local api = require 'aux.core.api'
+        if api and api.notify_db_update then
+            api.notify_db_update()
         end
         refresh()
     end
@@ -560,6 +604,14 @@ do
         refresh()
     end
 
+    local SEARCH_SORT_MODES = {
+        { 'usual', '% of usual' },
+        { 'buyout', 'Buyout' },
+        { 'name', 'Name' },
+        { 'ilvl', 'iLvl' },
+        { 'remember', 'Remember last' },
+    }
+
     local function build_settings_body(parent, top_y, width, pad, column, resize_popup)
         local left_x = pad
         local right_x = width - pad - column
@@ -581,7 +633,7 @@ do
             label:SetText(name)
             gui.text_color(label, color.text.enabled)
             if hint then
-                label:SetPoint('TOPLEFT', 0, -3)
+                label:SetPoint('TOPLEFT', 0, -2)
                 local small = gui.label(r, gui.font_size.small)
                 small:SetPoint('TOPLEFT', label, 'BOTTOMLEFT', 0, -2)
                 small:SetText(hint)
@@ -607,16 +659,16 @@ do
 
         local function stepper(r)
             local plus = gui.button(r, gui.font_size.large)
-            gui.set_size(plus, 26, 24)
+            gui.set_size(plus, 24, 22)
             plus:SetPoint('RIGHT', 0, 0)
             plus:SetText('+')
             local value = gui.label(r, gui.font_size.medium)
-            value:SetWidth(46)
+            value:SetWidth(44)
             value:SetJustifyH('CENTER')
             value:SetPoint('RIGHT', plus, 'LEFT', -2, 0)
             gui.text_color(value, color.text.enabled)
             local minus = gui.button(r, gui.font_size.large)
-            gui.set_size(minus, 26, 24)
+            gui.set_size(minus, 24, 22)
             minus:SetPoint('RIGHT', value, 'LEFT', -2, 0)
             minus:SetText('-')
             return minus, value, plus
@@ -627,7 +679,7 @@ do
             local previous
             for i = #options, 1, -1 do
                 local b = gui.button(r, gui.font_size.small)
-                gui.set_size(b, btn_width, 24)
+                gui.set_size(b, btn_width, 22)
                 if previous then
                     b:SetPoint('RIGHT', previous, 'LEFT', -3, 0)
                 else
@@ -642,9 +694,9 @@ do
 
         -- left column: Window
         section(parent, left_x, top_y, 'WINDOW')
-        local opacity_minus, opacity_value, opacity_plus = stepper(row(parent, left_x, top_y - 16, 30, 'Background',
+        local opacity_minus, opacity_value, opacity_plus = stepper(row(parent, left_x, top_y - 14, 26, 'Background',
             nil, {'How solid the window is, from 50% to 100%. Text and buttons stay solid.', '/aux opacity'}))
-        local scale_minus, scale_value, scale_plus = stepper(row(parent, left_x, top_y - 46, 30, 'Scale',
+        local scale_minus, scale_value, scale_plus = stepper(row(parent, left_x, top_y - 40, 26, 'Scale',
             nil, {'The size of the whole window, from 70% to 150%.', '/aux scale'}))
         opacity_minus:SetScript('OnClick', function() set_background_opacity(account_data.background_opacity - .05) end)
         opacity_plus:SetScript('OnClick', function() set_background_opacity(account_data.background_opacity + .05) end)
@@ -653,31 +705,32 @@ do
 
         -- the look, New or Classic. Widgets are built once with the look of this login, so a new choice
         -- shows after a reload; the button for it appears once there is one.
-        local look_row = row(parent, left_x, top_y - 76, 30, 'Theme',
+        local look_row = row(parent, left_x, top_y - 66, 26, 'Theme',
             nil, {'New: near black, square corners, gold accent. Classic: the theme of auxForever 0.5, slate panels, rounded corners, amber accent.', 'Shows after a reload.'})
-        local look_buttons = choices(look_row, {{'new', 'New'}, {'classic', 'Classic'}}, 64)
+        local look_buttons = choices(look_row, {{'new', 'New'}, {'classic', 'Classic'}}, 60)
         for name, b in pairs(look_buttons) do
             b:SetScript('OnClick', function()
                 account_data.theme = name
                 refresh_settings()
             end)
         end
-        local reload_row = row(parent, left_x, top_y - 106, 28, '')
+        local reload_row = row(parent, left_x, top_y - 92, 24, '')
         local reload_note = reload_row.label
         reload_note:SetFont(gui.font, gui.font_size.small)
         gui.text_color(reload_note, color.label.enabled)
         local reload_button = gui.button(reload_row, gui.font_size.small)
-        gui.set_size(reload_button, 90, 22)
+        gui.set_size(reload_button, 88, 22)
         reload_button:SetPoint('RIGHT', 0, 0)
         reload_button:SetText('Reload now')
         gui.set_primary(reload_button)
         reload_button:SetScript('OnClick', function() ReloadUI() end)
 
-        -- left column: Posting, Buying and General. Moves up when no reload is waiting (see refresh).
+        -- left column: Posting, Buying, Search and General. Moves up when no reload is waiting (see refresh).
         local posting = CreateFrame('Frame', nil, parent)
-        gui.set_size(posting, column, 312)
+        local POSTING_HEIGHT = 362
+        gui.set_size(posting, column, POSTING_HEIGHT)
         section(posting, 0, 0, 'POSTING')
-        local length_row = row(posting, 0, -16, 30, 'Default duration',
+        local length_row = row(posting, 0, -14, 26, 'Default duration',
             nil, {'How long new auctions last unless you pick another length on the Post tab.', '/aux post duration'})
         local length_buttons = {}
         do
@@ -691,8 +744,18 @@ do
             end
         end
 
+        -- 0.10.2 (FB-095): default Post tab quantity (All, Stack, or 1)
+        local post_qty_row = row(posting, 0, -40, 26, 'Default quantity',
+            nil, {'Starting quantity when selecting an item to post for the first time: All in bags, 1 Stack, or 1 unit.', '/aux post quantity'})
+        local post_default_quantity_buttons = choices(post_qty_row, {{'all', 'All'}, {'stack', 'Stack'}, {'1', '1'}}, 44)
+        for mode, b in pairs(post_default_quantity_buttons) do
+            b:SetScript('OnClick', function()
+                set_post_default_quantity(mode)
+            end)
+        end
+
         -- 0.9 (FB-062, rokstar8872, deep_structure, bubbledn42; Tyler: on by default): right-click bag opens Post
-        local right_click_row = row(posting, 0, -46, 36, 'Right-click bag to sell', 'Always opens Post tab',
+        local right_click_row = row(posting, 0, -66, 24, 'Right-click bag to sell', nil,
             {'Right-clicking an item in your bags switches to the Post tab and loads it, even from Search or Sniper. Shift-click and Alt-click still use the current tab.', '/aux right click post'})
         local right_click_switch = gui.switch(right_click_row)
         right_click_switch:SetPoint('RIGHT', 0, 0)
@@ -700,9 +763,9 @@ do
             set_right_click_post(not account_data.right_click_post)
         end
 
-        -- Buying (0.8.2.2, FB-049 Confirm before buying; 0.9 build 4, FB-066 Default quantity)
-        section(posting, 0, -92, 'BUYING')
-        local confirm_row = row(posting, 0, -108, 36, 'Confirm before buying', 'A second click on Confirm',
+        -- Buying (0.8.2.2, FB-049 Confirm before buying; 0.9 build 4 / 0.10.2 Default quantity)
+        section(posting, 0, -94, 'BUYING')
+        local confirm_row = row(posting, 0, -108, 24, 'Confirm before buying', nil,
             {'Buy first shows the price on a Confirm button, and a second click buys. Off: one click on Buy buys. For trade goods and gear, on the Search and Sniper tabs.', '/aux buy confirm'})
         local confirm_switch = gui.switch(confirm_row)
         confirm_switch:SetPoint('RIGHT', 0, 0)
@@ -710,18 +773,45 @@ do
             set_buy_confirm(not account_data.buy_confirm)
         end
 
-        local buy_default_row = row(posting, 0, -144, 30, 'Default quantity',
-            nil, {'Starting quantity on the Search tab buy bar for trade goods: 1 (safer for one-click buying) or Stack (a full stack, capped by what is for sale). The Sniper always starts at the deal\'s units.', '/aux buy quantity'})
-        local buy_default_buttons = choices(buy_default_row, {{'1', '1'}, {'stack', 'Stack'}}, 48)
+        local buy_default_row = row(posting, 0, -132, 26, 'Default quantity',
+            nil, {'Starting quantity on the Search tab buy bar for trade goods: 1 (safer for one-click buying), Stack (full stack), or Row (all units up through the clicked price row).', '/aux buy quantity'})
+        local buy_default_buttons = choices(buy_default_row, {{'1', '1'}, {'stack', 'Stack'}, {'row', 'Row'}}, 44)
         for mode, b in pairs(buy_default_buttons) do
             b:SetScript('OnClick', function()
                 set_buy_default(mode)
             end)
         end
 
-        -- 0.9: General (FB-032 Auto Full scan, FB-061 Professions cost line, Companion App prices)
-        section(posting, 0, -184, 'GENERAL')
-        local auto_scan_row = row(posting, 0, -200, 36, 'Auto Full scan', 'When auction house opens',
+        -- 0.10.2 (FB-096, FB-084): Search default sort & Live interval
+        section(posting, 0, -162, 'SEARCH')
+        local search_sort_row = row(posting, 0, -176, 26, 'Default sort',
+            nil, {'How new Search results start sorted: % of usual (lowest %), Buyout (lowest unit price), Name (A-Z), iLvl (highest first), or Remember last.', '/aux search sort'})
+        local search_default_sort_button = gui.button(search_sort_row, gui.font_size.small)
+        gui.set_size(search_default_sort_button, 122, 22)
+        search_default_sort_button:SetPoint('RIGHT', 0, 0)
+        search_default_sort_button:SetScript('OnClick', function()
+            local cur = account_data.search_default_sort or 'usual'
+            for i, entry in ipairs(SEARCH_SORT_MODES) do
+                if entry[1] == cur then
+                    set_search_default_sort(SEARCH_SORT_MODES[(i % #SEARCH_SORT_MODES) + 1][1])
+                    return
+                end
+            end
+            set_search_default_sort('usual')
+        end)
+
+        local live_interval_row = row(posting, 0, -202, 26, 'Live interval',
+            nil, {'How long Live mode waits between rounds in seconds (0.5s, 1s, or 2s). Note: faster intervals remain gated by Blizzard server throttles.', '/aux live interval'})
+        local live_interval_buttons = choices(live_interval_row, {{0.5, '0.5s'}, {1, '1s'}, {2, '2s'}}, 42)
+        for sec, b in pairs(live_interval_buttons) do
+            b:SetScript('OnClick', function()
+                set_live_interval(sec)
+            end)
+        end
+
+        -- General (FB-032 Auto Full scan, FB-061 Professions cost line, Companion App prices, FB-078 Auctionator API bridge)
+        section(posting, 0, -232, 'GENERAL')
+        local auto_scan_row = row(posting, 0, -246, 24, 'Auto Full scan', nil,
             {'Starts a Full scan automatically when you open the auction house, if the 15-minute cooldown is over. Automatically skipped when fresh Companion App prices are loaded.', '/aux auto scan'})
         local auto_scan_switch = gui.switch(auto_scan_row)
         auto_scan_switch:SetPoint('RIGHT', 0, 0)
@@ -729,7 +819,7 @@ do
             set_auto_full_scan(not account_data.auto_full_scan)
         end
 
-        local crafting_row = row(posting, 0, -236, 36, 'Professions cost line', 'Materials and profit on recipes',
+        local crafting_row = row(posting, 0, -270, 24, 'Professions cost line', nil,
             {'Shows the Materials and Profit line under reagents in the Professions window. Turn off to hide it while keeping Search in aux at the auction house.', '/aux crafting cost'})
         local crafting_switch = gui.switch(crafting_row)
         crafting_switch:SetPoint('RIGHT', 0, 0)
@@ -737,12 +827,20 @@ do
             set_crafting_cost(not account_data.crafting_cost)
         end
 
-        local companion_row = row(posting, 0, -272, 36, 'Companion App prices', 'Hourly prices when installed',
+        local companion_row = row(posting, 0, -294, 34, 'Companion App prices', 'Hourly prices when installed',
             {'Uses hourly prices and 14-day history from auxForever_AppData when installed. Any newer in-game scan still takes priority, and manual Full scan stays available anytime.', '/aux companion'})
         local companion_switch = gui.switch(companion_row)
         companion_switch:SetPoint('RIGHT', 0, 0)
         companion_switch.on_click = function()
             set_companion_prices(account_data.companion_prices == false)
+        end
+
+        local bridge_row = row(posting, 0, -328, 34, 'Auctionator API bridge', 'Off (opt-in)',
+            {'Exposes Auctionator.API.v1 backed by auxForever prices for addons that only check Auctionator (such as BagPad Forever). Off by default, and never overwrites real Auctionator.', '/aux auctionator bridge'})
+        local auctionator_bridge_switch = gui.switch(bridge_row)
+        auctionator_bridge_switch:SetPoint('RIGHT', 0, 0)
+        auctionator_bridge_switch.on_click = function()
+            set_auctionator_bridge(not account_data.auctionator_bridge)
         end
 
         -- right column: tooltip lines (per character; ANCHOR_LEFT keeps hover tooltips inside the window)
@@ -786,9 +884,26 @@ do
                 b:SetText(info.duration_hours(i) .. 'h')
                 gui.style_choice(b, account_data.post_duration == i)
             end
-            local buy_mode = account_data.buy_default == 'stack' and 'stack' or '1'
+            local post_qty = (account_data.post_default_quantity == 'stack' or account_data.post_default_quantity == '1') and account_data.post_default_quantity or 'all'
+            for mode, b in pairs(post_default_quantity_buttons) do
+                gui.style_choice(b, post_qty == mode)
+            end
+            local buy_mode = (account_data.buy_default == 'stack' or account_data.buy_default == 'row') and account_data.buy_default or '1'
             for mode, b in pairs(buy_default_buttons) do
                 gui.style_choice(b, buy_mode == mode)
+            end
+            local sort_mode = account_data.search_default_sort or 'usual'
+            local sort_text = '% of usual'
+            for _, entry in ipairs(SEARCH_SORT_MODES) do
+                if entry[1] == sort_mode then
+                    sort_text = entry[2]
+                    break
+                end
+            end
+            search_default_sort_button:SetText(sort_text)
+            local live_val = (account_data.live_interval == 0.5 or account_data.live_interval == 1 or account_data.live_interval == 2) and account_data.live_interval or 2
+            for sec, b in pairs(live_interval_buttons) do
+                gui.style_choice(b, live_val == sec)
             end
             local chosen = account_data.theme == 'classic' and 'classic' or 'new'
             for name, b in pairs(look_buttons) do
@@ -807,7 +922,7 @@ do
                 parent:SetHeight(536)
             end
             posting:ClearAllPoints()
-            posting:SetPoint('TOPLEFT', left_x, pending and (top_y - 142) or (top_y - 114))
+            posting:SetPoint('TOPLEFT', left_x, pending and (top_y - 118) or (top_y - 94))
             for _, switch in ipairs(tooltip_switches) do
                 switch:SetChecked(character_data.tooltip[switch.key] and true or false)
             end
@@ -829,6 +944,17 @@ do
             else
                 companion_row.hint:SetText('Not installed (optional app)')
             end
+            local bridge_on = account_data.auctionator_bridge and true or false
+            auctionator_bridge_switch:SetChecked(bridge_on)
+            local api = require 'aux.core.api'
+            local real_loaded = api and api.has_real_auctionator and api.has_real_auctionator()
+            if real_loaded then
+                bridge_row.hint:SetText('Skipped: real Auctionator loaded')
+            elseif bridge_on then
+                bridge_row.hint:SetText('Active for BagPad / other addons')
+            else
+                bridge_row.hint:SetText('Off (opt-in, for Auctionator callers)')
+            end
         end
         tinsert(refresh_views, refresh_one)
 
@@ -839,13 +965,21 @@ do
             reload_button = reload_button,
             reload_note = reload_note,
             auction_length_buttons = length_buttons,
+            post_default_quantity_buttons = post_default_quantity_buttons,
             buy_confirm_switch = confirm_switch,
             buy_default_buttons = buy_default_buttons,
+            search_default_sort_button = search_default_sort_button,
+            live_interval_buttons = live_interval_buttons,
             right_click_post_switch = right_click_switch,
             auto_full_scan_switch = auto_scan_switch,
             crafting_cost_switch = crafting_switch,
             companion_prices_switch = companion_switch,
+            auctionator_bridge_switch = auctionator_bridge_switch,
             tooltip_boxes = tooltip_switches,
+            left_layout_bottom = {
+                normal = top_y - 94 - POSTING_HEIGHT,
+                pending = top_y - 118 - POSTING_HEIGHT,
+            },
         }
     end
 
@@ -879,13 +1013,18 @@ do
     M.reload_button = ah_view.reload_button
     M.reload_note = ah_view.reload_note
     M.auction_length_buttons = ah_view.auction_length_buttons
+    M.post_default_quantity_buttons = ah_view.post_default_quantity_buttons
     M.buy_confirm_switch = ah_view.buy_confirm_switch
     M.buy_default_buttons = ah_view.buy_default_buttons
+    M.search_default_sort_button = ah_view.search_default_sort_button
+    M.live_interval_buttons = ah_view.live_interval_buttons
     M.right_click_post_switch = ah_view.right_click_post_switch
     M.auto_full_scan_switch = ah_view.auto_full_scan_switch
     M.crafting_cost_switch = ah_view.crafting_cost_switch
     M.companion_prices_switch = ah_view.companion_prices_switch
+    M.auctionator_bridge_switch = ah_view.auctionator_bridge_switch
     M.tooltip_boxes = ah_view.tooltip_boxes
+    M.popup_left_layout_bottom = ah_view.left_layout_bottom
 
     popup:SetScript('OnShow', function()
         refresh()

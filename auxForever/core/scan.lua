@@ -1002,6 +1002,10 @@ function replicate()
             f(at, key, flat)
         end
     end or nil)
+    local api = require 'aux.core.api'
+    if api and api.notify_db_update then
+        api.notify_db_update()
+    end
     check_aborted(scan_state)
 end
 

@@ -20,12 +20,14 @@ frame.listing = gui.panel(frame)
 frame.listing:SetPoint('TOPLEFT', aux.frame.content, 'TOPLEFT', 0, 0)
 frame.listing:SetPoint('BOTTOMRIGHT', aux.frame.content, 'BOTTOMRIGHT', 0, 0)
 
-local STATUS_RANK = {undercut = 1, tied = 2, unchecked = 3, lowest = 4, bid = 5, ['no buyout'] = 6, cancelling = 7, cancelled = 7, sold = 8}
+local STATUS_RANK = {undercut = 1, underpriced = 2, tied = 3, unchecked = 4, lowest = 5, bid = 6, ['no buyout'] = 7, cancelling = 8, cancelled = 8, sold = 9}
 
 local function status_text(record)
     local status, amount, lowest = auction_status(record)
     if status == 'undercut' then
         return aux.color.red('Undercut by ' .. money.to_string(amount, true, nil, nil, true))
+    elseif status == 'underpriced' then
+        return aux.color.gold('Lowest (+' .. money.to_string(amount, true, nil, nil, true) .. ' to next)')
     elseif status == 'tied' then
         return aux.color.orange('Tied with ' .. amount .. (amount == 1 and ' other' or ' others'))
     elseif status == 'lowest' then
@@ -248,7 +250,7 @@ end
 
 function M.summary_text(counts)
     local parts = {}
-    for _, entry in ipairs{{'undercut', 'undercut'}, {'tied', 'tied'}, {'lowest', 'lowest'}, {'bid', 'with a bid'}, {'sold', 'sold'}, {'cancelling', 'cancelling'}, {'cancelled', 'cancelled'}} do
+    for _, entry in ipairs{{'undercut', 'undercut'}, {'underpriced', 'underpriced'}, {'tied', 'tied'}, {'lowest', 'lowest'}, {'bid', 'with a bid'}, {'sold', 'sold'}, {'cancelling', 'cancelling'}, {'cancelled', 'cancelled'}} do
         local n = counts[entry[1]]
         if n and n > 0 then
             tinsert(parts, n .. ' ' .. entry[2])
@@ -265,6 +267,9 @@ local function selection_text(record)
     if status == 'undercut' then
         local cost = C_AuctionHouse.GetCancelCost(record.auction_id) or 0
         return 'Someone lists it at ' .. money.to_string(lowest, true) .. '. Cancelling costs ' .. money.to_string(cost, true) .. '; it comes back by mail, then post it again.'
+    elseif status == 'underpriced' then
+        local cost = C_AuctionHouse.GetCancelCost(record.auction_id) or 0
+        return 'Next cheapest seller is ' .. money.to_string(lowest, true) .. ' (+' .. money.to_string(amount, true) .. ' each). Cancelling costs ' .. money.to_string(cost, true) .. ' if you want to relist higher.'
     elseif status == 'tied' then
         return 'Others list it at your price.'
     elseif status == 'lowest' then

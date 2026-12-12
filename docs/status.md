@@ -1,13 +1,24 @@
 # Status
 
-Last updated 2026-12-09, Tyler's time (**`0.10.1`**, **`0.10.0.2`**, and **Companion `v1.0.3`**
-released on `main`).
+Last updated 2026-12-12, Tyler's time (**`0.10.2 build 1`** on `gemini/0.10.2` and **Companion `v1.0.4`** on `gemini/update-dialog-v1.0.4` ready for in-game testing).
 
 Keep this file short: where things stand, the next step, open questions. When a version is
 released, move its notes to `docs/status-history.md` (everything before 2026-11-20 and 0.9's
 build-by-build log are there).
 
 ## Start here (next session)
+
+**Built & awaiting in-game testing (`0.10.2 build 1` on `gemini/0.10.2`, `TESTING.md`; full game restart required for `tabs/post/rules.lua`):**
+- **Opt-in Posting Rules (`FB-031`, `user_yt0k9lezehn1ukm993387`):** Compact **Rules** button + anchored `DIALOG` popover (`docs/mockups/posting-rules-2026-12-12.html`), **OFF by default** (zero extra table rows or warnings until enabled), `All items` vs `Trade Goods / Gear` split presets, Floor / Normal / Ceiling (% of Usual), `Warn & Skip` keeps **Post** clickable with a 1-click **Skip** banner, vendor break-even safety (`vendor_break_even` with 5% AH cut), inline ladder rows when active, `/aux post rules [on|off|reset]`.
+- **Default Post quantity (`FB-095`, `sk0g6`):** `All` / `Stack` / `1` in Settings (`all` default) and `/aux post quantity`.
+- **Buy-all-in-tier keybind (`FB-075`, `larilille`, `sk0g6`) & Selected row prefill (`FB-096`, `sk0g6`):** `AUXFOREVER_BUY_TIER` keybind buys cumulative units up through the selected price tier (respecting **Confirm before buying** and balance); `Row` option added to Settings > **Buying > Default quantity** (`/aux buy quantity row`).
+- **Default Search sort (`FB-096`, `sk0g6`) & Live interval (`FB-084`, `user_vtclfg65t6y8kk7p`):** New **SEARCH** Settings section (`/aux search sort usual|buyout|name|ilvl|remember`, `/aux live interval 0.5|1|2`), plus column header click memory for `Remember last`.
+- **Opt-in Auctionator API compatibility bridge (`FB-078`, `user_jl76jdehc3cd9mqn`, `sarrathsilentstrider`, `sk0g6`):** Off by default (`Settings > General > Auctionator API bridge`, `/aux auctionator bridge`); exposes `Auctionator.API.v1` backed by auxForever prices/vendor/DE/DB-update hooks when real Auctionator is not loaded. Never overwrites real Auctionator.
+- **Auctions tab polish:** Flags `>= 20%` and `>= 1s` underpriced own auctions cleanly outside `Cancel undercut`, and requires `aux.show_popup` confirmation (`AUX_CANCEL_BID_CONFIRM`) before cancelling an auction that already has a bidder (`high_bidder`).
+- **Docs & Settings layout:** Tightened Settings left column so all controls fit cleanly inside `536px` popup and `-554` Blizzard Options panel even with Theme reload pending; refreshed `docs/curseforge-description.md` & `docs/curseforge.md` for `0.10.1` + `0.10.2`.
+
+**Built & CI-green (`auxForever Companion v1.0.4` on `TylerHampton/aux-forever-companion` `gemini/update-dialog-v1.0.4`, CI run `48951054407`):**
+- Bumped to `1.0.4`, added `Open GitHub Releases & Quit` accent button and Windows tray file lock explanation in the Update dialog; `11/11` Python tests and `21/21` .NET tests passed.
 
 **Released (`auxForever v0.10.1` on 2026-12-09 on `main`, PR #54 `4aeca7e`, Release run `48482835583`, tag `v0.10.1`, CurseForge Beta file `10183123`):**
 - **History Pop-Out (`FB-069`, `FB-074`, `FB-030`):** Built against approved Option A mockup (`docs/mockups/history-popout-2026-11-29.html`): `core/ledger.lua`, `gui/history_frame.lua`, `core/history.lua` (30-day storage, 14-day Usual math preserved, read-only `daily_series`), top-bar **History** button + `/aux history [item]`, opt-in **Your Avg Buy** tooltip line, instant AH buy/cancel + mailbox sale/buy/expired/cancelled capture, `/aux clear ledger` + `/aux memory detail`, `listing.lua` header row re-anchoring and cell padding, and opaque pop-out backdrop.
@@ -57,15 +68,9 @@ Companion `v1.0.1` and SignPath wording (Tyler can paste whenever convenient).
 `94100dd`, tag `v0.9.0.1`, CurseForge Beta `9771064`), and **0.9** on 2026-11-22 (`main` `4c4d3a9`,
 tag `v0.9`, CurseForge Beta `9747981`).
 
-**Next step (2026-12-09):**
-- Branch `gemini/0.10.2` holds the newly logged CurseForge feedback (`FB-093` Sniper vendor comparison from `xxkonanxxx`, `FB-094` to `FB-097` + seconds on `FB-074`, `FB-075`, `FB-078` from `sk0g6`); waiting on `xxkonanxxx`'s example item for `FB-093` and optional CurseForge front-page description update for `0.10.1`.
-- Queued next (`0.10.2` / Companion `v1.0.4` / `0.11`):
-  - **Sniper vendor check (`FB-093`)** once an example item arrives, plus **Default post quantity (`FB-095`)**, **Search default sort & tier prefill / keybind (`FB-096`, `FB-075`)**, **Auctionator API bridge for BagPad / DaylightUI / crates (`FB-078`)**, and **Live scan interval (`FB-084`)**.
-  - **Posting rules based on usual price (`FB-031`):** sleeker floor/normal/ceiling UX (mockup first;
-    visual price ladder notes in `docs/tsm-research-4.15.md`).
-  - **Waylaid Crate Favor / Writs (`FB-059`, `FB-042`, `FB-020`, pending in-game turn-in screenshots + mockup)** and **Sniper speedups + Companion App `market` pre-filter (`E10` / `E11a` / `E11b`)**.
-  - **Companion `v1.0.4` polish idea:** quit instructions + `Open GitHub Releases & Quit` button in the update dialog so overwriting the `.exe` never hits a System Tray file lock.
-  - **Parked for `0.11` (final beta before `1.0`):** Recipe profit list (`FB-079`, `FB-094`), Neutral AH (pending E2), Full scan / Sniper speed pass, 1.0 readiness (`docs/roadmap.md`).
+**Next step (2026-12-12):**
+- Tyler tests `0.10.2 build 1` (`TESTING.md`) and `Companion v1.0.4` in game; deferred items remain `FB-093` (Sniper vendor item example awaited), `FB-059`/`FB-042`/`FB-020` (Waylaid Crate Favor/Writs awaiting in-game turn-in screenshots), and Sniper `E10`/`E11a`/`E11b` speedups.
+- **Parked for `0.11` (final beta before `1.0`):** Recipe profit list (`FB-079`, `FB-094`), Neutral AH (pending E2), Full scan / Sniper speed pass, 1.0 readiness (`docs/roadmap.md`).
 
 **TSM 4.15.9 & Desktop App research complete (2026-11-24, `docs/tsm-research-4.15.md`):**
 - Studied all 9 active public `TradeSkillMaster` GitHub repos AND TSM 4.15.9's Forever addon

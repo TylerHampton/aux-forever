@@ -182,6 +182,38 @@ function SlashCmdList.AUX(command)
             aux.refresh_settings()
             aux.print('post bid ' .. aux.color.blue(aux.account_data.post_bid or 'off'))
         end
+    elseif arguments[1] == 'post' and arguments[2] == 'quantity' then
+        -- 0.10.2 (FB-095): default Post tab quantity (all, stack, or 1)
+        local word = strlower(arguments[3] or '')
+        if word == 'all' or word == 'max' then
+            aux.set_post_default_quantity('all')
+        elseif word == 'stack' then
+            aux.set_post_default_quantity('stack')
+        elseif word == '1' or word == 'one' or word == 'single' then
+            aux.set_post_default_quantity('1')
+        else
+            local cur = aux.account_data.post_default_quantity or 'all'
+            aux.print('post quantity [' .. aux.color.blue(cur) .. ']: type /aux post quantity all, /aux post quantity stack, or /aux post quantity 1')
+            return
+        end
+        local cur = aux.account_data.post_default_quantity or 'all'
+        aux.print('post quantity ' .. aux.color.blue(cur))
+    elseif arguments[1] == 'post' and arguments[2] == 'rules' then
+        -- 0.10.2 (FB-031): toggle, enable, disable, or reset Posting Rules
+        local word = strlower(arguments[3] or '')
+        if word == 'reset' then
+            post.reset_post_rules()
+            aux.print('post rules reset to defaults')
+        elseif word == 'on' or word == 'off' then
+            post.set_post_rules_enabled(word == 'on')
+            aux.print('post rules ' .. status(post.ensure_post_rules().enabled))
+        elseif word == '' then
+            local cur = post.ensure_post_rules().enabled
+            post.set_post_rules_enabled(not cur)
+            aux.print('post rules ' .. status(post.ensure_post_rules().enabled))
+        else
+            aux.print('post rules [' .. status(post.ensure_post_rules().enabled) .. ']: type /aux post rules on, /aux post rules off, or /aux post rules reset')
+        end
     elseif arguments[1] == 'buy' and arguments[2] == 'confirm' then
         -- 0.8.2.2 (FB-049): the same as the switch in Settings; on or off, or no word to switch it
         local word = strlower(arguments[3] or '')
@@ -192,17 +224,55 @@ function SlashCmdList.AUX(command)
         end
         aux.print('buy confirm ' .. status(aux.account_data.buy_confirm) .. (aux.account_data.buy_confirm and ': Buy shows the price, a second click on Confirm buys' or ': one click on Buy buys'))
     elseif arguments[1] == 'buy' and arguments[2] == 'quantity' then
-        -- 0.9 build 4 (FB-066, user_ivpyccljovcjne72): default Search buy bar quantity (1 or stack)
+        -- 0.9 build 4 (FB-066) + 0.10.2 (FB-096): default Search buy bar quantity (1, stack, or row)
         local word = strlower(arguments[3] or '')
         if word == '1' or word == 'one' or word == 'single' then
             aux.set_buy_default('1')
         elseif word == 'stack' or word == 'max' or word == 'full' then
             aux.set_buy_default('stack')
+        elseif word == 'row' or word == 'tier' then
+            aux.set_buy_default('row')
         else
-            aux.print('buy quantity [' .. aux.color.blue(aux.account_data.buy_default == 'stack' and 'stack' or '1') .. ']: type /aux buy quantity 1 or /aux buy quantity stack')
+            local cur = (aux.account_data.buy_default == 'stack' or aux.account_data.buy_default == 'row') and aux.account_data.buy_default or '1'
+            aux.print('buy quantity [' .. aux.color.blue(cur) .. ']: type /aux buy quantity 1, /aux buy quantity stack, or /aux buy quantity row')
             return
         end
-        aux.print('buy quantity ' .. aux.color.blue(aux.account_data.buy_default == 'stack' and 'stack' or '1') .. (aux.account_data.buy_default == 'stack' and ': Search buy bar starts at a full stack' or ': Search buy bar starts at 1'))
+        local cur = (aux.account_data.buy_default == 'stack' or aux.account_data.buy_default == 'row') and aux.account_data.buy_default or '1'
+        local desc = cur == 'stack' and ': Search buy bar starts at a full stack' or (cur == 'row' and ': Search buy bar starts at clicked price tier quantity' or ': Search buy bar starts at 1')
+        aux.print('buy quantity ' .. aux.color.blue(cur) .. desc)
+    elseif arguments[1] == 'search' and arguments[2] == 'sort' then
+        -- 0.10.2 (FB-096): default Search sort order
+        local word = strlower(arguments[3] or '')
+        if word == 'usual' or word == 'buyout' or word == 'name' or word == 'ilvl' or word == 'remember' then
+            aux.set_search_default_sort(word)
+            aux.print('search sort ' .. aux.color.blue(aux.account_data.search_default_sort))
+        else
+            aux.print('search sort [' .. aux.color.blue(aux.account_data.search_default_sort or 'usual') .. ']: type /aux search sort usual|buyout|name|ilvl|remember')
+        end
+    elseif arguments[1] == 'live' and arguments[2] == 'interval' then
+        -- 0.10.2 (FB-084): Live mode interval (0.5, 1, or 2 seconds)
+        local num = tonumber(arguments[3] or '')
+        if num == 0.5 or num == 1 or num == 2 then
+            aux.set_live_interval(num)
+            aux.print('live interval ' .. aux.color.blue(aux.account_data.live_interval .. 's'))
+        else
+            aux.print('live interval [' .. aux.color.blue((aux.account_data.live_interval or 2) .. 's') .. ']: type /aux live interval 0.5, 1, or 2')
+        end
+    elseif arguments[1] == 'auctionator' and arguments[2] == 'bridge' then
+        -- 0.10.2 (FB-078): opt-in Auctionator.API.v1 compatibility bridge
+        local word = strlower(arguments[3] or '')
+        local target
+        if word == 'on' or word == 'off' then
+            target = (word == 'on')
+        else
+            target = not aux.account_data.auctionator_bridge
+        end
+        local active, reason = aux.set_auctionator_bridge(target)
+        if reason == 'real_loaded' then
+            aux.print('auctionator bridge ' .. aux.color.orange('skipped') .. ': real Auctionator addon is already loaded')
+        else
+            aux.print('auctionator bridge ' .. status(active))
+        end
     elseif arguments[1] == 'right' and arguments[2] == 'click' and arguments[3] == 'post' then
         -- 0.9 (FB-062, rokstar8872, deep_structure): right-click bag item always opens Post
         local word = strlower(arguments[4] or '')
@@ -377,8 +447,13 @@ function SlashCmdList.AUX(command)
         aux.print('- action shortcuts [' .. status(aux.account_data.action_shortcuts) .. ']')
         aux.print('- post full scan [' .. status(aux.account_data.post_full_scan) .. ']')
         aux.print('- post bid [' .. aux.color.blue(aux.account_data.post_bid or 'off') .. '] (on, off, unit or stack)')
+        aux.print('- post quantity [' .. aux.color.blue(aux.account_data.post_default_quantity or 'all') .. '] (all, stack, or 1)')
+        aux.print('- post rules [' .. status(post.ensure_post_rules().enabled) .. '] (on, off, or reset)')
         aux.print('- buy confirm [' .. status(aux.account_data.buy_confirm) .. ']')
-        aux.print('- buy quantity [' .. aux.color.blue(aux.account_data.buy_default == 'stack' and 'stack' or '1') .. '] (1 or stack)')
+        aux.print('- buy quantity [' .. aux.color.blue((aux.account_data.buy_default == 'stack' or aux.account_data.buy_default == 'row') and aux.account_data.buy_default or '1') .. '] (1, stack, or row)')
+        aux.print('- search sort [' .. aux.color.blue(aux.account_data.search_default_sort or 'usual') .. '] (usual, buyout, name, ilvl, or remember)')
+        aux.print('- live interval [' .. aux.color.blue((aux.account_data.live_interval or 2) .. 's') .. '] (0.5, 1, or 2)')
+        aux.print('- auctionator bridge [' .. status(aux.account_data.auctionator_bridge) .. '] (opt-in Auctionator.API.v1 bridge)')
         aux.print('- right click post [' .. status(aux.account_data.right_click_post) .. ']')
         aux.print('- auto scan [' .. status(aux.account_data.auto_full_scan) .. ']')
         aux.print('- companion [' .. status(aux.account_data.companion_prices ~= false) .. '] (hourly Companion App prices)')

@@ -11,4 +11,7 @@
 	<Binding name="AUXFOREVER_BUY_OR_CONFIRM" category="BINDING_HEADER_AUXFOREVER">
 		AuxForever_RunBinding("buy_or_confirm")
 	</Binding>
+	<Binding name="AUXFOREVER_BUY_TIER" category="BINDING_HEADER_AUXFOREVER">
+		AuxForever_RunBinding("buy_tier")
+	</Binding>
 </Bindings>

@@ -510,11 +510,29 @@ end
 -- cheapest first), on_success(n), on_refresh(), whole_deal (start at all units offered, up to a stack),
 -- start_quantity (0.9.1 Shopping List: start at exact quantity needed, capped by available),
 -- note ({line1, line2, color} shown while idle), keep_message (keep fresh bought banner on auto-advance)
+local function tier_quantity(target_price)
+    local tiers = current and (current.tier_list or (current.tiers and current.tiers()))
+    if not tiers or #tiers == 0 then
+        return 0
+    end
+    local cap_price = (target_price and target_price > 0) and target_price or tiers[1].commodity_unit_price
+    local sum = 0
+    for _, tier in ipairs(tiers) do
+        if tier.commodity_unit_price <= cap_price then
+            sum = sum + (tier.count or 0)
+        end
+    end
+    return sum
+end
+
 function M.show_commodity(params)
     if mode == COMMODITY and current and current.item_id == params.item_id then
-        -- same item (e.g. the table refreshed after a purchase): keep the quantity and any message,
-        -- unless a caller (Shopping List craft count change) explicitly requests a new start_quantity
+        -- same item (e.g. the table refreshed after a purchase, or player clicked another price tier):
+        -- keep the quantity and any message, unless Shopping List sets start_quantity or Default
+        -- quantity is 'row' and the player picked a different price tier
+        local prev_tier = current.selected_tier_price
         current.tiers, current.on_success, current.on_refresh, current.note = params.tiers, params.on_success, params.on_refresh, params.note
+        current.selected_tier_price = params.selected_tier_price
         current.tier_list = params.tiers()
         if params.start_quantity and state == IDLE then
             local cap = available()
@@ -522,6 +540,14 @@ function M.show_commodity(params)
             current.quantity = start
             other_input:SetText(tostring(start))
             other_input.overlay:SetText(other_input.formatter(other_input:GetText()))
+        elseif not params.whole_deal and state == IDLE and aux.account_data and aux.account_data.buy_default == 'row'
+                and params.selected_tier_price and params.selected_tier_price ~= prev_tier then
+            local q = tier_quantity(params.selected_tier_price)
+            if q > 0 then
+                current.quantity = q
+                other_input:SetText(tostring(q))
+                other_input.overlay:SetText(other_input.formatter(other_input:GetText()))
+            end
         end
         update()
         return
@@ -532,21 +558,29 @@ function M.show_commodity(params)
     end
     mode = COMMODITY
     current = params
+    current.selected_tier_price = params.selected_tier_price
     current.tier_list = params.tiers()
     current.quantities = quantities(params.max_stack)
     local last_chip = chips[max(1, min(#chips, #current.quantities))]
     other_input:ClearAllPoints()
     other_input:SetPoint('LEFT', last_chip, 'RIGHT', 6, 0)
-    -- 1 by default (0.8.2.2, FB-050), or full stack when Settings > Buying > Default quantity is
-    -- set to 'stack' (0.9 build 4, FB-066, user_ivpyccljovcjne72). The Sniper always starts at the
-    -- deal's own units (params.whole_deal), up to a stack; Shopping List passes start_quantity.
+    -- 1 by default (0.8.2.2, FB-050), full stack when Settings > Buying > Default quantity is
+    -- set to 'stack' (0.9 build 4, FB-066), or selected row tier quantity when 'row' (0.10.2, FB-096).
+    -- The Sniper always starts at the deal's own units (params.whole_deal), up to a stack;
+    -- Shopping List passes start_quantity.
     local start
     if params.start_quantity then
         local cap = available()
         start = cap > 0 and max(1, min(params.start_quantity, cap)) or max(1, params.start_quantity)
+    elseif params.whole_deal then
+        start = max(1, min(params.max_stack or 1, available()))
+    elseif aux.account_data and aux.account_data.buy_default == 'row' then
+        local q = tier_quantity(params.selected_tier_price)
+        start = q > 0 and q or 1
+    elseif aux.account_data and aux.account_data.buy_default == 'stack' then
+        start = max(1, min(params.max_stack or 1, available()))
     else
-        local want_stack = params.whole_deal or (aux.account_data and aux.account_data.buy_default == 'stack')
-        start = want_stack and max(1, min(params.max_stack or 1, available())) or 1
+        start = 1
     end
     current.quantity = start
     other_input:Show()
@@ -692,6 +726,7 @@ _G.BINDING_NAME_AUXFOREVER_BUY = 'Buy'
 _G.BINDING_NAME_AUXFOREVER_CONFIRM = 'Confirm purchase'
 _G.BINDING_NAME_AUXFOREVER_CANCEL = 'Cancel / decline purchase'
 _G.BINDING_NAME_AUXFOREVER_BUY_OR_CONFIRM = 'Buy or confirm'
+_G.BINDING_NAME_AUXFOREVER_BUY_TIER = 'Buy all in selected price tier'
 
 local function binding_bar_active()
     if not (aux.frame and aux.frame:IsShown() and bar and bar:IsVisible()) then
@@ -717,10 +752,40 @@ function M.run_binding(action)
     if action == 'cancel' then
         return cancel_click()
     end
-    if not (primary_button and primary_button:IsShown() and primary_button:IsEnabled()) then
+    if not (primary_button and primary_button:IsShown()) then
         return false
     end
     local in_confirm = (mode == COMMODITY and state == QUOTED) or (mode == ITEM and item_confirm ~= nil)
+    if action == 'buy_tier' then
+        if in_confirm then
+            return false
+        end
+        if mode == COMMODITY then
+            if state ~= IDLE then
+                return false
+            end
+            local q = tier_quantity(current and current.selected_tier_price)
+            if q <= 0 then
+                return false
+            end
+            set_quantity(q)
+            other_input:SetText(tostring(q))
+            other_input.overlay:SetText(other_input.formatter(other_input:GetText()))
+            update()
+            if primary_button:IsEnabled() then
+                primary_click()
+                return true
+            end
+            return false
+        elseif mode == ITEM and not item_confirm and primary_button:IsEnabled() then
+            primary_click()
+            return true
+        end
+        return false
+    end
+    if not primary_button:IsEnabled() then
+        return false
+    end
     if action == 'buy' then
         if in_confirm then
             return false

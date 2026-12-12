@@ -136,19 +136,62 @@ buyout_listing:SetColInfo{
     {name='Auction Buyout (per item)', width=.45, align='RIGHT'},
     {name='% of usual', width=.2, align='CENTER'},
 }
-buyout_listing:SetSelection(function(data)
-	return selected_item and (data.record == get_buyout_selection() or data.record.historical_value and get_buyout_selection() and get_buyout_selection().historical_value)
-end)
 local function buyout_selected(data)
-	return selected_item and (data.record == get_buyout_selection() or data.record.historical_value and get_buyout_selection() and get_buyout_selection().historical_value) and true or false
+	if not selected_item then return false end
+	local sel = get_buyout_selection()
+	if not sel then return false end
+	if data.record == sel or (data.record.historical_value and sel.historical_value) then
+		return true
+	end
+	if sel.rule_price and rules_enabled_for(selected_item) then
+		if data.record.rule_your_post then
+			return true
+		elseif data.record.rule_marker then
+			return sel.rule and sel.rule.marker == data.record.rule_marker
+		elseif not data.record.historical_value and sel.rule and not sel.rule.marker then
+			return ceil(data.record.unit_price or 0) == ceil(sel.unit_price or 0) and (data.record.own and true or false) == (sel.own and true or false)
+		end
+	end
+	return false
+end
+buyout_listing:SetSelection(buyout_selected)
+local function buyout_hint(st, row_data)
+	GameTooltip_SetDefaultAnchor(GameTooltip, UIParent)
+	if selected_item and rules_enabled_for(selected_item) then
+		if row_data.record.rule_your_post then
+			gui.add_click_hint(GameTooltip, 'Active posting price' .. gui.HINT_SEPARATOR .. 'Right-click: search', true)
+		else
+			local sel = get_buyout_selection()
+			local manual_sel = sel and not sel.rule_price and buyout_selected(row_data)
+			gui.add_click_hint(GameTooltip, (manual_sel and 'Click again: return to posting rule' or 'Click: override rule with this price') .. gui.HINT_SEPARATOR .. 'Right-click: search', true)
+		end
+	else
+		gui.add_click_hint(GameTooltip, (buyout_selected(row_data) and 'Click again: let go of this price' or 'Click: use this price') .. gui.HINT_SEPARATOR .. 'Right-click: search', true)
+	end
+	GameTooltip:Show()
 end
 buyout_listing:SetHandler('OnClick', function(table, row_data, column, button)
-	price_click(buyout_selected, set_buyout_selection, row_data, button)
-	if button ~= 'RightButton' then
-		price_hint(buyout_selected)(table, row_data)
+	if button == 'RightButton' then
+		search_selected_item()
+		return
 	end
+	if selected_item and rules_enabled_for(selected_item) then
+		if row_data.record.rule_your_post then
+			return
+		end
+		local sel = get_buyout_selection()
+		if sel and not sel.rule_price and buyout_selected(row_data) then
+			reapply_posting_rule()
+		else
+			set_buyout_selection(row_data.record)
+			refresh = true
+		end
+	else
+		price_click(buyout_selected, set_buyout_selection, row_data, button)
+	end
+	buyout_hint(table, row_data)
 end)
-buyout_listing:SetHandler('OnEnter', price_hint(buyout_selected))
+buyout_listing:SetHandler('OnEnter', buyout_hint)
 buyout_listing:SetHandler('OnLeave', hide_hint)
 
 -- auxForever (0.6, option A of the Post panel mockup, Tyler 2026-10-09): three columns. Left, what
@@ -591,6 +634,37 @@ do
     gui.text_color(warning.amount, aux.color.text.enabled)
     warning:Hide()
     vendor_warning = warning
+    -- 0.10.2 (FB-031): warning shown when market price is below the active posting rule floor
+    do
+        local rw = CreateFrame('Frame', nil, frame.parameters, 'BackdropTemplate')
+        gui.set_frame_style(rw, function() local r, g, b = aux.color.orange(); return r, g, b, .16 end, aux.color.orange)
+        rw:SetPoint('TOPLEFT', frame.parameters, 'TOPRIGHT', RECEIPT_X, -130)
+        rw:SetPoint('TOPRIGHT', frame.parameters, 'TOPRIGHT', -12, -130)
+        rw:SetHeight(22)
+        local icon = rw:CreateTexture(nil, 'ARTWORK')
+        icon:SetTexture([[Interface\AddOns\auxForever\textures\warning.tga]])
+        icon:SetSize(16, 16)
+        icon:SetPoint('LEFT', 6, 0)
+        gui.vertex_color(icon, aux.color.orange)
+        local label = gui.label(rw, gui.font_size.small)
+        label:SetPoint('LEFT', icon, 'RIGHT', 5, 0)
+        label:SetPoint('RIGHT', rw, 'RIGHT', -52, 0)
+        label:SetJustifyH('LEFT')
+        gui.text_color(label, aux.color.orange)
+        label:SetText('Below floor')
+        rw.label = label
+        local skip_btn = gui.button(rw, gui.font_size.small)
+        gui.set_size(skip_btn, 42, 18)
+        skip_btn:SetPoint('RIGHT', -4, 0)
+        skip_btn:SetText('Skip')
+        skip_btn:SetScript('OnClick', function()
+            skip_current_item()
+        end)
+        rw.skip_button = skip_btn
+        rw:Hide()
+        rule_warning = rw
+        M.rule_warning = rw
+    end
     -- the deposit, just above Post (0.9 build 3, Tyler: T1; hover tooltip explains how it works)
     deposit_label, deposit = row(-154)
     gui.text_color(deposit_label, aux.color.label.disabled)
@@ -609,6 +683,355 @@ do
     hover:SetScript('OnLeave', function() GameTooltip:Hide() end)
 end
 
+-- 0.10.2 (FB-031): compact Posting Rules trigger button and anchored popover in the middle column
+do
+    local BELOW_FLOOR_CHOICES = {
+        { key = 'floor', text = 'If lower: Floor' },
+        { key = 'normal', text = 'If lower: Normal' },
+        { key = 'skip', text = 'If lower: Warn & Skip' },
+    }
+    local ABOVE_CEILING_CHOICES = {
+        { key = 'ceiling', text = 'If higher: Ceiling' },
+        { key = 'normal', text = 'If higher: Normal' },
+        { key = 'market', text = 'If higher: Undercut' },
+    }
+    local active_tab = 'trade'
+
+    local btn = gui.button(frame.parameters, gui.font_size.small)
+    gui.set_size(btn, 220, 24)
+    btn:SetPoint('BOTTOMLEFT', frame.parameters, 'BOTTOMLEFT', PRICE_X, 10)
+    btn:SetText('Rules: Off')
+    btn:SetScript('OnEnter', function(self)
+        GameTooltip:SetOwner(self, 'ANCHOR_TOP')
+        GameTooltip:AddLine('Posting Rules')
+        GameTooltip:AddLine('Clamp automatic pricing to Floor / Normal / Ceiling (% of Usual price), and avoid posting below vendor break-even. Off by default.', 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    btn:SetScript('OnLeave', function() GameTooltip:Hide() end)
+    rules_button = btn
+    M.rules_button = btn
+
+    local popover = CreateFrame('Frame', nil, frame.parameters, 'BackdropTemplate')
+    popover:SetFrameStrata('DIALOG')
+    popover:EnableMouse(true)
+    gui.set_size(popover, 368, 268)
+    popover:SetPoint('BOTTOMLEFT', btn, 'TOPLEFT', 0, 6)
+    gui.set_frame_style(popover, aux.color.window.background, aux.color.window.border)
+    popover:Hide()
+    popover:SetScript('OnEvent', function(self)
+        if self:IsShown() and not self:IsMouseOver() and not btn:IsMouseOver() then
+            self:Hide()
+        end
+    end)
+    popover:HookScript('OnShow', function(self)
+        pcall(self.RegisterEvent, self, 'GLOBAL_MOUSE_DOWN')
+    end)
+    popover:HookScript('OnHide', function(self)
+        pcall(self.UnregisterEvent, self, 'GLOBAL_MOUSE_DOWN')
+    end)
+    rules_popover = popover
+    M.rules_popover = popover
+
+    local title = gui.label(popover, gui.font_size.medium)
+    title:SetPoint('TOPLEFT', 14, -14)
+    title:SetText('Posting Rules')
+
+    local use_switch = gui.switch(popover)
+    use_switch:SetPoint('TOPRIGHT', -14, -12)
+    popover.use_switch = use_switch
+
+    local use_label = gui.label(popover, gui.font_size.small)
+    use_label:SetPoint('RIGHT', use_switch, 'LEFT', -8, 0)
+    use_label:SetText('Use posting rules')
+    gui.text_color(use_label, aux.color.label.enabled)
+
+    local div = popover:CreateTexture(nil, 'ARTWORK')
+    gui.texture_color(div, aux.color.panel.border)
+    div:SetHeight(1)
+    div:SetPoint('TOPLEFT', 14, -38)
+    div:SetPoint('TOPRIGHT', -14, -38)
+
+    local apply_label = gui.label(popover, gui.font_size.small)
+    apply_label:SetPoint('TOPLEFT', 14, -50)
+    apply_label:SetText('Apply to')
+    gui.text_color(apply_label, aux.color.label.enabled)
+
+    local scope_all_btn = gui.button(popover, gui.font_size.small)
+    gui.set_size(scope_all_btn, 88, 22)
+    scope_all_btn:SetPoint('TOPLEFT', 108, -46)
+    scope_all_btn:SetText('All items')
+    popover.scope_all_btn = scope_all_btn
+
+    local scope_split_btn = gui.button(popover, gui.font_size.small)
+    gui.set_size(scope_split_btn, 142, 22)
+    scope_split_btn:SetPoint('LEFT', scope_all_btn, 'RIGHT', 6, 0)
+    scope_split_btn:SetText('Trade Goods / Gear')
+    popover.scope_split_btn = scope_split_btn
+
+    local scope_note = gui.label(popover, gui.font_size.small)
+    scope_note:SetPoint('TOPLEFT', 14, -78)
+    gui.text_color(scope_note, aux.color.label.disabled)
+    scope_note:SetText('Uses the same % of Usual thresholds for every item.')
+
+    local tab_trade_btn = gui.button(popover, gui.font_size.small)
+    gui.set_size(tab_trade_btn, 102, 22)
+    tab_trade_btn:SetPoint('TOPLEFT', 14, -74)
+    tab_trade_btn:SetText('Trade Goods')
+    popover.tab_trade_btn = tab_trade_btn
+
+    local tab_gear_btn = gui.button(popover, gui.font_size.small)
+    gui.set_size(tab_gear_btn, 76, 22)
+    tab_gear_btn:SetPoint('LEFT', tab_trade_btn, 'RIGHT', 6, 0)
+    tab_gear_btn:SetText('Gear')
+    popover.tab_gear_btn = tab_gear_btn
+
+    local preset_switch = gui.switch(popover)
+    preset_switch:SetPoint('TOPRIGHT', -14, -75)
+    popover.preset_switch = preset_switch
+
+    local preset_label = gui.label(popover, gui.font_size.small)
+    preset_label:SetPoint('RIGHT', preset_switch, 'LEFT', -8, 0)
+    preset_label:SetText('Active')
+    gui.text_color(preset_label, aux.color.label.enabled)
+
+    local function editable_preset(r)
+        if r.scope == 'split' then
+            return active_tab == 'gear' and r.gear or r.trade
+        end
+        return r.all
+    end
+
+    local function choice_text(choices, key)
+        for _, opt in ipairs(choices) do
+            if opt.key == key then
+                return opt.text
+            end
+        end
+        return choices[1].text
+    end
+
+    local function cycle_choice(choices, key)
+        for i, opt in ipairs(choices) do
+            if opt.key == key then
+                return choices[(i % #choices) + 1].key
+            end
+        end
+        return choices[1].key
+    end
+
+    local function pct_row(y, label_text, field_key)
+        local lbl = gui.label(popover, gui.font_size.small)
+        lbl:SetPoint('TOPLEFT', 14, y - 5)
+        lbl:SetText(label_text)
+        gui.text_color(lbl, aux.color.label.enabled)
+
+        local box = gui.editbox(popover)
+        gui.set_size(box, 50, 22)
+        box:SetPoint('TOPLEFT', 78, y)
+        box:SetNumeric(true)
+        box:SetMaxLetters(3)
+        box:SetAlignment('CENTER')
+        box:SetFontSize(gui.font_size.medium)
+
+        local pct = gui.label(popover, gui.font_size.small)
+        pct:SetPoint('LEFT', box, 'RIGHT', 4, 0)
+        pct:SetText('%')
+        gui.text_color(pct, aux.color.label.disabled)
+
+        local function commit()
+            local r = ensure_post_rules()
+            local cfg = editable_preset(r)
+            local n = tonumber(box:GetText())
+            if n and n > 0 then
+                cfg[field_key] = max(1, min(999, floor(n + .5)))
+            end
+            ensure_post_rules()
+            reapply_posting_rule()
+            refresh_rules_ui()
+        end
+        box.enter = function(self)
+            self:ClearFocus()
+            commit()
+        end
+        box.focus_loss = function()
+            commit()
+        end
+        return box
+    end
+
+    local floor_input = pct_row(-104, 'Floor', 'floor')
+    popover.floor_input = floor_input
+    local below_floor_btn = gui.button(popover, gui.font_size.small)
+    gui.set_size(below_floor_btn, 204, 22)
+    below_floor_btn:SetPoint('TOPRIGHT', -14, -104)
+    popover.below_floor_btn = below_floor_btn
+
+    local normal_input = pct_row(-134, 'Normal', 'normal')
+    popover.normal_input = normal_input
+    local normal_note = gui.label(popover, gui.font_size.small)
+    normal_note:SetPoint('LEFT', normal_input, 'RIGHT', 22, 0)
+    normal_note:SetPoint('RIGHT', popover, 'RIGHT', -14, 0)
+    normal_note:SetJustifyH('LEFT')
+    gui.text_color(normal_note, aux.color.label.disabled)
+    normal_note:SetText('When no others are posted')
+
+    local ceiling_input = pct_row(-164, 'Ceiling', 'ceiling')
+    popover.ceiling_input = ceiling_input
+    local above_ceiling_btn = gui.button(popover, gui.font_size.small)
+    gui.set_size(above_ceiling_btn, 204, 22)
+    above_ceiling_btn:SetPoint('TOPRIGHT', -14, -164)
+    popover.above_ceiling_btn = above_ceiling_btn
+
+    local vendor_safe_cb = gui.checkbox(popover)
+    vendor_safe_cb:SetPoint('TOPLEFT', 14, -198)
+    popover.vendor_safe_cb = vendor_safe_cb
+
+    local vendor_safe_label = gui.label(popover, gui.font_size.small)
+    vendor_safe_label:SetPoint('LEFT', vendor_safe_cb, 'RIGHT', 6, 0)
+    vendor_safe_label:SetText('Never post below vendor break-even')
+    gui.text_color(vendor_safe_label, aux.color.label.enabled)
+
+    local reset_btn = gui.button(popover, gui.font_size.small)
+    gui.set_size(reset_btn, 72, 24)
+    reset_btn:SetPoint('BOTTOMLEFT', 14, 12)
+    reset_btn:SetText('Reset')
+    popover.reset_btn = reset_btn
+
+    local done_btn = gui.button(popover, gui.font_size.small)
+    gui.set_size(done_btn, 72, 24)
+    done_btn:SetPoint('BOTTOMRIGHT', -14, 12)
+    done_btn:SetText('Done')
+    style_choice(done_btn, true)
+    popover.done_btn = done_btn
+
+    function M.refresh_rules_ui()
+        local r = ensure_post_rules()
+        local cfg = editable_preset(r)
+
+        if not r.enabled then
+            btn:SetText('Rules: Off')
+            style_choice(btn, false)
+        elseif r.scope == 'split' then
+            if selected_item then
+                local is_trade = (selected_item.commodity or selected_item.is_commodity) and true or false
+                local tag = is_trade and 'Trade' or 'Gear'
+                local cur = is_trade and r.trade or r.gear
+                if cur.enabled == false then
+                    btn:SetText('Rules (' .. tag .. '): Off')
+                else
+                    btn:SetText(format('Rules (%s): %d/%d/%d%%', tag, cur.floor, cur.normal, cur.ceiling))
+                end
+            else
+                btn:SetText('Rules: Trade & Gear')
+            end
+            style_choice(btn, true)
+        else
+            btn:SetText(format('Rules: %d / %d / %d%%', r.all.floor, r.all.normal, r.all.ceiling))
+            style_choice(btn, true)
+        end
+
+        use_switch:SetChecked(r.enabled)
+        style_choice(scope_all_btn, r.scope == 'all')
+        style_choice(scope_split_btn, r.scope == 'split')
+
+        if r.scope == 'split' then
+            scope_note:Hide()
+            tab_trade_btn:Show()
+            tab_gear_btn:Show()
+            preset_switch:Show()
+            preset_label:Show()
+            style_choice(tab_trade_btn, active_tab == 'trade')
+            style_choice(tab_gear_btn, active_tab == 'gear')
+            preset_switch:SetChecked(cfg.enabled ~= false)
+        else
+            scope_note:Show()
+            tab_trade_btn:Hide()
+            tab_gear_btn:Hide()
+            preset_switch:Hide()
+            preset_label:Hide()
+        end
+
+        if not floor_input.focused then
+            floor_input:SetText(tostring(cfg.floor))
+        end
+        if not normal_input.focused then
+            normal_input:SetText(tostring(cfg.normal))
+        end
+        if not ceiling_input.focused then
+            ceiling_input:SetText(tostring(cfg.ceiling))
+        end
+        below_floor_btn:SetText(choice_text(BELOW_FLOOR_CHOICES, cfg.below_floor))
+        above_ceiling_btn:SetText(choice_text(ABOVE_CEILING_CHOICES, cfg.above_ceiling))
+        vendor_safe_cb:SetChecked(cfg.vendor_safe and true or false)
+    end
+
+    btn:SetScript('OnClick', function()
+        if popover:IsShown() then
+            popover:Hide()
+        else
+            local r = ensure_post_rules()
+            if r.scope == 'split' and selected_item then
+                active_tab = (selected_item.commodity or selected_item.is_commodity) and 'trade' or 'gear'
+            end
+            refresh_rules_ui()
+            popover:Show()
+        end
+    end)
+
+    use_switch.on_click = function()
+        set_post_rules_enabled(not ensure_post_rules().enabled)
+    end
+    scope_all_btn:SetScript('OnClick', function()
+        ensure_post_rules().scope = 'all'
+        reapply_posting_rule()
+        refresh_rules_ui()
+    end)
+    scope_split_btn:SetScript('OnClick', function()
+        ensure_post_rules().scope = 'split'
+        reapply_posting_rule()
+        refresh_rules_ui()
+    end)
+    tab_trade_btn:SetScript('OnClick', function()
+        active_tab = 'trade'
+        refresh_rules_ui()
+    end)
+    tab_gear_btn:SetScript('OnClick', function()
+        active_tab = 'gear'
+        refresh_rules_ui()
+    end)
+    preset_switch.on_click = function()
+        local r = ensure_post_rules()
+        local cfg = editable_preset(r)
+        cfg.enabled = not (cfg.enabled ~= false)
+        reapply_posting_rule()
+        refresh_rules_ui()
+    end
+    below_floor_btn:SetScript('OnClick', function()
+        local cfg = editable_preset(ensure_post_rules())
+        cfg.below_floor = cycle_choice(BELOW_FLOOR_CHOICES, cfg.below_floor)
+        reapply_posting_rule()
+        refresh_rules_ui()
+    end)
+    above_ceiling_btn:SetScript('OnClick', function()
+        local cfg = editable_preset(ensure_post_rules())
+        cfg.above_ceiling = cycle_choice(ABOVE_CEILING_CHOICES, cfg.above_ceiling)
+        reapply_posting_rule()
+        refresh_rules_ui()
+    end)
+    vendor_safe_cb:SetScript('OnClick', function()
+        local cfg = editable_preset(ensure_post_rules())
+        cfg.vendor_safe = not cfg.vendor_safe
+        reapply_posting_rule()
+        refresh_rules_ui()
+    end)
+    reset_btn:SetScript('OnClick', function()
+        reset_post_rules()
+    end)
+    done_btn:SetScript('OnClick', function()
+        popover:Hide()
+    end)
+end
+
 -- trade goods: a quantity and one price; gear: a count, a starting bid and a buyout
 function M.layout_parameters(commodity)
     local function at(region, y, x, width)
@@ -620,11 +1043,11 @@ function M.layout_parameters(commodity)
     end
     at(stack_count_input, ROW1, COUNT_X)
     at(duration_dropdown, ROW2, DURATION_X)
-    -- the note fills the middle column, between the two dividers
+    -- the note fills the middle column, between the two dividers and above the Rules button
     local function note(y)
         price_note:ClearAllPoints()
         price_note:SetPoint('TOPLEFT', frame.parameters, 'TOPLEFT', PRICE_X, y)
-        price_note:SetPoint('BOTTOMRIGHT', frame.parameters, 'BOTTOMRIGHT', RECEIPT_X - 28, 10)
+        price_note:SetPoint('BOTTOMRIGHT', frame.parameters, 'BOTTOMRIGHT', RECEIPT_X - 28, 38)
     end
     if commodity then
         stack_count_input.caption:SetText('Quantity')
@@ -688,4 +1111,5 @@ end
 function aux.event.AUX_LOADED()
 	mode_switch:SetChecked(aux.account_data.post_undercut)
 	apply_bid_layout()
+	refresh_rules_ui()
 end

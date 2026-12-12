@@ -3,12 +3,33 @@ select(2, ...) 'aux.tabs.auctions'
 local aux = require 'aux'
 local scan = require 'aux.core.scan'
 local scan_util = require 'aux.util.scan'
+local money = require 'aux.util.money'
 
 local tab = aux.tab 'Auctions'
 
 -- Forever: the list comes from C_AuctionHouse.QueryOwnedAuctions and auctions are cancelled by ID.
 
+local pending_bid_cancel
+
 function aux.event.AUX_LOADED()
+    aux.popups.AUX_CANCEL_BID_CONFIRM = {
+        text = 'This auction has an active bid. Cancelling will cost your fee and refund the bidder.',
+        button1 = 'Cancel auction',
+        button2 = CANCEL,
+        OnAccept = function()
+            local rec = pending_bid_cancel
+            pending_bid_cancel = nil
+            if rec then
+                cancel_auction(rec, true)
+            end
+        end,
+        OnCancel = function()
+            pending_bid_cancel = nil
+        end,
+        timeout = 0,
+        whileDead = true,
+        hideOnEscape = true,
+    }
     aux.event_listener('OWNED_AUCTIONS_UPDATED', function()
         refresh = true
     end)
@@ -45,6 +66,7 @@ function tab.OPEN()
 end
 
 function tab.CLOSE()
+    pending_bid_cancel = nil
     listing:SetSelectedRecord()
     frame:Hide()
 end
@@ -182,7 +204,11 @@ function M.check_prices()
 end
 
 -- 'sold', 'cancelled', 'cancelling', 'bid', 'no buyout', 'unchecked', 'undercut' (and by how much),
--- 'tied' (and how many other sellers) or 'lowest'; the cheapest other price as the third value
+-- 'tied' (and how many other sellers), 'underpriced' (significantly below next cheapest) or 'lowest';
+-- the cheapest other price as the third value
+UNDERPRICED_MIN_RATIO = 1.2
+UNDERPRICED_MIN_TOTAL = 100
+
 function M.auction_status(record)
     if record.sale_status == 1 then
         return 'sold'
@@ -204,6 +230,10 @@ function M.auction_status(record)
         return 'undercut', price - check.lowest, check.lowest
     elseif check.at_price[price] then
         return 'tied', check.at_price[price], check.lowest
+    elseif check.lowest and check.lowest > price and price > 0
+            and check.lowest >= price * UNDERPRICED_MIN_RATIO
+            and (check.lowest - price) * max(1, record.count or 1) >= UNDERPRICED_MIN_TOTAL then
+        return 'underpriced', check.lowest - price, check.lowest
     end
     return 'lowest', nil, check.lowest
 end
@@ -241,7 +271,7 @@ do
     local locked = {}
 
     -- returns true when the cancel was sent
-    function M.cancel_auction(record)
+    function M.cancel_auction(record, confirmed)
         record = record or (listing:GetSelection() or empty).record
         if not record or not record.auction_id or cancelling[record.auction_id] or GetTime() - (locked[record.auction_id] or 0) <= .5 or not C_AuctionHouse.CanCancelAuction(record.auction_id) then
             return
@@ -250,6 +280,14 @@ do
         if cost > GetMoney() then
             UIErrorsFrame:AddExternalErrorMessage(ERR_NOT_ENOUGH_MONEY)
             return
+        end
+        if not confirmed and record.high_bidder then
+            pending_bid_cancel = record
+            local name = record.name or 'this auction'
+            local cost_text = cost > 0 and ('Cancelling will cost ' .. money.to_string(cost, true) .. ' and refund the bidder.') or 'Cancelling will refund the bidder.'
+            aux.popups.AUX_CANCEL_BID_CONFIRM.text = name .. ' already has a bid. ' .. cost_text
+            aux.show_popup('AUX_CANCEL_BID_CONFIRM')
+            return false
         end
         local now = GetTime()
         locked[record.auction_id] = now

@@ -260,6 +260,21 @@ do
 
         search.table = tables[#searches]
         search.table:SetSort(1, 2, 3, 4, 5, 6, 7, 8, 9)
+        do
+            local pref = aux.account_data and aux.account_data.search_default_sort or 'usual'
+            if pref == 'buyout' then
+                search.table:SetSort(8)
+            elseif pref == 'name' then
+                search.table:SetSort(3)
+            elseif pref == 'ilvl' then
+                search.table:SetSort(-2)
+            elseif pref == 'remember' then
+                local last = aux.account_data and aux.account_data.search_last_sort
+                if type(last) == 'number' and last ~= 0 and abs(last) <= 9 then
+                    search.table:SetSort(last)
+                end
+            end
+        end
         search.table:Reset()
         search.table:SetDatabase(search.records, search.folded)
 
@@ -329,6 +344,13 @@ end
 -- 5 until 0.8.2.2; 2 since (FB-055, khorrs: "cant keep up with rapidlly changing market prices").
 -- A round of one exact item is about two requests, so the pause was most of the time between looks.
 LIVE_INTERVAL = 2
+
+local VALID_LIVE_INTERVALS = { [0.5] = true, [1] = true, [2] = true }
+
+function M.live_interval()
+    local v = aux.account_data and aux.account_data.live_interval
+    return VALID_LIVE_INTERVALS[v] and v or LIVE_INTERVAL
+end
 
 live_search = nil
 
@@ -409,7 +431,7 @@ function start_live_scan(query, search)
             if not (result and (result.no_list or result.partial_list)) then
                 search.completed_at = time()
             end
-            search.live_next = GetTime() + LIVE_INTERVAL
+            search.live_next = GetTime() + live_interval()
             update_live_button(true)
         end,
         on_abort = function()
@@ -525,7 +547,11 @@ function M.live_status(search)
         return
     elseif search.active then
         if search.live_next then
-            return 'waiting', max(0, ceil(search.live_next - GetTime()))
+            local rem = max(0, search.live_next - GetTime())
+            if live_interval() < 1 then
+                return 'waiting', max(0, floor(rem * 10 + .5) / 10)
+            end
+            return 'waiting', max(0, ceil(rem))
         end
         return 'updating'
     elseif search.continuation then
@@ -533,17 +559,24 @@ function M.live_status(search)
     end
 end
 
+local function format_live_seconds(seconds)
+    if seconds < 1 then
+        return format('%.1fs', seconds)
+    end
+    return seconds .. 's'
+end
+
 do
     local last_text, last_look, next_update
     function M.update_live_button(force)
         if not force and GetTime() < (next_update or 0) then return end
-        next_update = GetTime() + .2
+        next_update = GetTime() + (live_interval() < 1 and .1 or .2)
         local status, seconds = live_status(current_search())
         local text, look = 'Live', _M.mode == LIVE_MODE and 'on' or 'off'
         if status == 'updating' then
             text, look = 'Updating', 'on'
         elseif status == 'waiting' then
-            text, look = 'Live ' .. seconds .. 's', 'on'
+            text, look = 'Live ' .. format_live_seconds(seconds), 'on'
         elseif status == 'paused' then
             text, look = 'Paused', 'paused'
         end
@@ -668,7 +701,7 @@ function M.results_summary(search)
     end
     local live, seconds = live_status(search)
     if live == 'waiting' then
-        return text .. ', live: updated ' .. (search.completed_at and time_ago(search.completed_at) or 'just now') .. ', next in ' .. seconds .. 's'
+        return text .. ', live: updated ' .. (search.completed_at and time_ago(search.completed_at) or 'just now') .. ', next in ' .. format_live_seconds(seconds)
     elseif live == 'updating' then
         return text .. ', live: updating'
     elseif live == 'paused' then
@@ -1308,6 +1341,7 @@ do
             texture = record.texture,
             quality = record.quality,
             max_stack = item_info and item_info.max_stack or 1,
+            selected_tier_price = ceil(record.unit_buyout_price or 0),
             tiers = function() return commodity_tiers(search, record.item_id) end,
             on_success = function(n) consume_commodity(search, record.item_id, n) end,
             on_refresh = function() refresh_commodity(search, record.item_id) end,
