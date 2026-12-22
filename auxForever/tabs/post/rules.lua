@@ -200,11 +200,8 @@ function M.reset_post_rules()
     for name, defaults in pairs(DEFAULT_PRESETS) do
         r[name] = aux.copy(defaults)
     end
-    if reapply_posting_rule then
-        reapply_posting_rule()
-    end
-    if refresh_rules_ui then
-        refresh_rules_ui()
+    if posting_rules_edited then
+        posting_rules_edited()
     end
     return r
 end

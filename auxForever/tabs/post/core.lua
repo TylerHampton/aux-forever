@@ -1226,6 +1226,17 @@ function M.keep_player_price()
     auto_price_key = nil
 end
 
+-- 0.10.2 build 2: a change in the Rules panel picks the price again only while rules are on, and never
+-- over a price the player typed (no row or rule behind it)
+function M.posting_rules_edited()
+    local typed = selected_item and not get_buyout_selection() and get_unit_buyout_price() > 0
+    if ensure_post_rules().enabled and not typed then
+        reapply_posting_rule()
+    end
+    if refresh_rules_ui then refresh_rules_ui() end
+    refresh = true
+end
+
 function M.reapply_posting_rule()
     if selected_item and listings_ready[selected_item.key] then
         auto_price_key = selected_item.key

@@ -38,6 +38,7 @@ local function store()
     l.hints = type(l.hints) == 'table' and l.hints or {}
     l.pending_buys = type(l.pending_buys) == 'table' and l.pending_buys or {}
     l.pending_cancels = type(l.pending_cancels) == 'table' and l.pending_cancels or {}
+    l.started_mails = type(l.started_mails) == 'table' and l.started_mails or {}
     return l
 end
 
@@ -648,6 +649,11 @@ function M.trim(now)
             end
         end
     end
+    for i = #l.started_mails, 1, -1 do
+        if type(l.started_mails[i]) ~= 'table' or (l.started_mails[i].expires or 0) < now then
+            tremove(l.started_mails, i)
+        end
+    end
     if removed > 0 then
         bump_revision()
     end
@@ -662,6 +668,7 @@ function M.clear()
     aux.wipe(l.hints)
     aux.wipe(l.pending_buys)
     aux.wipe(l.pending_cancels)
+    -- started_mails stays: the rest of a half-emptied mail is not a new purchase
     bump_revision()
 end
 
@@ -675,13 +682,54 @@ end
 
 -- Mailbox capture (Verified against Blizzard_MailFrame/MailFrame.lua on Forever)
 local pending_take
-local session_recorded = {}
+local last_recorded
+
+-- 0.10.2 build 2 (FB-098, katimi, GitHub #55): the game takes one stack at a time out of a mail, while
+-- its invoice keeps the price of the whole purchase. So a mail is recorded once, at its first take, and
+-- remembered in l.started_mails until it expires, also when the mailbox is closed in between. Mails have
+-- no ID. What tells them apart: a mail only gets smaller, so fewer units than at its first take is the
+-- rest of a started mail, and as many units is another mail with the same subject and price.
+local MAIL_SLACK = 600 -- seconds two readings of one mail's expiry may differ
+
+local function same_mail(a, b)
+    return a.id == b.id and a.who == b.who and abs(a.expires - b.expires) <= MAIL_SLACK
+end
+
+local function find_started_mail(snap)
+    local l = store()
+    for _, m in ipairs(l and l.started_mails or empty) do
+        if type(m) == 'table' and same_mail(m, snap) and snap.units < m.units then
+            return m
+        end
+    end
+end
+
+-- units and slots still attached, and the first item's ID and link
+local function mail_attachments(index)
+    local units, slots, first_id, first_link = 0, 0, nil, nil
+    if GetInboxItem then
+        for a = 1, ATTACHMENTS_MAX_RECEIVE or 16 do
+            local _, item_id, _, att_count, _, _, is_currency = GetInboxItem(index, a)
+            if not is_currency and type(item_id) == 'number' and item_id > 0
+                    and not is_secret(item_id) and not is_secret(att_count) then
+                units = units + (type(att_count) == 'number' and att_count > 0 and att_count or 1)
+                slots = slots + 1
+                if not first_id then
+                    first_id = item_id
+                    first_link = GetInboxItemLink and GetInboxItemLink(index, a) or nil
+                    if is_secret(first_link) then first_link = nil end
+                end
+            end
+        end
+    end
+    return units, slots, first_id, first_link
+end
 
 local function snapshot_mail(index, mode)
     if not (GetInboxHeaderInfo and GetInboxInvoiceInfo) or type(index) ~= 'number' or index <= 0 then
         return nil
     end
-    local _, _, _, subject, money, cod, daysLeft, itemCount = GetInboxHeaderInfo(index)
+    local _, _, _, subject, money, cod, daysLeft = GetInboxHeaderInfo(index)
     if is_secret(subject) or is_secret(money) or is_secret(cod) then
         return nil
     end
@@ -696,7 +744,8 @@ local function snapshot_mail(index, mode)
         return nil
     end
 
-    local days_key = format('%.0f', floor((tonumber(daysLeft) or 0) * 1000))
+    local who = player_name()
+    local expires = floor(time() + (tonumber(daysLeft) or 0) * 86400)
     local num_mail = GetInboxNumItems and (GetInboxNumItems() or 0) or 0
 
     if invoiceType == 'seller' then
@@ -713,7 +762,11 @@ local function snapshot_mail(index, mode)
         local unit = floor(net_total / qty + .5)
         local item_key = resolve_key_from_name(itemName or '', unit)
         return {
-            fp = 'S|' .. tostring(subject or '') .. '|' .. tostring(money) .. '|' .. days_key,
+            id = 'S|' .. tostring(subject or '') .. '|' .. tostring(money),
+            who = who,
+            expires = expires,
+            units = 0,
+            slots = 0,
             kind = 'S',
             item_key = item_key,
             qty = qty,
@@ -727,23 +780,12 @@ local function snapshot_mail(index, mode)
         if mode == 'money' then
             return nil
         end
-        local max_attach = ATTACHMENTS_MAX_RECEIVE or 16
-        local attached_qty, first_id, first_link = 0, nil, nil
-        if GetInboxItem then
-            for a = 1, max_attach do
-                local _, item_id, _, att_count, _, _, is_currency = GetInboxItem(index, a)
-                if not is_currency and type(item_id) == 'number' and item_id > 0
-                        and not is_secret(item_id) and not is_secret(att_count) then
-                    attached_qty = attached_qty + (type(att_count) == 'number' and att_count > 0 and att_count or 1)
-                    if not first_id then
-                        first_id = item_id
-                        first_link = GetInboxItemLink and GetInboxItemLink(index, a) or nil
-                        if is_secret(first_link) then first_link = nil end
-                    end
-                end
-            end
+        local units, slots, first_id, first_link = mail_attachments(index)
+        if units == 0 then
+            return nil
         end
-        local qty = attached_qty > 0 and attached_qty or max(1, tonumber(count) or 1)
+        -- the invoice counts the units bought (MailFrame.lua, Code); attached units when it says less
+        local qty = max(1, units, tonumber(count) or 1)
         local total = (type(bid) == 'number' and bid > 0) and bid or (tonumber(buyout) or 0)
         local item_key
         if type(first_link) == 'string' and strfind(first_link, 'item:', 1, true) then
@@ -754,7 +796,11 @@ local function snapshot_mail(index, mode)
             item_key = resolve_key_from_name(itemName or '', qty > 0 and floor(total / qty + .5) or nil)
         end
         return {
-            fp = 'B|' .. tostring(subject or '') .. '|' .. tostring(total) .. '|' .. tostring(qty) .. '|' .. days_key,
+            id = 'B|' .. tostring(subject or '') .. '|' .. tostring(total),
+            who = who,
+            expires = expires,
+            units = units,
+            slots = slots,
             kind = 'B',
             item_key = item_key,
             qty = qty,
@@ -772,18 +818,9 @@ local function snapshot_mail(index, mode)
         if not exp_name and not canc_name then
             return nil
         end
-        local max_attach = ATTACHMENTS_MAX_RECEIVE or 16
-        local first_id, first_link = nil, nil
-        if GetInboxItem then
-            for a = 1, max_attach do
-                local _, item_id, _, _, _, _, is_currency = GetInboxItem(index, a)
-                if not is_currency and type(item_id) == 'number' and item_id > 0 and not is_secret(item_id) then
-                    first_id = item_id
-                    first_link = GetInboxItemLink and GetInboxItemLink(index, a) or nil
-                    if is_secret(first_link) then first_link = nil end
-                    break
-                end
-            end
+        local units, slots, first_id, first_link = mail_attachments(index)
+        if units == 0 then
+            return nil
         end
         local item_key
         if type(first_link) == 'string' and strfind(first_link, 'item:', 1, true) then
@@ -797,7 +834,11 @@ local function snapshot_mail(index, mode)
         end
         local kind = exp_name and 'E' or 'C'
         return {
-            fp = kind .. '|' .. tostring(subject) .. '|' .. tostring(itemCount or 0) .. '|' .. days_key,
+            id = kind .. '|' .. tostring(subject),
+            who = who,
+            expires = expires,
+            units = units,
+            slots = slots,
             kind = kind,
             item_key = item_key,
             index = index,
@@ -806,14 +847,22 @@ local function snapshot_mail(index, mode)
     end
 end
 
+-- the same mail in the same state: the game has not taken anything out of it yet
+local function unchanged(a, b)
+    return a.index == b.index and a.num_mail == b.num_mail and a.units == b.units and same_mail(a, b)
+end
+
 local function commit_pending_take()
     local snap = pending_take
     if not snap then return false end
     pending_take = nil
-    if session_recorded[snap.fp] then
-        return false
+    last_recorded = snap
+    if snap.slots > 1 then
+        local l = store()
+        if l then
+            tinsert(l.started_mails, {id = snap.id, who = snap.who, expires = snap.expires, units = snap.units})
+        end
     end
-    session_recorded[snap.fp] = true
     if snap.kind == 'S' then
         return append_tx('S', snap.item_key, snap.qty, snap.total, snap.other)
     elseif snap.kind == 'B' then
@@ -834,7 +883,19 @@ end
 
 local function on_take_mail(index, mode)
     local snap = snapshot_mail(index, mode)
-    if not snap or session_recorded[snap.fp] then
+    if not snap then
+        return
+    end
+    -- a second stack already on its way: the first one arrived
+    if pending_take and same_mail(pending_take, snap) and snap.units < pending_take.units then
+        commit_pending_take()
+    end
+    local started = find_started_mail(snap)
+    if started then
+        started.expires = snap.expires
+        return
+    end
+    if last_recorded and unchanged(last_recorded, snap) then
         return
     end
     pending_take = snap
@@ -866,11 +927,11 @@ function aux.event.PLAYER_LOGIN()
     end
     aux.event_listener('MAIL_SHOW', function()
         pending_take = nil
-        aux.wipe(session_recorded)
+        last_recorded = nil
     end)
     aux.event_listener('MAIL_CLOSED', function()
         pending_take = nil
-        aux.wipe(session_recorded)
+        last_recorded = nil
     end)
     aux.event_listener('MAIL_FAILED', function()
         pending_take = nil
@@ -886,7 +947,7 @@ function aux.event.PLAYER_LOGIN()
             return
         end
         local cur = snapshot_mail(pending_take.index, pending_take.kind == 'S' and 'money' or 'item')
-        if not cur or cur.fp ~= pending_take.fp then
+        if not cur or not unchanged(cur, pending_take) then
             commit_pending_take()
         end
     end)

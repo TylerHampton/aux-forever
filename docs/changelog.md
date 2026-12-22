@@ -48,6 +48,18 @@ A change that comes from a player's feedback credits them by in-game name at the
   separate from **Cancel undercut**), and shows a confirmation dialog before cancelling an auction
   that already has a bidder.
 
+### Ledger fixes
+
+- **A purchase that arrives as several stacks is recorded once (`FB-098`, reported by `katimi`, GitHub
+  #55):** 60 feathers for 60s in three stacks used to become three entries of 60s each, one per stack
+  taken out of the mail, which made "Spent" and the average buy price wrong. The Ledger now records the
+  mail once, also when you close the mailbox and come back for the rest. Expired and cancelled auctions
+  that come back as several stacks count once too.
+- **Look-alike mails count separately:** several sales, purchases or expired auctions of the same item at
+  the same price that arrived within about a minute were counted as one.
+- Entries that 0.10.1 already recorded wrongly stay in the Ledger. `/aux clear ledger` empties the
+  whole Ledger if you want to start clean.
+
 ## 0.10.1 (2026-12-09)
 
 **Full game restart required** when updating to `0.10.1` (two new files added: `core/ledger.lua`

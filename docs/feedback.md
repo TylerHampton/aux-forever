@@ -204,7 +204,7 @@ For whoever fixes or builds from it:
 | [FB-095](#fb-095-configurable-default-post-sell-quantity-1-or-stack) | 2026-12-09 | sk0g6 | request | Post | n/a | Configurable default Post sell quantity (1 or 1 stack instead of all units) | fixed 0.10.2 build 1 (2026-12-12, awaiting in-game test) |
 | [FB-096](#fb-096-configurable-default-search-sort-option-and-clicked-tier-quantity-prefill) | 2026-12-09 | sk0g6 | request | Search | n/a | Configurable default Search sort option (plus prefill buy amount to clicked row tier, see FB-075) | fixed 0.10.2 build 1 (2026-12-12, awaiting in-game test) |
 | [FB-097](#fb-097-share-updated-scan-results-between-players-over-addon-channel) | 2026-12-09 | sk0g6 | request | Other (price data) | n/a | Share updated scan results between players over addon communication channel | new (Companion App already covers fresh prices without scanning) |
-| [FB-098](#fb-098-ledger-records-multi-stack-ah-mail-once-per-stack-at-full-price) | 2026-12-15 | katimi | bug | Ledger | S1 | Ledger records a multi-stack AH purchase mail once per stack removed, each time at the full purchase price (GitHub #55) | new |
+| [FB-098](#fb-098-ledger-records-multi-stack-ah-mail-once-per-stack-at-full-price) | 2026-12-15 | katimi | bug | Ledger | S1 | Ledger records a multi-stack AH purchase mail once per stack removed, each time at the full purchase price (GitHub #55) | fixed 0.10.2 build 2 (2026-12-21, awaiting in-game test) |
 
 ## Players
 
@@ -4440,8 +4440,7 @@ Ask Tyler: reply to `sk0g6` pointing to **auxForever Companion** and `v0.10.1` (
 - Type: bug
 - Area: Ledger
 - Severity: S1
-- Status: new
-- Proposed: 0.10.2 build 2 (or 0.10.1.1 hotfix)
+- Status: fixed 0.10.2 build 2 (2026-12-21, Tyler chose build 2 over a hotfix; awaiting in-game test)
 
 Said:
 > When buying more than one stack from the AH the ledger records the purchase every time a stack is removed (for the full price of the entire purchase every time).
@@ -4477,6 +4476,13 @@ Recorder's notes:
   attached than that means the mail was already started and recorded. Remember started mails across
   visits by their expiry time with some slack. Not known: whether `count` covers the whole purchase
   when it is split over several mails **[Unknown]**.
+
+- Built 2026-12-21: a mail is recorded at its first take and kept in `ledger.started_mails` until it
+  expires. Fewer units than at the first take, with the same subject, price and expiry (10 minutes of
+  slack), is the rest of a started mail; as many units is another mail. This does not depend on the
+  invoice's `count`, which only fills in the quantity. The old check also counted look-alike mails
+  within about 86 seconds as one (three sales of one item at one price); fixed with it. Entries 0.10.1
+  already recorded wrongly are not repaired: they cannot be told from real purchases with certainty.
 
 Unknowns: the two marked above; confirm in game with a 2-stack or 3-stack AH mail after fixing.
 

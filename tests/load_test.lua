@@ -10352,6 +10352,103 @@ try('0.10.1 History pop-out, Ledger, 30-day series, and Your Avg Buy tooltip', f
   for i = #saved, 1, -1 do rawset(saved[i][1], saved[i][2], saved[i][3]) end
 end)
 
+-- 0.10.2 build 2 (FB-098, katimi, GitHub #55): a mail is one purchase, however many stacks it holds
+try('0.10.2 build 2: Ledger records a mail with several stacks once', function()
+  local a = loadstring("select(2, ...) 'aux'; return _M")('auxForever', addon)
+  local ledger = loadstring("select(2, ...) 'aux.core.ledger'; return _M")('auxForever', addon)
+  local saved, inbox = {}, {}
+  local function set(k, v) saved[k] = {rawget(G, k)}; rawset(G, k, v) end
+  local function slots(m) local n = 0; for i = 1, 16 do if m.att[i] then n = n + 1 end end; return n end
+  set('GetInboxNumItems', function() return #inbox end)
+  set('GetInboxHeaderInfo', function(i)
+    local m = inbox[i]
+    if m then return nil, nil, 'Auction House', m.subject, m.money or 0, 0, m.days, slots(m) end
+  end)
+  set('GetInboxInvoiceInfo', function(i)
+    local m = inbox[i]
+    if m and m.type then return m.type, 'Light Feather', nil, m.bid, 0, 0, m.cut or 0, nil, nil, nil, m.count end
+  end)
+  set('GetInboxItem', function(i, slot)
+    local m = inbox[i]
+    if m and m.att[slot] then return 'Light Feather', 991017, nil, m.att[slot], 1, true, false end
+  end)
+  set('GetInboxItemLink', function() end)
+  local function won(units, bid) return {subject = 'Auction won: Light Feather (' .. units .. ')', type = 'buyer', bid = bid, count = units, days = 29.5, att = {}} end
+  local function feathers() local m = won(60, 6000); m.att = {20, 20, 20}; return m end
+  local function take(i, slot)
+    TakeInboxItem(i, slot)
+    local m = inbox[i]
+    m.att[slot] = nil
+    if slots(m) == 0 then table.remove(inbox, i) end
+    fire('MAIL_SUCCESS'); fire('MAIL_INBOX_UPDATE')
+  end
+  -- 'units for copper' of every purchase and sale, oldest first
+  local function rows()
+    local out = {}
+    for _, r in ipairs(ledger.transactions{item_key = '991017:0'}) do table.insert(out, 1, r.qty .. '@' .. r.total) end
+    return table.concat(out, ' ')
+  end
+  local function fresh() ledger.clear(); a.faction_data.ledger.started_mails = {}; for i = #inbox, 1, -1 do inbox[i] = nil end; fire('MAIL_SHOW') end
+
+  fresh(); inbox[1] = feathers()
+  take(1, 3); take(1, 2); take(1, 1)
+  check('FB-098: 60 feathers in 3 stacks for 60s are one purchase', rows() == '60@6000')
+  check('FB-098: the average buy price is 1s', ledger.smart_avg_buy('991017:0') == 100)
+
+  fresh(); ledger.record_ah_buy('991017:0', 60, 6000); ledger.record_ah_buy('991017:0', 5, 450)
+  inbox[1] = feathers()
+  take(1, 3); take(1, 2); take(1, 1)
+  check('FB-098: bought in aux, the mail adds nothing', rows() == '60@6000 5@450')
+  inbox[1] = won(5, 450); inbox[1].att = {5}
+  take(1, 1)
+  check('FB-098: later stacks do not use up another purchase that waits for its mail', rows() == '60@6000 5@450')
+
+  fresh(); inbox[1] = feathers()
+  take(1, 3); fire('MAIL_CLOSED'); fire('MAIL_SHOW'); take(1, 2)
+  inbox[1].days = inbox[1].days - 100 / 86400
+  take(1, 1)
+  check('FB-098: closing the mailbox or time passing between stacks changes nothing', rows() == '60@6000')
+
+  fresh(); inbox[1], inbox[2] = feathers(), feathers()
+  take(1, 3); take(2, 3); take(1, 2); take(2, 2); take(1, 1); take(1, 1)
+  check('FB-098: two purchases of the same units at the same price are two', rows() == '60@6000 60@6000')
+
+  fresh(); inbox[1] = feathers()
+  TakeInboxItem(1, 3); fire('MAIL_FAILED'); fire('MAIL_INBOX_UPDATE')
+  local failed = rows()
+  TakeInboxItem(1, 3); TakeInboxItem(1, 3); fire('MAIL_SUCCESS'); TakeInboxItem(1, 2); fire('MAIL_SUCCESS')
+  check('FB-098: a failed take records nothing; a second take before the mailbox updates is not a second purchase', failed == '' and rows() == '60@6000')
+
+  fresh(); inbox[1] = feathers()
+  AutoLootMailItem(1); inbox[1].att = {nil, 20}; fire('MAIL_SUCCESS') -- bags full after two stacks
+  AutoLootMailItem(1); table.remove(inbox, 1); fire('MAIL_SUCCESS')
+  check('FB-098: right-click on the mail with nearly full bags, then again, is one purchase', rows() == '60@6000')
+
+  for word, i in pairs{expired = 1, canceled = 2} do
+    fresh(); inbox[1] = {subject = 'Auction ' .. word .. ': Light Feather (60)', days = 29.5, att = {20, 20, 20}}
+    take(1, 3); take(1, 2); take(1, 1)
+    check('FB-098: one ' .. word .. ' mail in 3 stacks counts once', (select(i, ledger.item_counts('991017:0'))) == 1)
+  end
+
+  -- gear sold three times at one price within a minute: three mails that look alike
+  fresh()
+  for i = 1, 3 do inbox[i] = {subject = 'Auction successful: Light Feather', type = 'seller', bid = 1000, cut = 50, money = 950, count = 1, days = 29.5, att = {}} end
+  for _ = 1, 3 do TakeInboxMoney(1); table.remove(inbox, 1); fire('MAIL_SUCCESS'); fire('MAIL_INBOX_UPDATE') end
+  local _, sold = ledger.transactions{}
+  check('FB-098: three sales at the same price are three', sold.sales_count == 3 and sold.earned == 2850)
+
+  fresh()
+  for i = 1, 3 do inbox[i] = {subject = 'Auction expired: Light Feather', days = 29.5, att = {1}} end
+  take(1, 1); take(1, 1); take(1, 1)
+  check('FB-098: three expired auctions of one item are three', (ledger.item_counts('991017:0')) == 3)
+
+  a.faction_data.ledger.started_mails = {{id = 'x', who = 'y', units = 2, expires = time() - 5}, {id = 'x', who = 'y', units = 2, expires = time() + 500}}
+  ledger.trim(time())
+  check('FB-098: started mails are forgotten once they expired', #a.faction_data.ledger.started_mails == 1)
+  fresh(); fire('MAIL_CLOSED')
+  for k, v in pairs(saved) do rawset(G, k, v[1]) end
+end)
+
 try('0.10.2: Posting Rules, Post Qty, Auctionator Bridge, Buy Tier, Search Sort, Live Interval, Auctions Polish, and Settings Layout', function()
   local a = loadstring("select(2, ...) 'aux'; return _M")('auxForever', addon)
   local post = loadstring("select(2, ...) 'aux.tabs.post'; return _M")('auxForever', addon)
@@ -10441,6 +10538,37 @@ try('0.10.2: Posting Rules, Post Qty, Auctionator Bridge, Buy Tier, Search Sort,
   post.rule_warning.skip_button:Click()
   post.skip_current_item = orig_skip
   check('0.10.2 FB-031: rule_warning Skip button calls skip_current_item()', skipped_clicked == true)
+
+  -- build 2: a marker row the player clicked stays selected, and a second click goes back to the rule
+  local function marker_row(name)
+    for _, row in ipairs(post_rows) do if row.record.rule_marker == name then return row end end
+  end
+  local function click_row(name)
+    post.buyout_listing.handlers.OnClick(post.buyout_listing, marker_row(name), nil, 'LeftButton')
+    post.price_update(); post.update_auction_listings()
+  end
+  click_row('normal')
+  local on_normal, lit = post.get_unit_buyout_price(), post.buyout_listing.selected(marker_row('normal'))
+  check('0.10.2 build 2: a clicked NORMAL row is selected after the table redraws', on_normal == 1200 and lit == true and not post.buyout_listing.selected(marker_row('floor')))
+  click_row('normal')
+  check('0.10.2 build 2: a second click on it returns to the rule', post.get_unit_buyout_price() == 750 and post.get_buyout_selection().rule_price == true)
+
+  -- build 2: the Rules panel leaves a price the player typed alone, with rules on and off
+  local floor_box = post.rules_popover.floor_input
+  local function type_price() post.set_buyout_selection(); post.set_unit_buyout_price(1234) end
+  type_price()
+  floor_box.focus_loss(floor_box)
+  local untouched = post.get_unit_buyout_price()
+  floor_box:SetText('70'); floor_box.focus_loss(floor_box)
+  post.price_update()
+  check('0.10.2 build 2: rules on, a typed price survives leaving or changing a Rules box',
+    untouched == 1234 and post.get_unit_buyout_price() == 1234 and post.ensure_post_rules().all.floor == 70)
+  post.set_post_rules_enabled(false)
+  type_price()
+  floor_box:SetText('60'); floor_box.focus_loss(floor_box)
+  post.rules_popover.above_ceiling_btn:Click(); post.rules_popover.reset_btn:Click()
+  post.price_update()
+  check('0.10.2 build 2: rules off, nothing in the Rules panel changes the price', post.get_unit_buyout_price() == 1234)
   SlashCmdList.AUX('post rules reset')
   SlashCmdList.AUX('post rules off')
   check('0.10.2 FB-031: /aux post rules reset and off clear ladder and restore defaults',
@@ -10565,6 +10693,14 @@ try('0.10.2: Posting Rules, Post Qty, Auctionator Bridge, Buy Tier, Search Sort,
 
   SlashCmdList.AUX('live interval 0.5')
   check('0.10.2 FB-084: Live interval 0.5s saved and exposed cleanly', a.account_data.live_interval == 0.5 and search.live_interval() == 0.5)
+  -- build 2: tenths of a second only at the 0.5s interval
+  rawset(search, 'live_status', function() return 'waiting', 0 end)
+  local listed = {records = {{item_id = 992001, item_key = '992001:0', commodity = true, count = 1, unit_buyout_price = 5}}}
+  local half = search.results_summary(listed):match('next in (.*)$')
+  a.set_live_interval(2)
+  local two = search.results_summary(listed):match('next in (.*)$')
+  rawset(search, 'live_status', nil)
+  check('0.10.2 build 2: the countdown ends at 0s, and at 0.0s only with the 0.5s interval', half == '0.0s' and two == '0s')
   SlashCmdList.AUX('live interval 1')
   check('0.10.2 FB-084: Live interval 1s saved cleanly', search.live_interval() == 1)
   a.live_interval_buttons[2]:Click()

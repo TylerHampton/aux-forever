@@ -1,6 +1,6 @@
 # Status
 
-Last updated 2026-12-21, Tyler's time (Claude Code is the primary engineer again, `H-014` closed; active branch `claude/exciting-carson-wuiuaf`, which contains `gemini/0.10.2`; **`0.10.2 build 1`** and **Companion `v1.0.4`** not yet tested in game).
+Last updated 2026-12-21, Tyler's time (Claude Code is the primary engineer again, `H-014` closed; active branch `claude/exciting-carson-wuiuaf`, which contains `gemini/0.10.2`; **`0.10.2 build 2`** and **Companion `v1.0.4`** not yet tested in game).
 
 Keep this file short: where things stand, the next step, open questions. When a version is
 released, move its notes to `docs/status-history.md` (everything before 2026-11-20 and 0.9's
@@ -8,20 +8,18 @@ build-by-build log are there).
 
 ## Start here (next session)
 
-**Found while reading 0.10.2 build 1 (Claude Code, 2026-12-21; nothing fixed yet):**
-- **Posting Rules, typed price lost:** with an item selected and its listings in, leaving a Floor,
-  Normal or Ceiling box in the Rules panel picks the automatic price again and replaces a price the
-  player typed, even with rules off (`commit` in `tabs/post/frame.lua`, `reapply_posting_rule`).
-  Reproduced with the test stubs.
-- **Posting Rules, no way back from a marker row:** clicking FLOOR, NORMAL or CEILING takes that
-  price, but the row is rebuilt at the next redraw, so it is not highlighted and a second click does
-  not return to the rule as it does on a listing (`buyout_selected` compares records). Reproduced.
-- **Live countdown shows "0.0s"** for a moment at the 1s and 2s intervals, where it used to show "0s"
-  (`format_live_seconds` in `tabs/search/results.lua`). Read in the code, cosmetic.
-- **FB-098 needs more than the fix the brief suggests:** see the notes under it in `docs/feedback.md`.
+**Current build: `0.10.2 build 2` (Claude Code, 2026-12-21), waiting for Tyler's test (`TESTING.md`, 16
+steps, full game restart):**
+- Everything in build 1 (below), which was never tested in game and is replaced by this build.
+- **FB-098 fixed (`core/ledger.lua`):** a mail is one purchase however many stacks it holds, also across
+  visits to the mailbox; look-alike mails (three sales at one price) no longer count as one. How:
+  `docs/feedback.md`, FB-098.
+- **Posting Rules:** the Rules panel no longer replaces a price the player typed; a clicked FLOOR, NORMAL
+  or CEILING row stays highlighted and a second click returns to the rule.
+- **Live countdown** ends at "0s" again at the 1s and 2s intervals.
+- 1,906 checks in both looks, 0 errors, lint clean; the 17 new checks that cover these fail on build 1.
 
 **New open items since 2026-12-12 (check first):**
-- **GitHub Issue #55 (`FB-098`, S1, `katimi`, 2026-12-15):** Ledger records a multi-stack AH purchase mail once per stack removed, each time at the full purchase price. Root cause in `auxForever/core/ledger.lua:731-765` (`attached_qty` in `fp` shrinks per stack while `bid`/`buyout` stays full; also check `E`/`C` `itemCount` on line 800). Ask Tyler whether to fix in `0.10.2 build 2` or hotfix `0.10.1.1`.
 - **GitHub Issue #46 (`NuCl34R`, 2026-11-23):** Open proposal for an embedded Post tab price history chart (`0.10.1` already shipped the floating History pop-out; ask Tyler how to reply/close or adopt).
 - **Companion Dependabot PRs #5 to #8** on `TylerHampton/aux-forever-companion` (repo enforces `sha_pinning_required = true`). Hourly price publisher (`publish-prices.yml`) is healthy (latest checked: `2026-12-22T00:17:02Z`, `success`).
 
@@ -86,8 +84,8 @@ Companion `v1.0.1` and SignPath wording (Tyler can paste whenever convenient).
 tag `v0.9`, CurseForge Beta `9747981`).
 
 **Next step (2026-12-21):**
-- Recommended to Tyler: skip testing build 1, fix FB-098 and the three faults above in `0.10.2 build 2`, and test that once.
-- First decisions with Tyler: fix GitHub Issue #55 (`FB-098`, S1 Ledger multi-stack mail bug in `core/ledger.lua`) in `0.10.2 build 2` or hotfix `0.10.1.1`; test/release `0.10.2` (`TESTING.md`, full game restart required for `tabs/post/rules.lua`) and Companion `v1.0.4`; decide how to handle GitHub Issue #46 (`NuCl34R`, Post tab chart proposal); review Companion Dependabot PRs #5 to #8 (`sha_pinning_required = true`).
+- Tyler tests `0.10.2 build 2`; then release when he asks.
+- After that: Companion `v1.0.4` (test and release), GitHub Issue #46 (`NuCl34R`, Post tab chart proposal), Companion Dependabot PRs #5 to #8 (`sha_pinning_required = true`).
 - Deferred items remain `FB-093` (Sniper vendor item example awaited), `FB-059`/`FB-042`/`FB-020` (Waylaid Crate Favor/Writs awaiting in-game turn-in screenshots), and Sniper `E10`/`E11a`/`E11b` speedups.
 - **Parked for `0.11` (final beta before `1.0`):** Recipe profit list (`FB-079`, `FB-094`), Neutral AH (pending E2), Full scan / Sniper speed pass, 1.0 readiness (`docs/roadmap.md`).
 
@@ -116,7 +114,7 @@ Protection" tooltips (FB-045, not tried).
   one part each of R-16 and R-20 (review file).
 
 **Open questions for Tyler (low priority):**
-1. GitHub Issue #55 (`FB-098`): fold into `0.10.2 build 2` or cut a `0.10.1.1` hotfix?
+1. After `0.10.2` is released: reply on GitHub Issue #55 (`katimi`) and close it?
 2. GitHub Issue #46 (`NuCl34R`): close pointing to `0.10.1`'s floating History window, or accept an optional Post tab chart PR?
 3. `FB-053` (gamepad triggers), `FB-046` (Bagnon), `E1` (sale delay/5% cut invoice screenshot), and `FB-068`/`FB-097` replies (plus the 2026-11-08 and 2026-11-16 feedback replies if still wanted).
 

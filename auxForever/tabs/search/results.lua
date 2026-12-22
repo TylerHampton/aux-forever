@@ -560,7 +560,7 @@ function M.live_status(search)
 end
 
 local function format_live_seconds(seconds)
-    if seconds < 1 then
+    if live_interval() < 1 then
         return format('%.1fs', seconds)
     end
     return seconds .. 's'

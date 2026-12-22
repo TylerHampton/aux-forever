@@ -8,7 +8,67 @@ saved is exported in `docs/test-results/test-page-results.md`.
 
 If BugSack shows an error at any point, copy its full text into that step's note.
 
-## Current build: 0.10.2 build 1 (2026-12-12)
+## Current build: 0.10.2 build 2 (2026-12-21)
+
+Replaces build 1, which was never tested in game. New in build 2: the Ledger records a mail with
+several stacks once (FB-098, GitHub #55), look-alike mails are no longer counted as one, and three
+small faults in Posting Rules and the Live countdown are fixed. The rest is build 1's work.
+
+Zip: `auxForever-0.10.2-build2.zip`. **Full game restart required** (close WoW completely, replace the
+`auxForever` folder, start WoW).
+
+The Ledger (needs a mail with at least two stacks of one item):
+
+- [ ] 1. Buy more than one full stack of a cheap trade good, all in one purchase, in **Blizzard's**
+      auction window (the **Blizzard UI** button). Example: 60 of something that stacks to 20. When the
+      mail arrives, open it and send a screenshot **before** taking anything out.
+- [ ] 2. Click **one** stack to take it out, then close the mailbox. Open the mailbox again and take the
+      other stacks one by one. Type `/aux history`. The Ledger shows **one** new row for that purchase,
+      with the full quantity and the price you paid, not one row per stack.
+- [ ] 3. Do the same purchase in **aux** and take the stacks out one by one. The Ledger again shows one
+      row for it.
+
+Posting Rules (on the **Post** tab; nothing needs to be posted):
+
+- [ ] 4. Click an item in the list on the left. The button at the bottom of the middle column says
+      **Rules: Off** and the price table has no FLOOR, NORMAL or CEILING rows.
+- [ ] 5. Type your own price for that item. Click **Rules: Off**, click into the **Floor** box, then click
+      **Done**. Your price is still there.
+- [ ] 6. Click **Rules: Off** and turn on **Use posting rules**, then click **Done**. Pick an item you have
+      a usual price for (the "% of usual" column shows numbers). The table now has FLOOR, NORMAL and
+      CEILING rows, and one row says YOUR POST.
+- [ ] 7. Click the **NORMAL** row. It stays highlighted and the price changes to it. Click it again: the
+      highlight goes and the price goes back to what the rule picked.
+- [ ] 8. Open the Rules panel, click **If lower: Floor** until it says **If lower: Warn & Skip**, and type
+      `900` in the **Floor** box and press Enter. An orange "Below 900% floor" line with a **Skip** button appears, and
+      **Post** can still be clicked. Click **Skip**: the next item is selected.
+- [ ] 9. In the Rules panel click **Reset**, then turn **Use posting rules** off.
+
+Settings (the gear button):
+
+- [ ] 10. Under POSTING, set **Default quantity** to **Stack**. On the Post tab, click an item you have more
+      than one stack of. The quantity starts at one stack. Set it back to **All** if you prefer.
+- [ ] 11. Under BUYING, set **Default quantity** to **Row**. Search a trade good and click the second
+      cheapest price. The buy bar's quantity is all units at the two cheapest prices together. Do not
+      buy. Set it back to **1** if you prefer.
+- [ ] 12. Turn on **Confirm before buying**. In the game's Options, Keybindings, auxForever, give **Buy all
+      in selected price tier** a key. Click the cheapest price of a trade good on Search and press the
+      key. The button says **Confirm** with the total, and nothing is bought yet. Press Cancel.
+- [ ] 13. Under SEARCH, click the **Default sort** button until it says **Buyout**. A new search opens with
+      the cheapest buyout on top.
+- [ ] 14. Under SEARCH, set **Live interval** to **1s**. Search one item and click **Live**. The countdown on
+      the button ends at "0s" (not "0.0s") and the results keep updating.
+
+The rest:
+
+- [ ] 15. On the **Auctions** tab, click **Check prices**. An auction of yours far below the next seller says
+      "Lowest (+... to next)". Skip this step if you have no such auction.
+- [ ] 16. If you use an addon that asks for Auctionator (BagPad Forever, for example): turn on **Auctionator
+      API bridge** in Settings and `/reload`. That addon shows prices. Otherwise skip this step.
+
+Not in the list: cancelling an auction that has a bid now asks first. Say so if you see it.
+
+## 0.10.2 build 1 (2026-12-12, replaced by build 2 before it was tested)
 
 Built 2026-12-12 (Gemini Neon): opt-in Posting Rules (`FB-031`, off by default), Default Post quantity (`FB-095`), Buy all in selected price tier keybind (`FB-075`), Selected row default buy quantity (`FB-096`), Default Search sort (`FB-096`), configurable Live interval (`FB-084`), opt-in `Auctionator.API.v1` compatibility bridge (`FB-078`), and Auctions tab Underpriced flag + bid-cancel confirm popup. (Companion `v1.0.4` is also on `aux-forever-companion` branch `gemini/update-dialog-v1.0.4` with the **Open GitHub Releases & Quit** update dialog.)
 

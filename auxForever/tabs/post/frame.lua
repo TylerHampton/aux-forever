@@ -143,6 +143,10 @@ local function buyout_selected(data)
 	if data.record == sel or (data.record.historical_value and sel.historical_value) then
 		return true
 	end
+	-- a FLOOR, NORMAL or CEILING row the player clicked: these rows are new objects at every redraw
+	if sel.rule_marker and data.record.rule_marker == sel.rule_marker then
+		return true
+	end
 	if sel.rule_price and rules_enabled_for(selected_item) then
 		if data.record.rule_your_post then
 			return true
@@ -842,12 +846,13 @@ do
             local r = ensure_post_rules()
             local cfg = editable_preset(r)
             local n = tonumber(box:GetText())
-            if n and n > 0 then
-                cfg[field_key] = max(1, min(999, floor(n + .5)))
+            n = n and n > 0 and max(1, min(999, floor(n + .5))) or nil
+            if n and n ~= cfg[field_key] then
+                cfg[field_key] = n
+                posting_rules_edited()
+            else
+                refresh_rules_ui()
             end
-            ensure_post_rules()
-            reapply_posting_rule()
-            refresh_rules_ui()
         end
         box.enter = function(self)
             self:ClearFocus()
@@ -983,13 +988,11 @@ do
     end
     scope_all_btn:SetScript('OnClick', function()
         ensure_post_rules().scope = 'all'
-        reapply_posting_rule()
-        refresh_rules_ui()
+        posting_rules_edited()
     end)
     scope_split_btn:SetScript('OnClick', function()
         ensure_post_rules().scope = 'split'
-        reapply_posting_rule()
-        refresh_rules_ui()
+        posting_rules_edited()
     end)
     tab_trade_btn:SetScript('OnClick', function()
         active_tab = 'trade'
@@ -1003,26 +1006,22 @@ do
         local r = ensure_post_rules()
         local cfg = editable_preset(r)
         cfg.enabled = not (cfg.enabled ~= false)
-        reapply_posting_rule()
-        refresh_rules_ui()
+        posting_rules_edited()
     end
     below_floor_btn:SetScript('OnClick', function()
         local cfg = editable_preset(ensure_post_rules())
         cfg.below_floor = cycle_choice(BELOW_FLOOR_CHOICES, cfg.below_floor)
-        reapply_posting_rule()
-        refresh_rules_ui()
+        posting_rules_edited()
     end)
     above_ceiling_btn:SetScript('OnClick', function()
         local cfg = editable_preset(ensure_post_rules())
         cfg.above_ceiling = cycle_choice(ABOVE_CEILING_CHOICES, cfg.above_ceiling)
-        reapply_posting_rule()
-        refresh_rules_ui()
+        posting_rules_edited()
     end)
     vendor_safe_cb:SetScript('OnClick', function()
         local cfg = editable_preset(ensure_post_rules())
         cfg.vendor_safe = not cfg.vendor_safe
-        reapply_posting_rule()
-        refresh_rules_ui()
+        posting_rules_edited()
     end)
     reset_btn:SetScript('OnClick', function()
         reset_post_rules()
