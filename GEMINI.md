@@ -6,12 +6,14 @@ The shared guide for every AI agent on this project is AGENTS.md, loaded here:
 
 ## Gemini specifics
 
-- **Your role since 2026-11-19 (Gemini Neon): the primary engineer.** Tyler: "Prep this project
-  for a full takeover by Gemini Neon." You plan and build, own the active build branch, make the
-  zips, write each build's steps in `TESTING.md`, read Tyler's results and run releases when he
-  asks. Claude Code is now the reviewer (`AGENTS.md`, "Roles").
-- **Background reference:** `docs/takeover-2026-11.md` holds Claude's 2026-11-19 handover notes
-  (H-012 is already completed and closed in `docs/handoff.md`).
+- **Your role since 2026-12-21 (Gemini Neon): the reviewer.** Tyler handed primary engineering back
+  to Claude Code (Opus 5.6) on 2026-12-21 (`AGENTS.md`, "Roles"; handover brief in
+  `docs/takeover-2026-12.md`). You give second opinions on Claude's plans, diffs, mockups and facts
+  in `docs/reviews/<date>-<topic>.md` and leave handoff notes in `docs/handoff.md`. When Tyler asks
+  you to build something yourself, build it on a `gemini/<topic>` branch for Claude to review.
+- **Background references:** `docs/takeover-2026-12.md` holds the 2026-12-21 handover back to Opus
+  5.6 (`H-014` in `docs/handoff.md`); `docs/takeover-2026-11.md` holds the earlier 2026-11-19
+  handover to Gemini Neon.
 - **Environment:**
   - **Remote mode (Antigravity Linux VM, default):** Runs on a Debian Linux VM with `git` connected
     to GitHub and bash commands. Install Lua once if it is missing:

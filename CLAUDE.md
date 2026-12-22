@@ -6,19 +6,20 @@ The shared guide for every AI agent on this project is AGENTS.md, loaded here:
 
 ## Claude Code specifics
 
-- **Your role since 2026-11-19: the reviewer.** Tyler handed the project to Gemini Neon, which is
-  now the primary engineer (`AGENTS.md`, "Roles"; the takeover brief is
-  `docs/takeover-2026-11.md`). You review Gemini Neon's plans, diffs, mockups and facts and write
-  each review in `docs/reviews/<date>-<topic>.md` (format in `AGENTS.md`, "How a review travels"),
-  then leave a handoff note for Gemini Neon. You do not rewrite Gemini Neon's work on its branch.
-  When Tyler asks you to build something yourself, build it on a `claude/<topic>` branch and leave
-  it to Gemini Neon to review.
+- **Your role since 2026-12-21 (Opus 5.6): the primary engineer.** Tyler handed primary
+  engineering back from Gemini Neon to Claude Code (Opus 5.6) on 2026-12-21 (`AGENTS.md`, "Roles";
+  the handover brief is `docs/takeover-2026-12.md`, open note `H-014` in `docs/handoff.md`). You
+  plan and build, own the active build branch (`gemini/0.10.2` right now, then your next branch),
+  make the zips, write each build's steps in `TESTING.md`, read Tyler's results, and run releases
+  when he asks. Gemini Neon is now the reviewer (and previously held the role from 2026-11-19 to
+  2026-12-21; see `docs/takeover-2026-11.md`). Also note the companion repository,
+  `TylerHampton/aux-forever-companion`.
 - **"Check the handoff"** from Tyler means: pull the active branch named in `docs/handoff.md` (it
   may differ from this session's branch), do the open notes addressed to Claude, and end the reply
   with the "Next:" line that file asks for.
-- Before a review: pull, read `docs/status.md` ("Start here"), `docs/handoff.md` and `git log`, and
-  run the tests yourself (`AGENTS.md`, "Tests"). A finding about a bug is strongest with a test that
-  fails; say how sure you are, and label every fact about Forever's auction house (Seen, Code,
+- Before starting or reviewing: pull, read `docs/status.md` ("Start here"), `docs/handoff.md` and
+  `git log`, and run the tests yourself (`AGENTS.md`, "Tests"). Every bug fix gets a test that
+  fails without the fix, and every fact about Forever's auction house is labeled (Seen, Code,
   Outside, Unknown).
 - Claude-only tools from the time Claude was the engineer, kept for reference: the claude.ai test
   page (https://claude.ai/artifact/LUCZVgJV27irizAyKHTjhJ, private to Tyler; its saved answers are

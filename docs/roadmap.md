@@ -52,16 +52,27 @@ From the player feedback logged on 2026-11-08 (FB-024 to FB-034, `docs/feedback.
   Auctions sold stack math fix (`FB-080`), Auctions `Gold in mail:` total (`FB-081`), Sniper empty
   table hover fix (`FB-082`), Sniper Alt-click shortcut (`FB-083`), and Companion App opt-in Start
   minimized in tray with Windows (`v1.0.1`).
-- **0.10.1 (planned by Tyler 2026-11-23, 2026-11-29, and 2026-12-02; shifted from 0.9.2):** Sniper
-  speedups and Companion App pre-filter/notice integration (`docs/sniper-research-pointblanksniper.md`),
-  sleeker Posting Rules based on usual price (`FB-031`, floor/normal/ceiling, mockup first), the
-  History pop-out window combining Ledger (`FB-069`) + 30-day Price History graphs (`FB-074`,
-  `FB-030`; Option A mockup approved 2026-11-29), buy-all-in-tier commodity keybind (`FB-075`),
-  configurable Live scan interval (`FB-084`), Waylaid Crate Merchant's Favor / Craftsman's Writs
-  (`FB-059`, `FB-042`, `FB-020`, pending in-game screenshots + mockup), and BagPad Forever outreach
-  (`FB-078`).
+- **0.10.0.2 (released 2026-12-09, PR #53) and Companion `v1.0.3` (PR #9):** bank tab taint fix
+  (`FB-092`), clean `Blizzard UI` switch + gold `auxForever` return button (`FB-089`), Full scan
+  throttle/retries/Cancel (`FB-085`), Sniper 3-day note (`FB-091`), opt-in `Usual price` (`FB-086`)
+  and `AH supply` (`FB-088`) tooltip lines, `/aux price reset <item>` (`FB-087`), sortable container
+  `Slots` column (`FB-054`), and Companion optional update badge (`v1.0.3`, after `v1.0.2` security
+  hardening PR #4 on 2026-12-08).
+- **0.10.1 (released 2026-12-09, PR #54):** History pop-out window combining the Accounting Ledger
+  (`FB-069`), opt-in **Your Avg Buy** tooltip line, and 30-day Price History graphs (`FB-074`,
+  `FB-030`; 14-day Usual math preserved).
+- **0.10.2 (built 2026-12-12 on `gemini/0.10.2`, awaiting in-game test) and Companion `v1.0.4`:**
+  opt-in Posting Rules (`FB-031`, off by default), Default Post quantity (`FB-095`), buy-all-in-tier
+  keybind (`FB-075`) & Row buy prefill (`FB-096`), Default Search sort (`FB-096`), configurable Live
+  interval (`FB-084`), opt-in `Auctionator.API.v1` bridge (`FB-078`), Auctions `Underpriced` flag +
+  bid-cancel confirmation, and Companion `v1.0.4` update dialog. **Open S1 bug:** GitHub Issue #55
+  (`FB-098`, Ledger multi-stack AH mail recording once per stack at full price).
+- **Deferred (waiting on player examples / screenshots):** Sniper wrong vendor price (`FB-093`),
+  Waylaid Crate Merchant's Favor / Craftsman's Writs (`FB-059`, `FB-042`, `FB-020`), AHDB prices
+  (`FB-090`), and gamepad trigger experiment (`FB-053`).
 - **0.11 (final beta before 1.0, shifted from 0.10):** recipe profit list across known recipes
-  (`FB-079`), Neutral AH (pending E2), Full scan / Sniper speed pass, and 1.0 readiness.
+  (`FB-079`, `FB-094`), Neutral AH (pending E2), Full scan / Sniper speed pass (`E10`/`E11a`/`E11b`),
+  and 1.0 readiness.
 
 ## 0.8: released 2026-11-08 (planned by Tyler, 2026-10-17)
 
@@ -122,7 +133,7 @@ Only these three (Tyler, 2026-10-20): gamepad support, Waylaid crates, gear vers
     priority coordinator, unified Post state machine, S-09 trade-good receipt cleanup, crate
     Equip/proc caching fix, and 7 missing tooltip stack-count getters.
 
-## 0.10: active (milestone release; build 1 awaiting in-game testing)
+## 0.10: released 2026-12-01 (PR #48, tag `v0.10`)
 
 Promoted from `0.9.1` to `0.10` on 2026-11-30 (Tyler) to mark the Companion App integration milestone.
 

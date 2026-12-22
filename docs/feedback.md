@@ -204,6 +204,7 @@ For whoever fixes or builds from it:
 | [FB-095](#fb-095-configurable-default-post-sell-quantity-1-or-stack) | 2026-12-09 | sk0g6 | request | Post | n/a | Configurable default Post sell quantity (1 or 1 stack instead of all units) | fixed 0.10.2 build 1 (2026-12-12, awaiting in-game test) |
 | [FB-096](#fb-096-configurable-default-search-sort-option-and-clicked-tier-quantity-prefill) | 2026-12-09 | sk0g6 | request | Search | n/a | Configurable default Search sort option (plus prefill buy amount to clicked row tier, see FB-075) | fixed 0.10.2 build 1 (2026-12-12, awaiting in-game test) |
 | [FB-097](#fb-097-share-updated-scan-results-between-players-over-addon-channel) | 2026-12-09 | sk0g6 | request | Other (price data) | n/a | Share updated scan results between players over addon communication channel | new (Companion App already covers fresh prices without scanning) |
+| [FB-098](#fb-098-ledger-records-multi-stack-ah-mail-once-per-stack-at-full-price) | 2026-12-15 | katimi | bug | Ledger | S1 | Ledger records a multi-stack AH purchase mail once per stack removed, each time at the full purchase price (GitHub #55) | new |
 
 ## Players
 
@@ -333,6 +334,8 @@ Who gives feedback, so a reader can weigh it. Add a player the first time they a
   reported FB-093.
 - **sk0g6**: CurseForge commenter (CurseForge name; in-game name unknown). Uses DaylightUI
   alongside auxForever; seconded FB-074, FB-075, and FB-078, and asked for FB-094 through FB-097.
+- **katimi**: GitHub issue reporter (GitHub username; in-game name unknown). Reported FB-098
+  (GitHub #55).
 - **Garsterson**: Tyler's brother. Found the gear posting error fixed in 0.1.1 (earlier docs call
   him "Tyler's brother"). His feedback so far reaches the log as Tyler's retelling, not his own
   words.
@@ -4426,6 +4429,40 @@ Recorder's notes:
 Unknowns: none (need to note in reply that switching the Companion app file still requires `/reload` for WoW to re-read `auxForever_AppData`).
 
 Ask Tyler: reply to `sk0g6` pointing to **auxForever Companion** and `v0.10.1` (for #2 History graphs)?
+
+### FB-098: Ledger records multi-stack AH mail once per stack at full price
+
+- Received: 2026-12-15
+- From: katimi (1 report)
+- Where: GitHub issue #55 (`https://github.com/TylerHampton/aux-forever/issues/55`)
+- Source: [source](feedback/sources/2026-12-15-katimi-github-issue-55.md)
+- Version: forever-0.10.1 (inferred; Ledger shipped in 0.10.1)
+- Type: bug
+- Area: Ledger
+- Severity: S1
+- Status: new
+- Proposed: 0.10.2 build 2 (or 0.10.1.1 hotfix)
+
+Said:
+> When buying more than one stack from the AH the ledger records the purchase every time a stack is removed (for the full price of the entire purchase every time).
+>
+> Example:
+> I buy 60 feathers (3 stacks) for 60s. I will get the ledger entries:
+> 20 feathers for 60s (3s ea)
+> 40 feathers for 60s (1s 50c ea)
+> 60 feathers for 60s (1s ea)
+>
+> It thinks I spent 1g 80s, when I only spent 60s, and gives me a avgbuy of 1s 50c when it should be 1s
+
+Steps / setup: buy multiple stacks of a commodity so one AH mail arrives containing multiple stack attachments, then loot the attachments one by one from the mailbox.
+
+Tyler's notes: spotted on GitHub during the 2026-12-21 handover back to Opus 5.6.
+
+Recorder's notes:
+- Root cause in `auxForever/core/ledger.lua`: `snapshot_mail()` (lines 731-765) sums remaining attached slots into `attached_qty` and puts `qty` inside the fingerprint `fp = 'B|' .. tostring(subject or '') .. '|' .. tostring(total) .. '|' .. tostring(qty) .. '|' .. days_key` (line 757). When a single AH mail holds 3 stacks (60 -> 40 -> 20 as each attachment is looted via `TakeInboxItem` or `AutoLootMailItem`), `attached_qty` shrinks after each stack is removed while `GetInboxInvoiceInfo`'s `bid`/`buyout` (`total`) stays the full 60s. That changes `fp` on every stack take, bypassing `session_recorded[snap.fp]` (lines 813, 837) and missing `consume_pending_buy` qty matching for the partial-remainder takes, recording 60, 40, and 20 each at the full 60s total.
+- Line 800 also includes `itemCount` in `fp` for expired/cancelled multi-stack mail (`E`/`C`), which likely shares the same multi-attachment fingerprint hazard and should be checked alongside `B`.
+
+Unknowns: none required to fix the fingerprint / deduplication logic; confirm in game with a 2-stack or 3-stack AH mail after fixing.
 
 ## Before this log
 

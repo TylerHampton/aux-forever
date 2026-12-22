@@ -1,6 +1,6 @@
 # Status
 
-Last updated 2026-12-12, Tyler's time (**`0.10.2 build 1`** on `gemini/0.10.2` and **Companion `v1.0.4`** on `gemini/update-dialog-v1.0.4` ready for in-game testing).
+Last updated 2026-12-21, Tyler's time (**handover back to Claude Code Opus 5.6** in `docs/takeover-2026-12.md`, open note `H-014` in `docs/handoff.md`; **`0.10.2 build 1`** on `gemini/0.10.2` and **Companion `v1.0.4`** on `gemini/update-dialog-v1.0.4` ready for in-game testing).
 
 Keep this file short: where things stand, the next step, open questions. When a version is
 released, move its notes to `docs/status-history.md` (everything before 2026-11-20 and 0.9's
@@ -8,7 +8,12 @@ build-by-build log are there).
 
 ## Start here (next session)
 
-**Built & awaiting in-game testing (`0.10.2 build 1` on `gemini/0.10.2`, `TESTING.md`; full game restart required for `tabs/post/rules.lua`):**
+**New open items since 2026-12-12 (check first):**
+- **GitHub Issue #55 (`FB-098`, S1, `katimi`, 2026-12-15):** Ledger records a multi-stack AH purchase mail once per stack removed, each time at the full purchase price. Root cause in `auxForever/core/ledger.lua:731-765` (`attached_qty` in `fp` shrinks per stack while `bid`/`buyout` stays full; also check `E`/`C` `itemCount` on line 800). Ask Tyler whether to fix in `0.10.2 build 2` or hotfix `0.10.1.1`.
+- **GitHub Issue #46 (`NuCl34R`, 2026-11-23):** Open proposal for an embedded Post tab price history chart (`0.10.1` already shipped the floating History pop-out; ask Tyler how to reply/close or adopt).
+- **Companion Dependabot PRs #5 to #8** on `TylerHampton/aux-forever-companion` (repo enforces `sha_pinning_required = true`). Hourly price publisher (`publish-prices.yml`) is healthy (latest checked: `2026-12-22T00:17:02Z`, `success`).
+
+**Built & awaiting in-game testing (`0.10.2 build 1` on `gemini/0.10.2` `2d843cf`, CI run `48953625213`, `TESTING.md`; full game restart required for `tabs/post/rules.lua`):**
 - **Opt-in Posting Rules (`FB-031`, `user_yt0k9lezehn1ukm993387`):** Compact **Rules** button + anchored `DIALOG` popover (`docs/mockups/posting-rules-2026-12-12.html`), **OFF by default** (zero extra table rows or warnings until enabled), `All items` vs `Trade Goods / Gear` split presets, Floor / Normal / Ceiling (% of Usual), `Warn & Skip` keeps **Post** clickable with a 1-click **Skip** banner, vendor break-even safety (`vendor_break_even` with 5% AH cut), inline ladder rows when active, `/aux post rules [on|off|reset]`.
 - **Default Post quantity (`FB-095`, `sk0g6`):** `All` / `Stack` / `1` in Settings (`all` default) and `/aux post quantity`.
 - **Buy-all-in-tier keybind (`FB-075`, `larilille`, `sk0g6`) & Selected row prefill (`FB-096`, `sk0g6`):** `AUXFOREVER_BUY_TIER` keybind buys cumulative units up through the selected price tier (respecting **Confirm before buying** and balance); `Row` option added to Settings > **Buying > Default quantity** (`/aux buy quantity row`).
@@ -17,7 +22,7 @@ build-by-build log are there).
 - **Auctions tab polish:** Flags `>= 20%` and `>= 1s` underpriced own auctions cleanly outside `Cancel undercut`, and requires `aux.show_popup` confirmation (`AUX_CANCEL_BID_CONFIRM`) before cancelling an auction that already has a bidder (`high_bidder`).
 - **Docs & Settings layout:** Tightened Settings left column so all controls fit cleanly inside `536px` popup and `-554` Blizzard Options panel even with Theme reload pending; refreshed `docs/curseforge-description.md` & `docs/curseforge.md` for `0.10.1` + `0.10.2`.
 
-**Built & CI-green (`auxForever Companion v1.0.4` on `TylerHampton/aux-forever-companion` `gemini/update-dialog-v1.0.4`, CI run `48951054407`):**
+**Built & CI-green (`auxForever Companion v1.0.4` on `TylerHampton/aux-forever-companion` `gemini/update-dialog-v1.0.4` `229a863`, CI run `48951054407`):**
 - Bumped to `1.0.4`, added `Open GitHub Releases & Quit` accent button and Windows tray file lock explanation in the Update dialog; `11/11` Python tests and `21/21` .NET tests passed.
 
 **Released (`auxForever v0.10.1` on 2026-12-09 on `main`, PR #54 `4aeca7e`, Release run `48482835583`, tag `v0.10.1`, CurseForge Beta file `10183123`):**
@@ -68,8 +73,10 @@ Companion `v1.0.1` and SignPath wording (Tyler can paste whenever convenient).
 `94100dd`, tag `v0.9.0.1`, CurseForge Beta `9771064`), and **0.9** on 2026-11-22 (`main` `4c4d3a9`,
 tag `v0.9`, CurseForge Beta `9747981`).
 
-**Next step (2026-12-12):**
-- Tyler tests `0.10.2 build 1` (`TESTING.md`) and `Companion v1.0.4` in game; deferred items remain `FB-093` (Sniper vendor item example awaited), `FB-059`/`FB-042`/`FB-020` (Waylaid Crate Favor/Writs awaiting in-game turn-in screenshots), and Sniper `E10`/`E11a`/`E11b` speedups.
+**Next step (2026-12-21):**
+- Claude Code (Opus 5.6) takes over from `docs/takeover-2026-12.md` and `H-014` in `docs/handoff.md`.
+- First decisions with Tyler: fix GitHub Issue #55 (`FB-098`, S1 Ledger multi-stack mail bug in `core/ledger.lua`) in `0.10.2 build 2` or hotfix `0.10.1.1`; test/release `0.10.2` (`TESTING.md`, full game restart required for `tabs/post/rules.lua`) and Companion `v1.0.4`; decide how to handle GitHub Issue #46 (`NuCl34R`, Post tab chart proposal); review Companion Dependabot PRs #5 to #8 (`sha_pinning_required = true`).
+- Deferred items remain `FB-093` (Sniper vendor item example awaited), `FB-059`/`FB-042`/`FB-020` (Waylaid Crate Favor/Writs awaiting in-game turn-in screenshots), and Sniper `E10`/`E11a`/`E11b` speedups.
 - **Parked for `0.11` (final beta before `1.0`):** Recipe profit list (`FB-079`, `FB-094`), Neutral AH (pending E2), Full scan / Sniper speed pass, 1.0 readiness (`docs/roadmap.md`).
 
 **TSM 4.15.9 & Desktop App research complete (2026-11-24, `docs/tsm-research-4.15.md`):**
@@ -79,10 +86,7 @@ tag `v0.9`, CurseForge Beta `9747981`).
   Sniper on Forever and sleeps 30s between buyout passes), standalone Full Scan (TSM disables
   `ReplicateItems` on Forever), and planned Neutral AH (TSM has zero Neutral AH or 15% cut logic).
 
-**Takeover complete (2026-11-20):** Gemini Neon is the primary engineer and Claude Code the
-reviewer (`AGENTS.md`, "Roles"). H-012 in `docs/handoff.md` is closed. Claude-only tools are
-retired: mockups are in `docs/mockups/`, the old test page's saved answers in
-`docs/test-results/test-page-results.md`.
+**Takeover history:** `2026-11-19` Claude to Gemini Neon (`docs/takeover-2026-11.md`, `H-012` closed); `2026-12-21` Gemini Neon back to Claude Code Opus 5.6 (`docs/takeover-2026-12.md`, `H-014` open). Claude's old claude.ai test page stays retired (saved answers in `docs/test-results/test-page-results.md`).
 
 **Saved for later (Tyler, 2026-11-16: "Just save the test for a later date :) and we will monitor
 feedback"):** the in-game check of buying through a row of many sellers (S-08; build 7 step 3,
@@ -99,30 +103,13 @@ Protection" tooltips (FB-045, not tried).
 - Not built from the outside review: R-27 (needs a sale in game), R-28 (structure), R-23, R-25, and
   one part each of R-16 and R-20 (review file).
 
-**Open questions for Tyler (low priority, none blocking `0.10`):**
-1. When ready to message BagPad's author (`FB-078`), want a short copy-paste note with our
-   `AuxForeverAPI` snippet?
-2. `FB-053` (gamepad triggers), `FB-046` (Bagnon), and `E1` / `E4` sale & expiry mail
-   screenshots (useful before building `0.10.1` Ledger).
-3. Replies to the players of the 2026-11-08 and 2026-11-16 feedback batches are not written; does
-   he want them?
+**Open questions for Tyler (low priority):**
+1. GitHub Issue #55 (`FB-098`): fold into `0.10.2 build 2` or cut a `0.10.1.1` hotfix?
+2. GitHub Issue #46 (`NuCl34R`): close pointing to `0.10.1`'s floating History window, or accept an optional Post tab chart PR?
+3. `FB-053` (gamepad triggers), `FB-046` (Bagnon), `E1` (sale delay/5% cut invoice screenshot), and `FB-068`/`FB-097` replies (plus the 2026-11-08 and 2026-11-16 feedback replies if still wanted).
 
-**Roles (Tyler, 2026-11-19):** Gemini Neon is the primary engineer; Claude Code gives second
-opinions in `docs/reviews/` (`AGENTS.md`, "Roles"; until 2026-11-19 it was the other way, with
-Gemini 4 Argon reviewing). Agents talk through `docs/handoff.md`; Tyler only says "Check the
-handoff". Nothing currently open in `docs/handoff.md`.
+**Roles (Tyler, 2026-12-21):** Claude Code (Opus 5.6) is the primary engineer; Gemini Neon gives second opinions in `docs/reviews/` (`AGENTS.md`, "Roles"). Agents talk through `docs/handoff.md`; Tyler only says "Check the handoff". `H-014` is currently open in `docs/handoff.md`.
 
-**How Tyler tests:** from `TESTING.md` ("Current build") plus an interactive side-pane HTML test
-checklist artifact: he runs the steps and answers in the chat with Pass or Fail, notes and
-screenshots; the engineer writes them under the build as "Results". He often sends screenshots
-without saying Pass or Fail (judge from the picture). He screenshots with Win+Shift+S, which holds
-Shift (since 0.9, tooltips show the full stack by default and Shift shows 1 item). Zips are
-`auxForever-<version>-build<n>.zip`; always say whether `/reload` is enough. (Until 2026-11-19 Claude
-used a claude.ai test page; its answers are in `docs/test-results/test-page-results.md`.)
+**How Tyler tests:** from `TESTING.md` ("Current build"): he runs the steps and answers in the chat with Pass or Fail, notes and screenshots; the engineer writes them under the build as "Results". He often sends screenshots without saying Pass or Fail (judge from the picture). He screenshots with Win+Shift+S, which holds Shift (since 0.9, tooltips show the full stack by default and Shift shows 1 item). Zips are `auxForever-<version>-build<n>.zip`; always say whether `/reload` is enough. (Until 2026-11-19 Claude used a claude.ai test page; its answers are in `docs/test-results/test-page-results.md`.)
 
-**Where the rest is:** everything Claude knew at the takeover in `docs/takeover-2026-11.md`, plans in
-`docs/roadmap.md` (0.9.1: shopping list + opt-in alt inventory, Waylaid Crate Favor/Writs; 0.9.2:
-sleeker posting rules; 0.10: granular scan ages, Sniper speed pass & performance), Point Blank
-Sniper research in `docs/sniper-research-pointblanksniper.md`, TSM 4.15 & Desktop App research in
-`docs/tsm-research-4.15.md`, player feedback in `docs/feedback.md`, facts about Forever's auction
-house in `docs/forever-auction-house.md`, older status notes in `docs/status-history.md`.
+**Where the rest is:** 2026-12-21 handover back to Opus 5.6 in `docs/takeover-2026-12.md`, 2026-11-19 handover background in `docs/takeover-2026-11.md`, plans in `docs/roadmap.md`, Point Blank Sniper research in `docs/sniper-research-pointblanksniper.md`, TSM 4.15 & Desktop App research in `docs/tsm-research-4.15.md`, player feedback in `docs/feedback.md`, facts about Forever's auction house in `docs/forever-auction-house.md`, older status notes in `docs/status-history.md`.

@@ -83,18 +83,19 @@ Tyler owns the project and tests every change in the game. He is not a programme
 
 ## Workflow
 
-### Roles (Tyler, 2026-11-19: "Prep this project for a full takeover by Gemini Neon")
+### Roles (Tyler, 2026-12-21: handing back to Claude Code Opus 5.6)
 
-Until 2026-11-19 Claude Code was the primary engineer and Gemini (Gemini 4 Argon) gave second
-opinions (Tyler, 2026-10-26). On 2026-11-19 Tyler handed the project to Gemini Neon and made Claude
-the reviewer. The takeover brief, with everything Claude knew: `docs/takeover-2026-11.md`.
+From 2026-10-26 to 2026-11-19 Claude Code was the primary engineer and Gemini (Gemini 4 Argon) gave
+second opinions. From 2026-11-19 to 2026-12-21 Gemini Neon was the primary engineer and Claude Code
+was the reviewer (`docs/takeover-2026-11.md`). On 2026-12-21 Tyler handed primary engineering back
+to Claude Code (Opus 5.6) and moved Gemini Neon to the reviewer role (`docs/takeover-2026-12.md`).
 
-- **Gemini Neon is the primary engineer.** It plans and builds features and fixes, owns the active
-  build branch, makes the zips, writes each build's in-game steps in `TESTING.md`, reads Tyler's
-  test results, and runs releases when Tyler asks.
-- **Claude Code gives second opinions.** It reviews Gemini Neon's plans, diffs, mockups and facts,
+- **Claude Code (Opus 5.6) is the primary engineer.** It plans and builds features and fixes, owns
+  the active build branch, makes the zips, writes each build's in-game steps in `TESTING.md`, reads
+  Tyler's test results, and runs releases when Tyler asks.
+- **Gemini Neon gives second opinions.** It reviews Claude Code's plans, diffs, mockups and facts,
   checks claims against Blizzard's code and the game, and suggests other ways. It does not rewrite
-  Gemini Neon's work on Gemini Neon's branch.
+  Claude Code's work on Claude's branch.
 - **Talking to each other: `docs/handoff.md`** (Tyler, 2026-10-26: make the agent-to-agent
   pipeline "efficient and easy" for him as the liaison). One file on the active branch holds every
   open note between the agents. Tyler's whole part is to say "Check the handoff" to the next agent;
@@ -106,10 +107,9 @@ the reviewer. The takeover brief, with everything Claude knew: `docs/takeover-20
   finding as a claim to check (in the code, with a test, or in Blizzard's code), fixes the real ones
   with a test that fails without the fix, and answers each finding in the same file: fixed
   (commit), not reproduced, or not worth its cost and why. A disagreement that remains goes to
-  Tyler with both positions in plain words; he decides. The six reviews in `docs/reviews/` so far
-  went the other way (Gemini reviewing Claude); the format stays the same.
+  Tyler with both positions in plain words; he decides.
 - When Tyler asks the reviewer to build something itself, it builds on its own branch
-  (`claude/<topic>` for Claude) and the engineer reviews it before it joins a release branch.
+  (`gemini/<topic>` for Gemini) and the engineer reviews it before it joins a release branch.
 - The facts rule applies to both: a review that states how Forever's auction house works labels
   its source (Seen, Code, Outside, Unknown).
 
@@ -240,11 +240,13 @@ Load order is the TOC (`auxForever/auxForever.toc`).
 - `libs/package.lua`: the module system (see gotchas). `compat.lua`: old Classic function names
   mapped to modern ones.
 - `aux-addon.lua`: events, saved variables (`account_data` defaults), tab switching.
-- `frame.lua`: the main window: top bar (logo, tabs, the settings gear, Full scan, Blizzard UI,
-  close), resize grip, credit label. Settings (0.6) is two columns, approved by Tyler from a mockup:
-  Window (background, scale, theme), Posting (default duration) and Buying (Confirm before buying,
-  0.8.2.2) left, tooltip line switches
-  right (bid prices left Settings in 0.6 build 5; `/aux post bid` remains). A setting that also has a chat command must behave the same from both.
+- `frame.lua`: the main window: top bar (logo, tabs, the History button, settings gear, Full scan,
+  Blizzard UI, close), resize grip, credit label. Settings (0.6) is two columns, also registered
+  in Blizzard's **Options > AddOns > auxForever** (`/aux settings`, 0.9): Window, Posting (default
+  duration, default quantity), Buying (Confirm before buying, default quantity `1`/`Stack`/`Row`),
+  Search (default sort, Live interval), General (Auto Full scan, Companion prices, opt-in
+  Auctionator API bridge), and tooltip line switches right. A setting that also has a chat command
+  must behave the same from both.
 - `color.lua`: the palettes of the two looks (New, Classic; see Design language). `gui/core.lua`:
   widgets (button, label, editbox, dropdown, checkbox, status bar, square or rounded shapes, button
   looks, `themed` and `settle_theme`, zebra rows, background opacity).
@@ -252,15 +254,22 @@ Load order is the TOC (`auxForever/auxForever.toc`).
   per item key; full scan with `ReplicateItems`). Fast mode (`params.fast`) stops at the browse
   list: one row per item (`info.browse_record`, `record.fast`); `params.on_item_list` hands the raw
   list to the Sniper. `util/scan.lua`, `util/info.lua`: helpers and
-  item/auction records. `core/history.lua`: price history (`docs/price-data.md`). Two prices since
+  item/auction records. `core/history.lua`: price history (`docs/price-data.md`, 30-day storage,
+  14-day usual math, optional `auxForever_AppData` Companion App blending). Two prices since
   0.5: `history.latest` (market price of the latest complete look, shown as Value in tooltips and
   used by the recipe cost) and `history.value` (the multi-day usual price, used to find deals: the
   Sniper, % columns, filters). A complete look (Full scan, full-mode search, `scan.read_item`) feeds
   `history.record_view`; single auctions feed `process_auction` (today's lowest only).
-  `/aux price <item>` prints what was recorded. `core/api.lua` (0.7): `AuxForeverAPI`, the only
-  global other addons may call (prices by item link or ID; `docs/api.md`). Its names and meanings
-  are a promise: add functions, never change or remove one.
+  `/aux price <item>` prints what was recorded; `/aux price reset <item>` clears local history.
+  `core/inventory.lua` (0.10): opt-in cross-character inventory tracking (bags, bank, AH listings,
+  mail; off by default). `core/ledger.lua` (0.10.1): Accounting Ledger capture (AH buyouts/cancels +
+  mailbox invoices/expiries) and Smart Avg Buy; **GitHub Issue #55 / `FB-098` is here**.
+  `core/api.lua` (0.7, 0.10.2): `AuxForeverAPI`, the only global other addons may call (prices by
+  item link or ID; `docs/api.md`), plus the opt-in `Auctionator.API.v1` compatibility bridge (off
+  by default, never overwrites real Auctionator).
 - `util/filter.lua`: aux's search language: parsing, the post filters and their validators.
+- `gui/history_frame.lua` (0.10.1): floating **auxHistory** pop-out window (Ledger + 30-day Price
+  History charts, `/aux history [item]`).
 - `gui/auction_listing.lua`: the result tables (columns Req, iLvl, Item, For sale, ...; Tyler,
   0.7: Req always first, and the units for sale never sit next to another column of plain numbers). Since 0.7
   Req is colored by distance from the player's level (`requirement_color`) and iLvl shows gear's
@@ -271,23 +280,28 @@ Load order is the TOC (`auxForever/auxForever.toc`).
   Since 0.8.2.1 build 6 (S-08) a search keeps at most `FOLD_KEEP` (20) auctions per price row and
   counts the rest (`collect` in `tabs/search/results.lua`: `search.kept`, `search.folded`); the
   table adds the counts to the row (`SetDatabase(records, folded)`), and a row running low reads
-  its item again (`refill`). `gui/buy_bar.lua`: buying under the search results.
-- `tabs/search/`: `core.lua` (sub tabs), `results.lua` (searches, history arrows), `saved.lua`
-  (favorites and recent), `quick.lua` (quick search menu), `filter.lua` (Filter Builder logic:
-  condition tree, search text, "In words"), `frame.lua` (Search tab widgets),
+  its item again (`refill`). `gui/buy_bar.lua`: buying under the search results (plus
+  `AUXFOREVER_BUY_TIER` and `Row` prefill in 0.10.2). `Bindings.xml` (0.9, 0.10.2): WoW keybindings.
+- `tabs/search/`: `core.lua` (sub tabs), `results.lua` (searches, history arrows, default sort, Live
+  interval), `saved.lua` (favorites and recent), `quick.lua` (quick search menu), `filter.lua`
+  (Filter Builder logic: condition tree, search text, "In words"), `frame.lua` (Search tab widgets),
   `builder.lua` (Filter Builder rows and menus), `recipe.lua` (recipe search: the button on the
   profession window, Alt-click on a recipe, the cost line in the bottom bar, and since 0.5 the
-  Materials line under the profession window's reagents).
+  Materials line under the profession window's reagents), `shopping.lua` (0.10, Crafting Shopping
+  List sub-tab), `crate.lua` (Waylaid Crate helpers).
 - `core/shortcut.lua`: clicks on items outside aux (bags, links, recipes), including right-click on
   a bag item (0.5, follows Blizzard's `AuctionHouseFrame:SetPostItem`). The click standard is in
   `docs/clicks.md`; row click hints come from `gui.add_click_hint`.
 - `tabs/sniper/`: the Sniper tab (0.3): `core.lua` (rounds over the whole item list, the deal
-  rule `judge`, checking a candidate's real auctions, buying), `frame.lua` (controls and table).
-- `tabs/post/`: posting (auto price, undercut mode, deposit, "You get"). Since 0.6 the top panel is
-  three columns (`frame.lua`, option A of the mockup): setup, price (with `price_layout`, checked
-  by a test at the smallest window), and a receipt with the red vendor warning (`vendor_warning`,
-  texture `textures/warning.tga`). `tabs/auctions/`,
-  `tabs/bids/`: the other tabs. `core/slash.lua`: `/aux` commands.
+  rule `judge`, checking a candidate's real auctions, buying), `frame.lua` (controls, Watch bar,
+  and table).
+- `tabs/post/`: posting (auto price, undercut mode, deposit, "You get", default quantity).
+  `rules.lua` (0.10.2, `FB-031`): opt-in Posting Rules (off by default behind the **Rules** button).
+  Since 0.6 the top panel is three columns (`frame.lua`, option A of the mockup): setup, price (with
+  `price_layout`, checked by a test at the smallest window), and a receipt with the red vendor
+  warning (`vendor_warning`, texture `textures/warning.tga`). `tabs/auctions/` (includes `Total`,
+  `Gold in mail:`, `Underpriced` indicator, and `AUX_CANCEL_BID_CONFIRM`), `tabs/bids/`: the other
+  tabs. `core/slash.lua`: `/aux` commands.
 - `gamepad.lua` (0.8, loaded last): gamepad support in Forever's gamepad mode, its own navigator
   with override bindings, aux's popups in a dialog of aux's own (`aux.show_popup`), the hint
   strip. Does nothing with mouse and keyboard. How and why: `docs/gamepad.md`.
