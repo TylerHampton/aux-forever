@@ -1,5 +1,6 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>auxForever Test Run</title>
+<meta name="claude:search" content="An in-game test checklist for one build of the auxForever addon. Each step is a card with what to do and what to expect, Pass, Fail and Skip buttons, a note box and screenshots, under a progress bar. Dark slate look with an amber accent. Also called a test run, QA checklist or test page.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -105,7 +106,7 @@ footer.end { margin-top: 34px; }
 
 <header class="top">
   <div class="wrap">
-    <div class="brand"><b>aux</b>Forever test run<small>0.8.2.2 build 2: a faster Sniper and Live</small></div>
+    <div class="brand"><b>aux</b>Forever test run<small>0.10.2 build 2: Ledger fix, Posting Rules, new settings</small></div>
     <div class="progress" aria-label="Progress">
       <div class="bar" aria-hidden="true"><span class="p" id="barP"></span><span class="f" id="barF"></span><span class="s" id="barS"></span></div>
       <div class="counts" id="counts"><strong>0</strong> of 0 done</div>
@@ -115,8 +116,9 @@ footer.end { margin-top: 34px; }
 
 <main class="wrap">
   <div class="intro">
-    <p>Install <strong>auxForever-0.8.2.2-build2.zip</strong> (replace the auxForever folder in your AddOns folder). <code>/reload</code> is enough. Use the New theme.</p>
-    <p>Five steps, about ten minutes, most of it letting the Sniper run. Step 3 buys one Linen Cloth.</p>
+    <p>Install <strong>auxForever-0.10.2-build2.zip</strong> (replace the auxForever folder in your AddOns folder). <strong>Close WoW completely and start it again</strong>; <code>/reload</code> is not enough this time. Use the New theme.</p>
+    <p>21 steps. The first two buy something cheap, so its mail can arrive while you do the rest.</p>
+    <p>If BugSack shows an error, paste its text into the note of the step you were on.</p>
     <p>Go top to bottom in game. Press <strong>Pass</strong>, <strong>Fail</strong> or <strong>Skip</strong>; a note or a screenshot alone is enough. Add a screenshot with the button or paste one (Ctrl+V) while the note box is selected.</p>
     <p>Everything saves by itself as you go. Claude reads it from here, so you only need to say "done" in the chat.</p>
   </div>
@@ -140,54 +142,161 @@ footer.end { margin-top: 34px; }
 <script>
 // The steps: what to do (how) and what you should see (expect). Ids are the keys the answers are
 // stored under, so Claude can read each one.
-var BUILD = "0-8-2-2-build-2";
+var BUILD = "0-10-2-build-2";
 var AREAS = [
   {
-    "name": "Sniper",
+    "name": "Start: two purchases",
     "steps": [
       {
-        "id": "round-time",
-        "title": "How long a Sniper round takes now",
+        "id": "buy-blizzard",
+        "title": "Buy several stacks in Blizzard's window",
         "ask": true,
-        "how": "Sniper tab: click Start and let it run until the line under Start says \"round 4\" or more. The first round after logging in or after a Full scan is the longest, so wait past it.",
-        "expect": "Copy that line into the note, for example \"round 4, 9,812 items in 11.3s\"."
+        "how": "At the auction house, click Blizzard UI at the top of aux. In Blizzard's window buy more than one full stack of a cheap trade good in a single purchase. Example: if Linen Cloth stacks to 20 in your bags, buy 60. Leave the mail alone for now; the Mailbox steps near the end use it.",
+        "expect": "Write the item, how many you bought and the total price in the note, for example \"60 Linen Cloth, 60s\"."
       },
       {
-        "id": "deals-still",
-        "title": "The Sniper still finds deals",
-        "how": "Leave the Sniper running for a few minutes. If a deal shows up, click it.",
-        "expect": "When you click a deal, the bar under the table offers it with Buy. You don't need to buy anything. In the note: did any deal show up? Skip if none did."
+        "id": "buy-aux",
+        "title": "Buy several stacks in aux",
+        "ask": true,
+        "how": "Go back to aux. On the Search tab, search a different cheap trade good, type a quantity of more than one full stack in the buy bar, and buy it in one purchase. Example: 40 Rough Stone.",
+        "expect": "Write the item, how many and the total price in the note."
       }
     ]
   },
   {
-    "name": "Live and buying",
+    "name": "Posting Rules (Post tab, nothing needs to be posted)",
     "steps": [
       {
-        "id": "live-2s",
-        "title": "Live updates every 2 seconds",
-        "how": "Search tab: search the item below, then click Live. Watch the Live button for a few rounds, then click Live again to stop.",
+        "id": "rules-off",
+        "title": "Rules start switched off",
+        "how": "Click the Post tab, then click an item in the list on the left that you have posted or scanned before.",
+        "expect": "The button at the bottom of the middle column says \"Rules: Off\". The price table has no FLOOR, NORMAL or CEILING rows."
+      },
+      {
+        "id": "typed-price",
+        "title": "Your typed price stays",
+        "how": "Type your own price for that item. Click \"Rules: Off\", click into the Floor box, change nothing, then click Done.",
+        "expect": "The price you typed is still there."
+      },
+      {
+        "id": "rules-on",
+        "title": "The price ladder appears",
+        "how": "Click \"Rules: Off\" again, turn on \"Use posting rules\", then click Done. Click an item whose \"% of usual\" column shows percentages.",
+        "expect": "The price table now has FLOOR, NORMAL and CEILING rows, and one row says YOUR POST. A screenshot of the whole Post tab helps here, since this screen has never been seen in game."
+      },
+      {
+        "id": "normal-row",
+        "title": "Click NORMAL, then click it again",
+        "how": "Click the NORMAL row in the price table, look at the price, then click the same row a second time.",
+        "expect": "First click: the row stays highlighted and the price changes to it. Second click: the price goes back to what it was before."
+      },
+      {
+        "id": "skip",
+        "title": "The below-floor warning and Skip",
+        "how": "Click the Rules button. Click \"If lower: Floor\" until it says \"If lower: Warn & Skip\". Type 900 in the Floor box, press Enter and click Done. When you have seen the warning, click its Skip button.",
+        "expect": "An orange \"Below 900% floor\" line with a Skip button appears, and the Post button still works. Skip moves to another item. If a red vendor warning shows instead, try another item."
+      },
+      {
+        "id": "rules-reset",
+        "title": "Reset and switch off",
+        "how": "Click the Rules button, click Reset, turn off \"Use posting rules\", then click Done.",
+        "expect": "The button says \"Rules: Off\" and the FLOOR, NORMAL and CEILING rows are gone."
+      }
+    ]
+  },
+  {
+    "name": "Settings (the gear button)",
+    "steps": [
+      {
+        "id": "settings-fit",
+        "title": "Everything fits in the Settings window",
+        "how": "Click the gear button. Look over the left column from top to bottom, and add a screenshot.",
+        "expect": "No text or buttons overlap or run out of the window. The last row on the left is \"Auctionator API bridge\"."
+      },
+      {
+        "id": "post-quantity",
+        "title": "Post starts at one stack",
+        "how": "Under POSTING, set Default quantity to Stack. On the Post tab, click an item you have more than one stack of. Set it back to All afterwards if you prefer that.",
+        "expect": "The quantity starts at one full stack instead of everything you have."
+      },
+      {
+        "id": "buy-row",
+        "title": "Row fills in the quantity",
+        "how": "Under BUYING, set Default quantity to Row. On Search, search the item below and click the second cheapest price. Don't buy. Set it back to 1 afterwards if you prefer that.",
         "cmd": "linen cloth/exact",
-        "expect": "After the first round the button counts \"Live 2s\", \"Live 1s\", then \"Updating\", over and over (it counted from 5s before)."
+        "expect": "The quantity in the buy bar is the \"For sale\" numbers of the two cheapest prices added together."
       },
       {
-        "id": "rest-half",
-        "title": "Half a second rest after buying",
-        "how": "Click the cheapest Linen Cloth row, keep 1 picked, click Buy and then at once click it again.",
-        "expect": "The bar says \"Bought 1 × Linen Cloth\", the button looks faded only very briefly, and chat shows one \"You won an auction for Linen Cloth (x1)\" line."
+        "id": "tier-key",
+        "title": "The \"buy all\" key waits for Confirm",
+        "how": "Turn on \"Confirm before buying\" in Settings. In the game's Options, Keybindings, auxForever, give \"Buy all in selected price tier\" a key. On Search, click the cheapest price of a trade good you can afford all of, then press the key. Click Cancel afterwards.",
+        "expect": "The button changes to Confirm with a price, and nothing is bought."
+      },
+      {
+        "id": "default-sort",
+        "title": "New searches open sorted by buyout",
+        "how": "Under SEARCH in Settings, click the Default sort button until it says Buyout. Then run a new search for \"linen\".",
+        "expect": "The cheapest buyout is on top."
+      },
+      {
+        "id": "live-1s",
+        "title": "Live at 1 second",
+        "how": "Under SEARCH in Settings, set Live interval to 1s. Search one item, click Live, watch the button for a few rounds, then click Live again to stop.",
+        "expect": "The button goes back and forth between \"Live 1s\" and \"Updating\". It never shows \"0.0s\"."
+      },
+      {
+        "id": "classic",
+        "title": "A quick look at Classic",
+        "how": "In Settings set Theme to Classic and click \"Reload now\". Open each tab once, and open the Rules panel on the Post tab. Then switch back to New the same way.",
+        "expect": "All text is readable and nothing is in the wrong colors."
       }
     ]
   },
   {
-    "name": "One measurement",
+    "name": "Mailbox (once both purchases have arrived)",
     "steps": [
       {
-        "id": "debug-list",
-        "title": "How big the whole auction house list is",
+        "id": "mail-invoice",
+        "title": "A picture of the mail before you touch it",
         "ask": true,
-        "how": "Type the command below in chat.",
-        "cmd": "/aux debug list",
-        "expect": "Copy the line it prints into the note (\"Item list of the whole auction house: ... items in ...\"). This one counts gray items too, so together with step 1 it shows how much leaving grays out saved."
+        "how": "Open the mail of the purchase you made in Blizzard's window. Don't take anything out yet.",
+        "expect": "Add a screenshot of the open mail. It shows how the game counts a purchase of several stacks, which I have only read in Blizzard's code."
+      },
+      {
+        "id": "ledger-reopen",
+        "title": "One purchase, one row",
+        "how": "Take one stack out of that mail and close the mailbox. Open the mailbox again and take the other stacks out one by one. Then type the command below.",
+        "cmd": "/aux history",
+        "expect": "The Ledger has one new row for that purchase, with the full quantity and the total from step 1. Not one row per stack."
+      },
+      {
+        "id": "ledger-aux",
+        "title": "The aux purchase is one row too",
+        "how": "Take the stacks of your aux purchase out of its mail one by one, then look at the Ledger again.",
+        "expect": "One row for that purchase, with the full quantity and the total from step 2."
+      }
+    ]
+  },
+  {
+    "name": "If you have it (Skip is fine)",
+    "steps": [
+      {
+        "id": "underpriced",
+        "title": "Auctions priced far below the next seller",
+        "how": "On the Auctions tab, click \"Check prices\". This needs an auction of yours that is the cheapest, where the next seller asks at least 20% more than you. Skip if you have none.",
+        "expect": "Such an auction says \"Lowest (+... to next)\" in its status."
+      },
+      {
+        "id": "bridge",
+        "title": "Addons that ask for Auctionator",
+        "how": "Only if you use one, such as BagPad Forever, without Auctionator itself: turn on \"Auctionator API bridge\" in Settings and type /reload.",
+        "expect": "That addon shows prices."
+      },
+      {
+        "id": "cancel-bid",
+        "title": "Cancelling an auction that has a bid",
+        "how": "Only if one of your auctions has a bid on it: select it on the Auctions tab and click Cancel.",
+        "expect": "A window asks you to confirm first. You can say no there."
       }
     ]
   }

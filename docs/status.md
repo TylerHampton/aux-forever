@@ -8,8 +8,8 @@ build-by-build log are there).
 
 ## Start here (next session)
 
-**Current build: `0.10.2 build 2` (Claude Code, 2026-12-21), waiting for Tyler's test (`TESTING.md`, 16
-steps, full game restart):**
+**Current build: `0.10.2 build 2` (Claude Code, 2026-12-21), waiting for Tyler's test (21 steps on the test
+page, build id `0-10-2-build-2`, same steps in `TESTING.md`; full game restart):**
 - Everything in build 1 (below), which was never tested in game and is replaced by this build.
 - **FB-098 fixed (`core/ledger.lua`):** a mail is one purchase however many stacks it holds, also across
   visits to the mailbox; look-alike mails (three sales at one price) no longer count as one. How:
@@ -96,7 +96,7 @@ tag `v0.9`, CurseForge Beta `9747981`).
   Sniper on Forever and sleeps 30s between buyout passes), standalone Full Scan (TSM disables
   `ReplicateItems` on Forever), and planned Neutral AH (TSM has zero Neutral AH or 15% cut logic).
 
-**Takeover history:** `2026-11-19` Claude to Gemini Neon (`docs/takeover-2026-11.md`, `H-012` closed); `2026-12-21` Gemini Neon back to Claude Code Opus 5.6 (`docs/takeover-2026-12.md`, `H-014` closed). Claude's old claude.ai test page stays retired (saved answers in `docs/test-results/test-page-results.md`).
+**Takeover history:** `2026-11-19` Claude to Gemini Neon (`docs/takeover-2026-11.md`, `H-012` closed); `2026-12-21` Gemini Neon back to Claude Code Opus 5.6 (`docs/takeover-2026-12.md`, `H-014` closed). Claude's claude.ai test page is in use again since 2026-12-21 (older answers in `docs/test-results/test-page-results.md`).
 
 **Saved for later (Tyler, 2026-11-16: "Just save the test for a later date :) and we will monitor
 feedback"):** the in-game check of buying through a row of many sellers (S-08; build 7 step 3,
@@ -120,6 +120,6 @@ Protection" tooltips (FB-045, not tried).
 
 **Roles (Tyler, 2026-12-21):** Claude Code (Opus 5.6) is the primary engineer; Gemini Neon gives second opinions in `docs/reviews/` (`AGENTS.md`, "Roles"). Agents talk through `docs/handoff.md`; Tyler only says "Check the handoff". Nothing is open in `docs/handoff.md`.
 
-**How Tyler tests:** from `TESTING.md` ("Current build"): he runs the steps and answers in the chat with Pass or Fail, notes and screenshots; the engineer writes them under the build as "Results". He often sends screenshots without saying Pass or Fail (judge from the picture). He screenshots with Win+Shift+S, which holds Shift (since 0.9, tooltips show the full stack by default and Shift shows 1 item). Zips are `auxForever-<version>-build<n>.zip`; always say whether `/reload` is enough. (Until 2026-11-19 Claude used a claude.ai test page; its answers are in `docs/test-results/test-page-results.md`.)
+**How Tyler tests:** on Claude's test page (https://claude.ai/artifact/LUCZVgJV27irizAyKHTjhJ, back since 2026-12-21; how it works: `CLAUDE.md`), which holds the same steps as `TESTING.md` ("Current build"): he marks Pass or Fail with notes and screenshots there, or answers in the chat; the engineer writes them under the build as "Results". He often sends screenshots without saying Pass or Fail (judge from the picture). He screenshots with Win+Shift+S, which holds Shift (since 0.9, tooltips show the full stack by default and Shift shows 1 item). Zips are `auxForever-<version>-build<n>.zip`; always say whether `/reload` is enough.
 
 **Where the rest is:** 2026-12-21 handover back to Opus 5.6 in `docs/takeover-2026-12.md`, 2026-11-19 handover background in `docs/takeover-2026-11.md`, plans in `docs/roadmap.md`, Point Blank Sniper research in `docs/sniper-research-pointblanksniper.md`, TSM 4.15 & Desktop App research in `docs/tsm-research-4.15.md`, player feedback in `docs/feedback.md`, facts about Forever's auction house in `docs/forever-auction-house.md`, older status notes in `docs/status-history.md`.

@@ -203,9 +203,9 @@ cd .. && lua5.1 tests/lint_globals.lua  # must end with: lint: 0 unknown names
   call an edit box's `change(self, true)` yourself. Reach a module's internals in a test with
   `loadstring("select(2, ...) 'aux.tabs.search'; return _M")('auxForever', addon)`.
 - Tests cannot show layout or how the game reacts. Add the in-game checks for each change to
-  `TESTING.md` ("Current build") so Tyler can verify. He runs them in game and answers in the chat
+  `TESTING.md` ("Current build") so Tyler can verify. He runs them in game and answers on Claude's test page (see `CLAUDE.md`) or in the chat
   with Pass or Fail per step, notes and screenshots; the engineer writes them under the build
-  ("Results") in `TESTING.md`. (Until 2026-11-19 Claude made a claude.ai test page per build; its
+  ("Results") in `TESTING.md`. (The claude.ai test page per build was used until 2026-11-19 and again from 2026-12-21; its older
   saved answers are exported in `docs/test-results/test-page-results.md`.)
 - Write each step so Tyler can follow it without guessing (Tyler, 2026-11-08, on a step that said
   "Hover that line. Under the total: '<item> sells for' ...": "It was very unclear what you were

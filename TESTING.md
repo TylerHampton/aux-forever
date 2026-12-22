@@ -1,10 +1,10 @@
 # Testing auxForever in game
 
-Each test build has its steps under "Current build" below. Tyler runs them in game and answers in
-the chat: Pass or Fail for each step by its number, a note where something looked wrong, and
-screenshots. The engineer (Claude Code since 2026-12-21) writes the answers under the build as
-"Results". Until 2026-11-19 Claude made a claude.ai test page per build; everything those pages
-saved is exported in `docs/test-results/test-page-results.md`.
+Each test build has its steps under "Current build" below. Tyler runs them in game and answers on
+Claude's test page (back since 2026-12-21, at his request) or in the chat: Pass or Fail for each
+step, a note where something looked wrong, and screenshots. The engineer (Claude Code since
+2026-12-21) writes the answers under the build as "Results". What the page saved up to 2026-11-19
+is exported in `docs/test-results/test-page-results.md`.
 
 If BugSack shows an error at any point, copy its full text into that step's note.
 
@@ -17,56 +17,98 @@ small faults in Posting Rules and the Live countdown are fixed. The rest is buil
 Zip: `auxForever-0.10.2-build2.zip`. **Full game restart required** (close WoW completely, replace the
 `auxForever` folder, start WoW).
 
-The Ledger (needs a mail with at least two stacks of one item):
+Test page (private to Tyler, build id `0-10-2-build-2`): https://claude.ai/artifact/LUCZVgJV27irizAyKHTjhJ.
+The same steps, with the same numbers:
 
-- [ ] 1. Buy more than one full stack of a cheap trade good, all in one purchase, in **Blizzard's**
-      auction window (the **Blizzard UI** button). Example: 60 of something that stacks to 20. When the
-      mail arrives, open it and send a screenshot **before** taking anything out.
-- [ ] 2. Click **one** stack to take it out, then close the mailbox. Open the mailbox again and take the
-      other stacks one by one. Type `/aux history`. The Ledger shows **one** new row for that purchase,
-      with the full quantity and the price you paid, not one row per stack.
-- [ ] 3. Do the same purchase in **aux** and take the stacks out one by one. The Ledger again shows one
-      row for it.
+Start with two purchases:
 
-Posting Rules (on the **Post** tab; nothing needs to be posted):
+- [ ] 1. **Buy several stacks in Blizzard's window.** At the auction house, click Blizzard UI at the
+      top of aux. In Blizzard's window buy more than one full stack of a cheap trade good in a
+      single purchase. Example: if Linen Cloth stacks to 20 in your bags, buy 60. Leave the mail
+      alone for now; the Mailbox steps near the end use it. Expect: Write the item, how many you
+      bought and the total price in the note, for example "60 Linen Cloth, 60s".
+- [ ] 2. **Buy several stacks in aux.** Go back to aux. On the Search tab, search a different cheap
+      trade good, type a quantity of more than one full stack in the buy bar, and buy it in one
+      purchase. Example: 40 Rough Stone. Expect: Write the item, how many and the total price in the
+      note.
 
-- [ ] 4. Click an item in the list on the left. The button at the bottom of the middle column says
-      **Rules: Off** and the price table has no FLOOR, NORMAL or CEILING rows.
-- [ ] 5. Type your own price for that item. Click **Rules: Off**, click into the **Floor** box, then click
-      **Done**. Your price is still there.
-- [ ] 6. Click **Rules: Off** and turn on **Use posting rules**, then click **Done**. Pick an item you have
-      a usual price for (the "% of usual" column shows numbers). The table now has FLOOR, NORMAL and
-      CEILING rows, and one row says YOUR POST.
-- [ ] 7. Click the **NORMAL** row. It stays highlighted and the price changes to it. Click it again: the
-      highlight goes and the price goes back to what the rule picked.
-- [ ] 8. Open the Rules panel, click **If lower: Floor** until it says **If lower: Warn & Skip**, and type
-      `900` in the **Floor** box and press Enter. An orange "Below 900% floor" line with a **Skip** button appears, and
-      **Post** can still be clicked. Click **Skip**: the next item is selected.
-- [ ] 9. In the Rules panel click **Reset**, then turn **Use posting rules** off.
+Posting Rules (Post tab, nothing needs to be posted):
+
+- [ ] 3. **Rules start switched off.** Click the Post tab, then click an item in the list on the
+      left that you have posted or scanned before. Expect: The button at the bottom of the middle
+      column says "Rules: Off". The price table has no FLOOR, NORMAL or CEILING rows.
+- [ ] 4. **Your typed price stays.** Type your own price for that item. Click "Rules: Off", click
+      into the Floor box, change nothing, then click Done. Expect: The price you typed is still
+      there.
+- [ ] 5. **The price ladder appears.** Click "Rules: Off" again, turn on "Use posting rules", then
+      click Done. Click an item whose "% of usual" column shows percentages. Expect: The price table
+      now has FLOOR, NORMAL and CEILING rows, and one row says YOUR POST. A screenshot of the whole
+      Post tab helps here, since this screen has never been seen in game.
+- [ ] 6. **Click NORMAL, then click it again.** Click the NORMAL row in the price table, look at the
+      price, then click the same row a second time. Expect: First click: the row stays highlighted
+      and the price changes to it. Second click: the price goes back to what it was before.
+- [ ] 7. **The below-floor warning and Skip.** Click the Rules button. Click "If lower: Floor" until
+      it says "If lower: Warn & Skip". Type 900 in the Floor box, press Enter and click Done. When
+      you have seen the warning, click its Skip button. Expect: An orange "Below 900% floor" line
+      with a Skip button appears, and the Post button still works. Skip moves to another item. If a
+      red vendor warning shows instead, try another item.
+- [ ] 8. **Reset and switch off.** Click the Rules button, click Reset, turn off "Use posting
+      rules", then click Done. Expect: The button says "Rules: Off" and the FLOOR, NORMAL and
+      CEILING rows are gone.
 
 Settings (the gear button):
 
-- [ ] 10. Under POSTING, set **Default quantity** to **Stack**. On the Post tab, click an item you have more
-      than one stack of. The quantity starts at one stack. Set it back to **All** if you prefer.
-- [ ] 11. Under BUYING, set **Default quantity** to **Row**. Search a trade good and click the second
-      cheapest price. The buy bar's quantity is all units at the two cheapest prices together. Do not
-      buy. Set it back to **1** if you prefer.
-- [ ] 12. Turn on **Confirm before buying**. In the game's Options, Keybindings, auxForever, give **Buy all
-      in selected price tier** a key. Click the cheapest price of a trade good on Search and press the
-      key. The button says **Confirm** with the total, and nothing is bought yet. Press Cancel.
-- [ ] 13. Under SEARCH, click the **Default sort** button until it says **Buyout**. A new search opens with
-      the cheapest buyout on top.
-- [ ] 14. Under SEARCH, set **Live interval** to **1s**. Search one item and click **Live**. The countdown on
-      the button ends at "0s" (not "0.0s") and the results keep updating.
+- [ ] 9. **Everything fits in the Settings window.** Click the gear button. Look over the left
+      column from top to bottom, and add a screenshot. Expect: No text or buttons overlap or run out
+      of the window. The last row on the left is "Auctionator API bridge".
+- [ ] 10. **Post starts at one stack.** Under POSTING, set Default quantity to Stack. On the Post
+      tab, click an item you have more than one stack of. Set it back to All afterwards if you
+      prefer that. Expect: The quantity starts at one full stack instead of everything you have.
+- [ ] 11. **Row fills in the quantity.** Under BUYING, set Default quantity to Row. On Search,
+      search the item below and click the second cheapest price. Don't buy. Set it back to 1
+      afterwards if you prefer that. `linen cloth/exact` Expect: The quantity in the buy bar is the
+      "For sale" numbers of the two cheapest prices added together.
+- [ ] 12. **The "buy all" key waits for Confirm.** Turn on "Confirm before buying" in Settings. In
+      the game's Options, Keybindings, auxForever, give "Buy all in selected price tier" a key. On
+      Search, click the cheapest price of a trade good you can afford all of, then press the key.
+      Click Cancel afterwards. Expect: The button changes to Confirm with a price, and nothing is
+      bought.
+- [ ] 13. **New searches open sorted by buyout.** Under SEARCH in Settings, click the Default sort
+      button until it says Buyout. Then run a new search for "linen". Expect: The cheapest buyout is
+      on top.
+- [ ] 14. **Live at 1 second.** Under SEARCH in Settings, set Live interval to 1s. Search one item,
+      click Live, watch the button for a few rounds, then click Live again to stop. Expect: The
+      button goes back and forth between "Live 1s" and "Updating". It never shows "0.0s".
+- [ ] 15. **A quick look at Classic.** In Settings set Theme to Classic and click "Reload now". Open
+      each tab once, and open the Rules panel on the Post tab. Then switch back to New the same way.
+      Expect: All text is readable and nothing is in the wrong colors.
 
-The rest:
+Mailbox (once both purchases have arrived):
 
-- [ ] 15. On the **Auctions** tab, click **Check prices**. An auction of yours far below the next seller says
-      "Lowest (+... to next)". Skip this step if you have no such auction.
-- [ ] 16. If you use an addon that asks for Auctionator (BagPad Forever, for example): turn on **Auctionator
-      API bridge** in Settings and `/reload`. That addon shows prices. Otherwise skip this step.
+- [ ] 16. **A picture of the mail before you touch it.** Open the mail of the purchase you made in
+      Blizzard's window. Don't take anything out yet. Expect: Add a screenshot of the open mail. It
+      shows how the game counts a purchase of several stacks, which I have only read in Blizzard's
+      code.
+- [ ] 17. **One purchase, one row.** Take one stack out of that mail and close the mailbox. Open the
+      mailbox again and take the other stacks out one by one. Then type the command below. `/aux
+      history` Expect: The Ledger has one new row for that purchase, with the full quantity and the
+      total from step 1. Not one row per stack.
+- [ ] 18. **The aux purchase is one row too.** Take the stacks of your aux purchase out of its mail
+      one by one, then look at the Ledger again. Expect: One row for that purchase, with the full
+      quantity and the total from step 2.
 
-Not in the list: cancelling an auction that has a bid now asks first. Say so if you see it.
+If you have it (Skip is fine):
+
+- [ ] 19. **Auctions priced far below the next seller.** On the Auctions tab, click "Check prices".
+      This needs an auction of yours that is the cheapest, where the next seller asks at least 20%
+      more than you. Skip if you have none. Expect: Such an auction says "Lowest (+... to next)" in
+      its status.
+- [ ] 20. **Addons that ask for Auctionator.** Only if you use one, such as BagPad Forever, without
+      Auctionator itself: turn on "Auctionator API bridge" in Settings and type /reload. Expect:
+      That addon shows prices.
+- [ ] 21. **Cancelling an auction that has a bid.** Only if one of your auctions has a bid on it:
+      select it on the Auctions tab and click Cancel. Expect: A window asks you to confirm first.
+      You can say no there.
 
 ## 0.10.2 build 1 (2026-12-12, replaced by build 2 before it was tested)
 
