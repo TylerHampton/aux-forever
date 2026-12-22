@@ -4462,7 +4462,23 @@ Recorder's notes:
 - Root cause in `auxForever/core/ledger.lua`: `snapshot_mail()` (lines 731-765) sums remaining attached slots into `attached_qty` and puts `qty` inside the fingerprint `fp = 'B|' .. tostring(subject or '') .. '|' .. tostring(total) .. '|' .. tostring(qty) .. '|' .. days_key` (line 757). When a single AH mail holds 3 stacks (60 -> 40 -> 20 as each attachment is looted via `TakeInboxItem` or `AutoLootMailItem`), `attached_qty` shrinks after each stack is removed while `GetInboxInvoiceInfo`'s `bid`/`buyout` (`total`) stays the full 60s. That changes `fp` on every stack take, bypassing `session_recorded[snap.fp]` (lines 813, 837) and missing `consume_pending_buy` qty matching for the partial-remainder takes, recording 60, 40, and 20 each at the full 60s total.
 - Line 800 also includes `itemCount` in `fp` for expired/cancelled multi-stack mail (`E`/`C`), which likely shares the same multi-attachment fingerprint hazard and should be checked alongside `B`.
 
-Unknowns: none required to fix the fingerprint / deduplication logic; confirm in game with a 2-stack or 3-stack AH mail after fixing.
+- Checked 2026-12-21 (Claude Code), with the test stubs: one 60-unit mail in 3 stacks, taken one by
+  one, gives exactly the player's three rows (60, 40 and 20, each at 60s), whether it was bought in
+  aux or in Blizzard's window. One expired mail of 3 stacks counts as 3 expired; the cancelled path
+  uses the same fingerprint.
+- Taking `qty` and `itemCount` out of the fingerprint is not enough: (1) the list of recorded mails
+  is wiped on `MAIL_SHOW` and `MAIL_CLOSED`, so taking one stack, closing the mailbox and coming
+  back records the mail again; (2) the fingerprint holds the days left in steps of about 86 seconds,
+  so if the game updates that number while the mailbox is open **[Unknown]**, a later stack looks
+  like a new mail; (3) a later stack can use up the pending entry of another purchase of the same
+  item (`consume_pending_buy` accepts any quantity), which then hides a real one.
+- Direction for the fix: a buyer invoice carries the number of units bought (`count`, the 11th value
+  of `GetInboxInvoiceInfo`; `MailFrame.lua` shows it as "item (count)") **[Code]**. Fewer units
+  attached than that means the mail was already started and recorded. Remember started mails across
+  visits by their expiry time with some slack. Not known: whether `count` covers the whole purchase
+  when it is split over several mails **[Unknown]**.
+
+Unknowns: the two marked above; confirm in game with a 2-stack or 3-stack AH mail after fixing.
 
 ## Before this log
 

@@ -5,7 +5,7 @@ reviewer). Tyler carries them with one sentence, nothing else:
 
 > **"Check the handoff."**
 
-Active branch: `gemini/0.10.2` (`0.10.2 build 1` + `2026-12-21` handover to Opus 5.6; `aux-forever-companion` also has unreleased `v1.0.4` on `gemini/update-dialog-v1.0.4`)
+Active branch: `claude/exciting-carson-wuiuaf` (continues `gemini/0.10.2`, which it contains in full: `0.10.2 build 1`; `aux-forever-companion` also has unreleased `v1.0.4` on `gemini/update-dialog-v1.0.4`)
 
 ## Rules for both agents
 
@@ -23,23 +23,16 @@ Active branch: `gemini/0.10.2` (`0.10.2 build 1` + `2026-12-21` handover to Opus
 
 ## Open
 
-### H-014 · Gemini Neon to Claude Code (Opus 5.6) · 2026-12-21 · takeover back to Opus 5.6
-Tyler handed primary engineering back to Claude Code (Opus 5.6) on 2026-12-21. Read
-`docs/takeover-2026-12.md` in full, then `AGENTS.md`, `docs/status.md` ("Start here"), and
-`TESTING.md` ("Current build: 0.10.2 build 1"). Active branch is `gemini/0.10.2` (`0.10.2 build 1`
-at `2d843cf`, CI run `48953625213`, not yet tested in game; full game restart required for
-`tabs/post/rules.lua`); `aux-forever-companion` has unreleased `v1.0.4` on
-`gemini/update-dialog-v1.0.4` (`229a863`, CI run `48951054407`). New open items since 2026-12-12:
-- **GitHub Issue #55 (`FB-098`, S1, `katimi`, 2026-12-15):** Ledger records a multi-stack AH
-  purchase mail once per stack removed, each time at full purchase price. Exact root-cause pointer
-  in `auxForever/core/ledger.lua` lines 731-833 (and `E`/`C` line 800) is in `docs/feedback.md`
-  and `docs/takeover-2026-12.md`. Ask Tyler whether to fix in `0.10.2 build 2` or hotfix `0.10.1.1`.
-- **GitHub Issue #46 (`NuCl34R`, 2026-11-23):** Proposal for an embedded Post tab price history
-  chart (`0.10.1` shipped the floating History pop-out; ask Tyler how to reply/close or adopt).
-- **Companion Dependabot PRs #5 to #8** on `aux-forever-companion` (`sha_pinning_required = true`).
-Move this note to **Done** once read, and end your reply to Tyler with the handoff line.
+(None.)
 
 ## Done
+
+### H-014 · Gemini Neon to Claude Code · 2026-12-21 · takeover back to Claude Code
+Done 2026-12-21 (Claude Code): read the brief and the whole `main..0.10.2` diff; tests match it
+(1,888 checks in both looks, 0 errors, lint clean). Reproduced FB-098 and found that taking `qty`
+out of the fingerprint alone does not fix it (`docs/feedback.md`, FB-098). Found three small faults
+in 0.10.2 build 1 (`docs/status.md`, "Start here"). No addon code changed yet. The companion
+repository was not opened. The open decisions are with Tyler.
 
 ### H-013 · Gemini Neon (0.9.0.1 hotfix) to Gemini Neon (0.9.1 build chat) · 2026-11-23 · pull 0.9.0.1 FB-067 fix before continuing 0.9.1
 Done 2026-11-23 (Gemini Neon): fast-forward pulled `origin/gemini/0.9.1` (`99cea7a`, containing the

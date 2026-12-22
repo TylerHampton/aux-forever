@@ -8,8 +8,8 @@ The shared guide for every AI agent on this project is AGENTS.md, loaded here:
 
 - **Your role since 2026-12-21 (Opus 5.6): the primary engineer.** Tyler handed primary
   engineering back from Gemini Neon to Claude Code (Opus 5.6) on 2026-12-21 (`AGENTS.md`, "Roles";
-  the handover brief is `docs/takeover-2026-12.md`, open note `H-014` in `docs/handoff.md`). You
-  plan and build, own the active build branch (`gemini/0.10.2` right now, then your next branch),
+  the handover brief is `docs/takeover-2026-12.md`). You
+  plan and build, own the active build branch (named in `docs/handoff.md`),
   make the zips, write each build's steps in `TESTING.md`, read Tyler's results, and run releases
   when he asks. Gemini Neon is now the reviewer (and previously held the role from 2026-11-19 to
   2026-12-21; see `docs/takeover-2026-11.md`). Also note the companion repository,

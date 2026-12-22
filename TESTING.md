@@ -2,7 +2,7 @@
 
 Each test build has its steps under "Current build" below. Tyler runs them in game and answers in
 the chat: Pass or Fail for each step by its number, a note where something looked wrong, and
-screenshots. The engineer (Gemini Neon since 2026-11-19) writes the answers under the build as
+screenshots. The engineer (Claude Code since 2026-12-21) writes the answers under the build as
 "Results". Until 2026-11-19 Claude made a claude.ai test page per build; everything those pages
 saved is exported in `docs/test-results/test-page-results.md`.
 

@@ -1,12 +1,24 @@
 # Status
 
-Last updated 2026-12-21, Tyler's time (**handover back to Claude Code Opus 5.6** in `docs/takeover-2026-12.md`, open note `H-014` in `docs/handoff.md`; **`0.10.2 build 1`** on `gemini/0.10.2` and **Companion `v1.0.4`** on `gemini/update-dialog-v1.0.4` ready for in-game testing).
+Last updated 2026-12-21, Tyler's time (Claude Code is the primary engineer again, `H-014` closed; active branch `claude/exciting-carson-wuiuaf`, which contains `gemini/0.10.2`; **`0.10.2 build 1`** and **Companion `v1.0.4`** not yet tested in game).
 
 Keep this file short: where things stand, the next step, open questions. When a version is
 released, move its notes to `docs/status-history.md` (everything before 2026-11-20 and 0.9's
 build-by-build log are there).
 
 ## Start here (next session)
+
+**Found while reading 0.10.2 build 1 (Claude Code, 2026-12-21; nothing fixed yet):**
+- **Posting Rules, typed price lost:** with an item selected and its listings in, leaving a Floor,
+  Normal or Ceiling box in the Rules panel picks the automatic price again and replaces a price the
+  player typed, even with rules off (`commit` in `tabs/post/frame.lua`, `reapply_posting_rule`).
+  Reproduced with the test stubs.
+- **Posting Rules, no way back from a marker row:** clicking FLOOR, NORMAL or CEILING takes that
+  price, but the row is rebuilt at the next redraw, so it is not highlighted and a second click does
+  not return to the rule as it does on a listing (`buyout_selected` compares records). Reproduced.
+- **Live countdown shows "0.0s"** for a moment at the 1s and 2s intervals, where it used to show "0s"
+  (`format_live_seconds` in `tabs/search/results.lua`). Read in the code, cosmetic.
+- **FB-098 needs more than the fix the brief suggests:** see the notes under it in `docs/feedback.md`.
 
 **New open items since 2026-12-12 (check first):**
 - **GitHub Issue #55 (`FB-098`, S1, `katimi`, 2026-12-15):** Ledger records a multi-stack AH purchase mail once per stack removed, each time at the full purchase price. Root cause in `auxForever/core/ledger.lua:731-765` (`attached_qty` in `fp` shrinks per stack while `bid`/`buyout` stays full; also check `E`/`C` `itemCount` on line 800). Ask Tyler whether to fix in `0.10.2 build 2` or hotfix `0.10.1.1`.
@@ -74,7 +86,7 @@ Companion `v1.0.1` and SignPath wording (Tyler can paste whenever convenient).
 tag `v0.9`, CurseForge Beta `9747981`).
 
 **Next step (2026-12-21):**
-- Claude Code (Opus 5.6) takes over from `docs/takeover-2026-12.md` and `H-014` in `docs/handoff.md`.
+- Recommended to Tyler: skip testing build 1, fix FB-098 and the three faults above in `0.10.2 build 2`, and test that once.
 - First decisions with Tyler: fix GitHub Issue #55 (`FB-098`, S1 Ledger multi-stack mail bug in `core/ledger.lua`) in `0.10.2 build 2` or hotfix `0.10.1.1`; test/release `0.10.2` (`TESTING.md`, full game restart required for `tabs/post/rules.lua`) and Companion `v1.0.4`; decide how to handle GitHub Issue #46 (`NuCl34R`, Post tab chart proposal); review Companion Dependabot PRs #5 to #8 (`sha_pinning_required = true`).
 - Deferred items remain `FB-093` (Sniper vendor item example awaited), `FB-059`/`FB-042`/`FB-020` (Waylaid Crate Favor/Writs awaiting in-game turn-in screenshots), and Sniper `E10`/`E11a`/`E11b` speedups.
 - **Parked for `0.11` (final beta before `1.0`):** Recipe profit list (`FB-079`, `FB-094`), Neutral AH (pending E2), Full scan / Sniper speed pass, 1.0 readiness (`docs/roadmap.md`).
@@ -86,7 +98,7 @@ tag `v0.9`, CurseForge Beta `9747981`).
   Sniper on Forever and sleeps 30s between buyout passes), standalone Full Scan (TSM disables
   `ReplicateItems` on Forever), and planned Neutral AH (TSM has zero Neutral AH or 15% cut logic).
 
-**Takeover history:** `2026-11-19` Claude to Gemini Neon (`docs/takeover-2026-11.md`, `H-012` closed); `2026-12-21` Gemini Neon back to Claude Code Opus 5.6 (`docs/takeover-2026-12.md`, `H-014` open). Claude's old claude.ai test page stays retired (saved answers in `docs/test-results/test-page-results.md`).
+**Takeover history:** `2026-11-19` Claude to Gemini Neon (`docs/takeover-2026-11.md`, `H-012` closed); `2026-12-21` Gemini Neon back to Claude Code Opus 5.6 (`docs/takeover-2026-12.md`, `H-014` closed). Claude's old claude.ai test page stays retired (saved answers in `docs/test-results/test-page-results.md`).
 
 **Saved for later (Tyler, 2026-11-16: "Just save the test for a later date :) and we will monitor
 feedback"):** the in-game check of buying through a row of many sellers (S-08; build 7 step 3,
@@ -108,7 +120,7 @@ Protection" tooltips (FB-045, not tried).
 2. GitHub Issue #46 (`NuCl34R`): close pointing to `0.10.1`'s floating History window, or accept an optional Post tab chart PR?
 3. `FB-053` (gamepad triggers), `FB-046` (Bagnon), `E1` (sale delay/5% cut invoice screenshot), and `FB-068`/`FB-097` replies (plus the 2026-11-08 and 2026-11-16 feedback replies if still wanted).
 
-**Roles (Tyler, 2026-12-21):** Claude Code (Opus 5.6) is the primary engineer; Gemini Neon gives second opinions in `docs/reviews/` (`AGENTS.md`, "Roles"). Agents talk through `docs/handoff.md`; Tyler only says "Check the handoff". `H-014` is currently open in `docs/handoff.md`.
+**Roles (Tyler, 2026-12-21):** Claude Code (Opus 5.6) is the primary engineer; Gemini Neon gives second opinions in `docs/reviews/` (`AGENTS.md`, "Roles"). Agents talk through `docs/handoff.md`; Tyler only says "Check the handoff". Nothing is open in `docs/handoff.md`.
 
 **How Tyler tests:** from `TESTING.md` ("Current build"): he runs the steps and answers in the chat with Pass or Fail, notes and screenshots; the engineer writes them under the build as "Results". He often sends screenshots without saying Pass or Fail (judge from the picture). He screenshots with Win+Shift+S, which holds Shift (since 0.9, tooltips show the full stack by default and Shift shows 1 item). Zips are `auxForever-<version>-build<n>.zip`; always say whether `/reload` is enough. (Until 2026-11-19 Claude used a claude.ai test page; its answers are in `docs/test-results/test-page-results.md`.)
 
