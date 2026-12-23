@@ -1,6 +1,6 @@
 # Status
 
-Last updated 2026-12-21, Tyler's time (Claude Code is the primary engineer again, `H-014` closed; active branch `claude/exciting-carson-wuiuaf`, which contains `gemini/0.10.2`; **`0.10.2 build 2`** and **Companion `v1.0.4`** not yet tested in game).
+Last updated 2026-12-22, Tyler's time (Claude Code is the primary engineer again, `H-014` closed; active branch `claude/exciting-carson-wuiuaf`, which contains `gemini/0.10.2`; **`0.10.2 build 2`** and **Companion `v1.0.4`** not yet tested in game).
 
 Keep this file short: where things stand, the next step, open questions. When a version is
 released, move its notes to `docs/status-history.md` (everything before 2026-11-20 and 0.9's
@@ -18,6 +18,11 @@ page, build id `0-10-2-build-2`, same steps in `TESTING.md`; full game restart):
   or CEILING row stays highlighted and a second click returns to the rule.
 - **Live countdown** ends at "0s" again at the 1s and 2s intervals.
 - 1,906 checks in both looks, 0 errors, lint clean; the 17 new checks that cover these fail on build 1.
+
+**Full code review (2026-12-22): `docs/reviews/2026-12-22-full-code-review.md`.** 15 findings, no code
+changed. Two can cost gold (N-01: after a purchase on Search the buy bar selects a different item;
+N-02: on Bids and Auctions an ended auction hands its selection to the next one). Open question for
+Tyler: fix N-01 to N-06 and the test gap N-15 as build 3 before he tests, or test build 2 first.
 
 **New open items since 2026-12-12 (check first):**
 - **GitHub Issue #46 (`NuCl34R`, 2026-11-23):** Open proposal for an embedded Post tab price history chart (`0.10.1` already shipped the floating History pop-out; ask Tyler how to reply/close or adopt).
