@@ -6,7 +6,7 @@
   the addon.
 - No addon code was changed by the review. N-01 to N-06 and N-15 were fixed in 0.10.2 build 3
   (2026-12-23, Tyler: "Make build 3"), each with tests that fail on build 2; answers under each finding.
-  N-07 to N-14 are not built yet.
+  N-07 to N-14 and N-16 are not built yet.
 - Severity: P1 can cost the player gold. P2 shows or records something wrong. P3 is small.
 - "Proven" means it was replayed in the test harness and went wrong. "Read in the code" means it was
   not replayed. Nothing here was seen in the game.
@@ -142,6 +142,11 @@ Answer (build 3): fixed. An item that costs gold and tokens has no vendor price 
   one). "Today's Market" can be a price from days ago.
 - **N-14** `core/ledger.lua:932`. If the game confirms the mail after the mailbox closed, that trade is not
   recorded. Which comes first in the game is Unknown.
+- **N-16** (added 2026-12-23, read in the code) `tabs/search/recipe.lua`, `saved_recipe`. A recipe search in
+  Recent or Favorites keeps the materials it had when it was saved. Blizzard is reported to have cut
+  the materials of many recipes around 2026-12-08, so an old entry can show the old cost, and its search
+  still names the old materials. Alt-click on the recipe itself reads it anew. Fix: read the recipe
+  again (its ID is saved) when the entry is run.
 
 ### N-15: why the tests did not catch N-01 and N-02
 The stub tables have no height, so they show no rows, and "select the row in the same place" never

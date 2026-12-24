@@ -51,6 +51,10 @@ date and who saw it.
    auxForever uses is in Blizzard's generated documentation for Forever, with the values the tests
    now use (`tests/forever_api.lua`); so is the timing function `debugprofilestop`. **[Code]**
 
+7. Checked again on 2026-12-23 against live build 71619 (2026-12-22) and test realm build 1.60.2.71567
+   (2026-12-18, branch `forever_ptr`) of source 1: section 11. Blizzard's own posts could not be opened
+   from the research environment; only a search engine's summaries of them were read. **[Outside]**, weak.
+
 ## 1. Which auction houses there are
 
 - Each faction has its own auction house; the neutral auctioneers (Gadgetzan, Booty Bay,
@@ -346,6 +350,43 @@ Other mails **[Code]**: "Auction expired: X" (item back), "Auction canceled: X",
   total sale payout (`Blizzard_AuctionHouseTableBuilder.lua`, `enUS.lua`) **[Code]**, matching a
   player report on 204 sold Runecloth (`jebbush`, 2026-12-02, `FB-080`) **[Outside]**. Whether
   `Incoming Amount:` is already net of the 5% cut + deposit or gross remains **[Unknown]** (`E1`).
+
+## 11. Blizzard's updates since 2026-11-20 (checked 2026-12-23)
+
+**Live client, builds 71091 to 71619 (2026-11-24 to 2026-12-22), compared file by file. [Code]**
+- No file of Blizzard's auction house window changed. The list of game functions, events and values that
+  auxForever's tests use (`tests/forever_api.lua`) comes out identical for build 71619.
+- Mail window (between builds 71037 and 71139): the subject is filled in for an attached item again
+  when cash on delivery is switched off. Only sending mail; aux reads the inbox.
+- Professions window (same builds): a fix to its count of craftable items. aux does not use that code.
+- The rest is settings, edit mode and quest navigation.
+
+**Server side. [Outside], from search summaries that partly contradict each other; not seen by us:**
+- No auction house change was found in any December hotfix list. The 1 copper deposit floor (section 4)
+  is still the last one, and Tyler has seen that one in game.
+- 2026-12-18: the auction house was closed for some hours on North American servers ("closed at the
+  moment"), then came back. No reason from Blizzard was found
+  ([Wowhead](https://www.wowhead.com/forever/news/auction-house-disabled-in-wow-forever-384304)).
+- Players report "item does not exist" when buying, and listings that appear 30 to 60 minutes after
+  posting ([forum, 2026-12-14](https://us.forums.blizzard.com/en/wow/t/items-saying-they-dont-exist-after-trying-to-purchase-on-ah/2450403)).
+  No answer from Blizzard was found. A player who reports this to us may be seeing the server's fault.
+- Around 2026-12-08: many reputation recipes need fewer materials and another skill level. 2026-12-17:
+  herb nodes give about twice as many herbs, so herb prices fell and aux's usual prices for herbs run
+  high until its 14 days have caught up. 2026-12-18: vendors pay less for some crafted armor (one
+  summary says so, another found nothing).
+
+**Test realm 1.60.2 (not live; no release date found). [Code]** unless said otherwise:
+- Blizzard's auction house window gets full gamepad control
+  (`Shared/Blizzard_AuctionHouseGamepad.lua`, 1,809 new lines), an item picker for selling and a
+  Favorites category for gamepad players. No function that auxForever uses was removed.
+- That window stays open, invisible, under aux. When it opens it now takes part in Blizzard's gamepad
+  focus, so it may compete with aux for the buttons. Inference, not tested.
+- Self-Found characters cannot use the auction house: a new event
+  `COMMODITY_PRICE_UNAVAILABLE_SELF_FOUND`, and errors `SelfFound` (27) and `NotAuctionable` (28). aux
+  does not know them yet; on a trade good its buy bar would wait for a price until its own time limit.
+- The notes for the test realm speak of a Hardcore ruleset. **[Outside]**
+- Its version number means aux shows as out of date until its TOC names the new Interface number
+  (inference: 16002).
 
 ## Experiments (not scheduled)
 

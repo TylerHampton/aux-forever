@@ -15,7 +15,7 @@ page, build id `0-10-2-build-3`, same steps in `TESTING.md`; full game restart):
   a selection never moves to something the player did not pick (Search, Bids, Auctions); the Ledger
   matches a mail by units, price and character; the Filter Builder follows the search bar; the recipe
   line and the Shopping List count materials the same way; items sold for tokens have no vendor price.
-  N-07 to N-14 (small) wait for a later build.
+  N-07 to N-14 and N-16 (small) wait for a later build.
 - **Unknown to settle with this build's Mailbox steps:** whether Forever sends one purchase in several
   mails. If it does, the Ledger would count such a purchase twice (review, N-03).
 - From build 2: **FB-098** (a mail is one purchase however many stacks it holds), the Rules panel keeps a
@@ -23,6 +23,11 @@ page, build id `0-10-2-build-3`, same steps in `TESTING.md`; full game restart):
 - 1,938 checks in both looks, 0 errors, lint clean; the new checks fail on build 2. 36 long random-player
   sessions (250 steps, 12 of them in Classic) without a fault in the addon; one test that depended on the
   clock's second (R-08) was made steady.
+
+**Blizzard's updates checked (2026-12-23; `docs/forever-auction-house.md`, section 11):** nothing in the live
+builds up to 71619 touches the code aux relies on. To prepare before Blizzard's 1.60.2 goes live (it is on
+the test realm now): the TOC's Interface number, a gamepad test (Blizzard's auction window gets its own
+gamepad control under aux), and the Self-Found messages.
 
 **New open items since 2026-12-12 (check first):**
 - **GitHub Issue #46 (`NuCl34R`, 2026-11-23):** Open proposal for an embedded Post tab price history chart (`0.10.1` already shipped the floating History pop-out; ask Tyler how to reply/close or adopt).
