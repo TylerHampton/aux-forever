@@ -1482,7 +1482,9 @@ do
             find_auction(selection.record)
         elseif not selection and checked then
             checked = nil
-            buy_bar.clear()
+            -- 0.10.2 build 3: after the last auction of a row is bought nothing is selected, so the
+            -- line that says what was bought stays
+            buy_bar.clear_keeping_message()
         end
     end
 end

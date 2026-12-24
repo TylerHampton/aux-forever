@@ -82,6 +82,39 @@ return function(env)
     search.frame:Show()
     search.update_mode(search.NORMAL_MODE)
 
+    -- N-15 (review 2026-12-22): the tables have rows on screen, as in the game, and whatever a refresh
+    -- does to a table, its selection never moves to something the player did not pick (N-01, N-02)
+    local bids = module 'aux.tabs.bids'
+    local watched = {sniper.listing, auctions.listing, bids.listing}
+    for _, t in ipairs(search.tables) do watched[#watched + 1] = t end
+    local real_set = {}
+    for _, listing in ipairs(watched) do
+      rawset(listing, 'GetHeight', function() return 500 end)
+      listing.__scripts.OnSizeChanged(listing)
+      for _, row in ipairs(listing.rows) do rawset(row, 'IsVisible', function(r) return r.__shown end) end
+      real_set[listing] = listing.SetDatabase
+      listing.SetDatabase = function(self, ...)
+        local before = self.selected
+        real_set[listing](self, ...)
+        local after = self.selected
+        if before and after and before ~= after then
+          env.fuzz_moves = (env.fuzz_moves or 0) + 1
+          local same
+          if self.select_by_auction then
+            same = before.auction_id == after.auction_id
+          elseif before.commodity then
+            same = before.item_id == after.item_id
+          else
+            same = (before.price_key or before.item_key) == (after.price_key or after.item_key) and before.buyout_price == after.buyout_price
+          end
+          if not same then
+            check('fuzz ' .. seed .. ': a refresh moved the selection from ' .. tostring(before.name) .. ' ' .. tostring(before.auction_id or before.buyout_price)
+              .. ' to ' .. tostring(after.name) .. ' ' .. tostring(after.auction_id or after.buyout_price), false)
+          end
+        end
+      end
+    end
+
     local shown_spend, post_clicks = 0, {}
     local tab = 1
 
@@ -463,6 +496,12 @@ return function(env)
     check('fuzz ' .. seed .. ': no listeners are left behind (' .. aux.listener_count() .. ' now, ' .. listeners_before .. ' before)', aux.listener_count() <= listeners_before)
 
     -- back to how the other tests left things
+    for _, listing in ipairs(watched) do
+      listing.SetDatabase = real_set[listing]
+      for _, row in ipairs(listing.rows) do rawset(row, 'IsVisible', nil); row:Hide() end
+      rawset(listing, 'GetHeight', nil)
+      listing.rows = {}
+    end
     rawset(C, 'StartCommoditiesPurchase', nil)
     rawset(C, 'ConfirmCommoditiesPurchase', nil)
     rawset(C, 'PlaceBid', nil)
@@ -505,5 +544,6 @@ return function(env)
   local totals = env.fuzz_totals
   if totals and os.getenv('AUX_FUZZ_SEEDS') then
     print(string.format('fuzz: %d runs, %d purchases, %d posts, %d cancels, %d Sniper deals at the end', totals.runs, totals.purchases, totals.posts, totals.cancels, totals.deals))
+    print('fuzz: selections that followed their row to a new record: ' .. (env.fuzz_moves or 0))
   end
 end

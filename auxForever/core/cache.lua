@@ -87,6 +87,11 @@ function M.merchant_buy_info(item_id)
 	if aux.account_data.merchant_buy[item_id] then
 		buy_info = persistence.read(merchant_buy_schema, aux.account_data.merchant_buy[item_id])
 	end
+	-- 0.10.2 build 3 (review 2026-12-22, N-06): a stored price of 0 is an item paid for with something
+	-- else than gold, saved by an older version. It counts as no vendor price
+	if buy_info and buy_info.unit_price <= 0 then
+		return
+	end
 	return buy_info and buy_info.unit_price, buy_info and buy_info.limited
 end
 
@@ -104,12 +109,16 @@ end
 function merchant_buy_scan()
 	local incomplete_data
 	for i = 1, GetMerchantNumItems() do
-		local _, _, price, count, stock = GetMerchantItemInfo(i)
+		local _, _, price, count, stock, _, _, extended_cost = GetMerchantItemInfo(i)
 		local link = GetMerchantItemLink(i)
-		if link then
+		-- 0.10.2 build 3 (review 2026-12-22, N-06): sold for tokens, honor or other items: its gold
+		-- price is 0 or only part of what it costs, and recipes counted such a material as free
+		if link and (extended_cost or (price or 0) <= 0 or (count or 0) <= 0) then
+			-- no vendor price to keep
+		elseif link then
 			local item_id = parse_link(link)
 			local new_unit_price, new_limited = price / count, stock >= 0
-			if aux.account_data.merchant_buy[item_id] then
+			if merchant_buy_info(item_id) then
 				local buy_info = persistence.read(merchant_buy_schema, aux.account_data.merchant_buy[item_id])
 
 				local unit_price

@@ -110,6 +110,24 @@ local function item_auctions_cost(auctions, need)
     return total, covered, available, min_unit, max_unit
 end
 
+-- What `count` units of a material cost at the auction house: its cheapest listings, one after the
+-- other. With fewer units listed than that, an estimate: all of them at the lowest price. nil when
+-- none is for sale. 0.10.2 build 3 (review 2026-12-22, N-05): one answer for the Shopping List and
+-- the recipe line in the bottom bar, which took the lowest price for every unit.
+function M.material_ah_cost(search, item_id, count)
+    local tiers = search and commodity_tiers_of(search, item_id) or {}
+    local total, covered, available, lowest
+    if #tiers > 0 then
+        total, covered, available, lowest = shopping_tier_cost(tiers, count)
+    else
+        total, covered, available, lowest = item_auctions_cost(shopping_item_auctions(search, item_id), count)
+    end
+    if available == 0 then
+        return nil
+    end
+    return covered >= count and total or ceil(lowest) * count
+end
+
 -- Pure shopping calculation for a recipe: merges duplicate reagent IDs, applies Have/Need,
 -- compares unlimited vendor vs AH multi-tier cost, and computes both "still to buy" and full
 -- batch craft cost / profit.
@@ -176,13 +194,7 @@ function M.shopping_plan(parts, search, count, include_alts, bought_map)
         local vendor_total = vendor_reliable and (ceil(vendor_unit) * need) or nil
 
         -- Full batch craft cost (all `required` units, independent of owned stock)
-        local full_ah_total, full_ah_cov, full_ah_avail, full_ah_min
-        if is_commodity then
-            full_ah_total, full_ah_cov, full_ah_avail, full_ah_min = shopping_tier_cost(tiers, required)
-        else
-            full_ah_total, full_ah_cov, full_ah_avail, full_ah_min = item_auctions_cost(auctions, required)
-        end
-        local full_ah_est = full_ah_avail > 0 and (full_ah_cov >= required and full_ah_total or (full_ah_min and ceil(full_ah_min) * required)) or nil
+        local full_ah_est = material_ah_cost(search, item_id, required)
         local full_vendor = vendor_reliable and (ceil(vendor_unit) * required) or nil
         if full_vendor and (not full_ah_est or full_vendor <= full_ah_est) then
             plan.full_cost = plan.full_cost + full_vendor

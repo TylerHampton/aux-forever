@@ -121,10 +121,10 @@ local function plain_money(amount, color)
     return money.to_string(amount, true, nil, color)
 end
 
--- Cost of a recipe from a search's records: materials (each the cheapest auction or the vendor
--- price, whichever is lower; cost counts only those with a price, missing lists the item IDs of
--- the others, nil when none is missing) and what the made item sells for after the cut (nil when
--- none is for sale or the recipe makes no item).
+-- Cost of a recipe from a search's records: materials (each what its cheapest listings add up to,
+-- or the vendor price, whichever is lower, as the Shopping List counts them; cost counts only those
+-- with a price, missing lists the item IDs of the others, nil when none is missing) and what the made
+-- item sells for after the cut (nil when none is for sale or the recipe makes no item).
 function M.recipe_costs(parts, records)
     local cheapest = {}
     for _, record in ipairs(records or empty) do
@@ -135,18 +135,29 @@ function M.recipe_costs(parts, records)
             end
         end
     end
-    local cost, missing = 0, nil
+    -- a material named twice is bought together: its second lot starts where the first ended
+    local counts, order = {}, {}
     for _, part in ipairs(parts.reagents) do
-        local price = cheapest[part.item_id]
-        local vendor, limited = info.merchant_buy_info(part.item_id)
-        if vendor and not limited and (not price or vendor < price) then
-            price = vendor
+        if not counts[part.item_id] then
+            tinsert(order, part.item_id)
+        end
+        counts[part.item_id] = (counts[part.item_id] or 0) + part.count
+    end
+    local listed = {records = records or empty}
+    local cost, missing = 0, nil
+    for _, item_id in ipairs(order) do
+        local count = counts[item_id]
+        -- a fast search's rows hold one price per item and no quantities: that price for all of them
+        local price = cheapest[item_id] and (material_ah_cost(listed, item_id, count) or ceil(cheapest[item_id]) * count)
+        local vendor, limited = info.merchant_buy_info(item_id)
+        if vendor and not limited and (not price or ceil(vendor) * count < price) then
+            price = ceil(vendor) * count
         end
         if price then
-            cost = cost + ceil(price) * part.count
+            cost = cost + price
         else
             missing = missing or {}
-            tinsert(missing, part.item_id)
+            tinsert(missing, item_id)
         end
     end
     local sell = parts.output and cheapest[parts.output.item_id]

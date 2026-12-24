@@ -298,6 +298,7 @@ function M.record_ah_buy(item_key, qty, total, other)
         item_key = item_key,
         qty = qty,
         total = total,
+        char = player_name(),
     })
     return true
 end
@@ -340,31 +341,29 @@ local function record_mail_cancel(item_key)
     return true
 end
 
-local function consume_pending_buy(item_key, qty, total)
+-- Whether a won-auction mail is a purchase aux wrote down when it was made. 0.10.2 build 3 (review
+-- 2026-12-22, N-03): only when the units, the price and the character agree. Any purchase of the item
+-- used to do, so a mail from Blizzard's window used up aux's own purchase: the first was never written
+-- down and the second twice. (0 is a price that is not known; purchases waiting since before build 3
+-- have no character.)
+local function consume_pending_buy(item_key, qty, total, who)
     local l = store()
     if not l then return false end
     local target_id = item_id_of(item_key) or 0
-    local best_idx, best_score = nil, -1
+    local by_id
     for i, p in ipairs(l.pending_buys) do
-        if type(p) == 'table' then
-            local key_match = p.item_key == item_key
-            local id_match = target_id > 0 and p.item_id == target_id
-            if key_match or id_match then
-                local score = key_match and 2 or 1
-                if p.qty == qty and (total == 0 or p.total == 0 or p.total == total) then
-                    score = score + 4
-                elseif total > 0 and p.total == total then
-                    score = score + 2
-                end
-                if score > best_score then
-                    best_score = score
-                    best_idx = i
-                end
+        if type(p) == 'table' and p.qty == qty and (total == 0 or p.total == 0 or p.total == total)
+                and (not p.char or p.char == who) then
+            if p.item_key == item_key then
+                tremove(l.pending_buys, i)
+                return true
+            elseif not by_id and target_id > 0 and p.item_id == target_id then
+                by_id = i
             end
         end
     end
-    if best_idx then
-        tremove(l.pending_buys, best_idx)
+    if by_id then
+        tremove(l.pending_buys, by_id)
         return true
     end
     return false
@@ -866,7 +865,7 @@ local function commit_pending_take()
     if snap.kind == 'S' then
         return append_tx('S', snap.item_key, snap.qty, snap.total, snap.other)
     elseif snap.kind == 'B' then
-        if consume_pending_buy(snap.item_key, snap.qty, snap.total) then
+        if consume_pending_buy(snap.item_key, snap.qty, snap.total, snap.who) then
             return false
         end
         return append_tx('B', snap.item_key, snap.qty, snap.total, snap.other)

@@ -57,8 +57,33 @@ A change that comes from a player's feedback credits them by in-game name at the
   that come back as several stacks count once too.
 - **Look-alike mails count separately:** several sales, purchases or expired auctions of the same item at
   the same price that arrived within about a minute were counted as one.
+- **Purchases made outside aux are no longer mixed up with your aux purchases:** a mail from Blizzard's
+  own window, or from another character, could use up an aux purchase of the same item that was still
+  waiting for its mail. One purchase was then missing and the other was in the Ledger twice. A mail now
+  has to match the quantity, the price and the character.
 - Entries that 0.10.1 already recorded wrongly stay in the Ledger. `/aux clear ledger` empties the
   whole Ledger if you want to start clean.
+
+### Buying and selection fixes
+
+- **Buy never moves on to another item:** after you bought the last auction at a price on Search, the
+  row that took its place was selected and Buy lit up for it, so a second click could buy something
+  you never picked. Now nothing is selected. The next auction at the same price, or the next price of
+  the same trade good, is still selected for you.
+- **Bids and Auctions keep the auction you selected:** when it sold or ended, the next row was
+  selected in its place, and Buyout or Cancel would have acted on that one. Now nothing is selected.
+  Two bids that look the same are also two rows, not one.
+
+### Search, recipe and vendor price fixes
+
+- **Filter Builder:** going back to an earlier search could leave the builder on another search's
+  filters, and the next change put those over your search bar. The builder now always shows the search
+  in the bar.
+- **Recipe cost in the bottom bar** counted every unit of a material at the lowest price, even when only
+  a few were listed at it. It now adds up the listings the way the Shopping List does, so both show the
+  same cost and profit.
+- **Items a vendor sells for tokens or other items** counted as free in recipe costs, crates and the
+  Shopping List. They now have no vendor price. Wrong prices of 0 that were saved before are ignored.
 
 ## 0.10.1 (2026-12-09)
 

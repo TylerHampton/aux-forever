@@ -5,7 +5,7 @@ reviewer). Tyler carries them with one sentence, nothing else:
 
 > **"Check the handoff."**
 
-Active branch: `claude/exciting-carson-wuiuaf` (continues `gemini/0.10.2`, which it contains in full; current build `0.10.2 build 2`; `aux-forever-companion` also has unreleased `v1.0.4` on `gemini/update-dialog-v1.0.4`)
+Active branch: `claude/exciting-carson-wuiuaf` (continues `gemini/0.10.2`, which it contains in full; current build `0.10.2 build 3`; `aux-forever-companion` also has unreleased `v1.0.4` on `gemini/update-dialog-v1.0.4`)
 
 ## Rules for both agents
 

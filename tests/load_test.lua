@@ -6496,6 +6496,10 @@ try('outside review: R-07 R-08 R-09 the Full scan', function()
     for _, key in ipairs(keys) do tinsert(lines, key .. '=' .. tostring(h.data[key])) end
     return table.concat(lines, ' '), result, frames, done
   end
+  -- the clock stands still: a price keeps the second it was seen, and this failed now and then when
+  -- the second turned over between the two scans (2026-12-23)
+  local now = os.time()
+  set(G, 'time', function(...) if ... then return os.time(...) end return now end)
   -- R-08: the lean read records the same prices as the read that builds records
   local with_records = full_scan({on_auction = function() end})
   check('R-08: the read with records builds one per auction', records_built == #list)
@@ -10403,6 +10407,20 @@ try('0.10.2 build 2: Ledger records a mail with several stacks once', function()
   take(1, 1)
   check('FB-098: later stacks do not use up another purchase that waits for its mail', rows() == '60@6000 5@450')
 
+  -- N-03 (review 2026-12-22): a mail used up any purchase of the item that waited for its mail
+  fresh(); ledger.record_ah_buy('991017:0', 20, 2000)
+  inbox[1] = won(5, 500); inbox[1].att = {5}; take(1, 1)
+  inbox[1] = won(20, 2000); inbox[1].att = {20}; take(1, 1)
+  check('N-03: a purchase from the game\'s own window is recorded, and the one from aux once', rows() == '20@2000 5@500')
+  fresh(); ledger.record_ah_buy('991017:0', 20, 2000)
+  a.faction_data.ledger.pending_buys[1].char = 'Another Character'
+  inbox[1] = won(20, 2000); inbox[1].att = {20}; take(1, 1)
+  check('N-03: the same purchase by another character is a purchase of its own', rows() == '20@2000 20@2000')
+  fresh(); ledger.record_ah_buy('991017:0', 20, 2000)
+  a.faction_data.ledger.pending_buys[1].char = nil
+  inbox[1] = won(20, 2000); inbox[1].att = {20}; take(1, 1)
+  check('N-03: a purchase waiting since an older version still matches its mail', rows() == '20@2000')
+
   fresh(); inbox[1] = feathers()
   take(1, 3); fire('MAIL_CLOSED'); fire('MAIL_SHOW'); take(1, 2)
   inbox[1].days = inbox[1].days - 100 / 86400
@@ -10752,6 +10770,156 @@ try('0.10.2: Posting Rules, Post Qty, Auctionator Bridge, Buy Tier, Search Sort,
   check('0.10.2 Settings layout: left column fits inside 536px popup and -554 Options panel even with Theme reload shown',
     a.popup_left_layout_bottom and a.popup_left_layout_bottom.pending >= -536
     and a.options_view and a.options_view.left_layout_bottom and a.options_view.left_layout_bottom.pending > -554)
+end)
+
+try('0.10.2 build 3: Bids and Auctions never move the selection to another auction (N-02)', function()
+  local a = loadstring("select(2, ...) 'aux'; return _M")('auxForever', addon)
+  local bids = loadstring("select(2, ...) 'aux.tabs.bids'; return _M")('auxForever', addon)
+  local auctions = loadstring("select(2, ...) 'aux.tabs.auctions'; return _M")('auxForever', addon)
+  local saved = {}
+  local function set(t, k, v) saved[#saved + 1] = {t, k, rawget(t, k)}; rawset(t, k, v) end
+  local link = '|cffffffff|Hitem:1::::::0:0|h[Cheap]|h|r'
+  local function key() return {itemID = 1, itemLevel = 0, itemSuffix = 0, battlePetSpeciesID = 0} end
+  set(G, 'GetItemInfo', function() return 'Cheap', link, 2, 20, 10, 'Weapon', 'Daggers', 1, 'INVTYPE_WEAPON', 1, 100, 2, 15 end)
+  set(G, 'GetMoney', function() return 1e9 end)
+  local CA = G.C_AuctionHouse
+  local placed, cancels = {}, {}
+  local mine = {}
+  for i, buyout in ipairs{1000, 500000, 500000} do
+    mine[i] = {auctionID = 500 + i, itemKey = key(), itemLink = link, minBid = 100, bidAmount = 100, buyoutAmount = buyout, timeLeft = 3}
+  end
+  set(CA, 'GetNumBids', function() return #mine end)
+  set(CA, 'GetBidInfo', function(i) return mine[i] end)
+  set(CA, 'PlaceBid', function(id) tinsert(placed, id) end)
+  local owned = {}
+  for i, price in ipairs{1000, 2000, 2000} do
+    owned[i] = {auctionID = 600 + i, itemKey = key(), itemLink = link, quantity = 1, buyoutAmount = price, status = 0, timeLeftSeconds = 50000}
+  end
+  set(CA, 'GetNumOwnedAuctions', function() return #owned end)
+  set(CA, 'GetOwnedAuctionInfo', function(i) return owned[i] end)
+  set(CA, 'CanCancelAuction', function() return true end)
+  set(CA, 'GetCancelCost', function() return 0 end)
+  set(CA, 'CancelAuction', function(id) tinsert(cancels, id) end)
+
+  -- the tables have rows on screen, as in the game (N-15)
+  local function show_rows(listing)
+    set(listing, 'GetHeight', function() return 400 end)
+    listing.__scripts.OnSizeChanged(listing)
+    for _, row in ipairs(listing.rows) do set(row, 'IsVisible', function(r) return r.__shown end) end
+  end
+  local function pick(listing, id)
+    for _, r in ipairs(listing.records) do
+      if r.auction_id == id then listing:SetSelectedRecord(r) end
+    end
+  end
+  local function picked(listing)
+    local s = listing:GetSelection()
+    return s and s.record.auction_id
+  end
+
+  a.set_tab(5)
+  show_rows(bids.listing)
+  bids.scan_auctions()
+  pick(bids.listing, 503)
+  check('N-02: of two bids that look alike, the one picked is selected', picked(bids.listing) == 503)
+  mine[3].timeLeft = 1
+  bids.scan_auctions()
+  check('N-02: a refresh of the Bids tab keeps the bid selected', picked(bids.listing) == 503)
+  pick(bids.listing, 501)
+  tremove(mine, 1)
+  bids.scan_auctions()
+  check('N-02: a bid whose auction ended leaves nothing selected', picked(bids.listing) == nil and #bids.listing.records == 2)
+  for _, fn in ipairs{bids.buyout_button.__scripts.OnClick, bids.bid_button.__scripts.OnClick} do fn() end
+  check('N-02: Buyout and Bid then do nothing', #placed == 0)
+
+  a.set_tab(4)
+  show_rows(auctions.listing)
+  auctions.scan_auctions()
+  pick(auctions.listing, 603)
+  auctions.scan_auctions()
+  check('N-02: a refresh of the Auctions tab keeps your auction selected', picked(auctions.listing) == 603)
+  pick(auctions.listing, 601)
+  tremove(owned, 1)
+  auctions.scan_auctions()
+  check('N-02: an auction that sold leaves nothing selected', picked(auctions.listing) == nil and #auctions.listing.records == 2)
+  auctions.cancel_button.__scripts.OnClick()
+  check('N-02: Cancel auction then does nothing', #cancels == 0)
+
+  for _, listing in ipairs{bids.listing, auctions.listing} do
+    for _, row in ipairs(listing.rows) do row:Hide() end
+    listing.rows = {}
+    listing:SetDatabase({})
+  end
+  for i = #saved, 1, -1 do rawset(saved[i][1], saved[i][2], saved[i][3]) end
+  a.set_tab(1)
+end)
+
+try('0.10.2 build 3: Filter Builder, recipe cost and vendor prices (N-04, N-05, N-06)', function()
+  local a = loadstring("select(2, ...) 'aux'; return _M")('auxForever', addon)
+  local search = loadstring("select(2, ...) 'aux.tabs.search'; return _M")('auxForever', addon)
+  local info = loadstring("select(2, ...) 'aux.util.info'; return _M")('auxForever', addon)
+
+  -- N-04: a search the builder wrote, another search in the bar, then the first one again
+  search.clear_builder()
+  local condition = search.new_condition('percent')
+  condition.value = '50'
+  tinsert(search.get_builder_root().items, condition)
+  search.sync_builder()
+  local first = search.search_box:GetText()
+  search.search_box:SetText('max-level/20')
+  search.load_builder()
+  check('N-04: the builder follows the search bar', search.get_filter_builder_query() == 'max-level/20')
+  search.search_box:SetText(first)
+  search.load_builder()
+  check('N-04: going back to the first search brings its filters back', first == 'percent/50' and search.get_filter_builder_query() == first)
+  search.sync_builder()
+  check('N-04: an edit in the builder keeps the search in the bar', search.search_box:GetText() == first)
+  search.clear_builder()
+
+  -- N-05: 20 feathers, of which only 4 are at the lowest price
+  local function tier(item_id, price, count)
+    return {item_id = item_id, commodity = true, commodity_unit_price = price, unit_buyout_price = price, buyout_price = price * count, count = count}
+  end
+  local records = {tier(991701, 500, 100), tier(991701, 100, 4), tier(991702, 20000, 1)}
+  local parts = {name = 'Feather Cloak', output = {item_id = 991702, count = 1}, reagents = {{item_id = 991701, count = 20}}}
+  local s = {records = records, recipe = parts}
+  local plan = search.shopping_plan(parts, s, 1)
+  check('N-05: the recipe line adds up the listings (4 x 1s + 16 x 5s)', search.recipe_costs(parts, records) == 8400)
+  check('N-05: it is the Shopping List\'s cost', plan.full_cost == 8400)
+  local split = {output = parts.output, reagents = {{item_id = 991701, count = 10}, {item_id = 991701, count = 10}}}
+  check('N-05: a material named twice is bought together', search.recipe_costs(split, records) == 8400 and search.shopping_plan(split, s, 1).full_cost == 8400)
+  parts.reagents[1].count = 200
+  check('N-05: more than is listed is counted at the lowest price, in both', search.recipe_costs(parts, records) == 20000 and search.shopping_plan(parts, s, 1).full_cost == 20000)
+  local gear = {item_id = 991703, buyout_price = 300, unit_buyout_price = 300, count = 1, auction_count = 2}
+  local gear2 = {item_id = 991703, buyout_price = 900, unit_buyout_price = 900, count = 1}
+  check('N-05: materials that are not trade goods count one auction after the other', search.recipe_costs({reagents = {{item_id = 991703, count = 3}}}, {gear2, gear}) == 1500)
+  parts.reagents[1].count = 20
+  a.account_data.merchant_buy[991701] = '200#0'
+  local vendor = info.merchant_buy_info(991701)
+  check('N-05: a vendor who sells the lot for less is used', vendor == 200 and search.recipe_costs(parts, records) == 4000)
+  a.account_data.merchant_buy[991701] = nil
+
+  -- N-06: a vendor's items: for gold, for tokens alone, for gold and tokens
+  local saved = {GetMerchantNumItems = rawget(G, 'GetMerchantNumItems'), GetMerchantItemLink = rawget(G, 'GetMerchantItemLink')}
+  local goods = {{991711, 500, 5, -1, false}, {991712, 0, 1, -1, true}, {991713, 100, 1, -1, true}, {991714, 80, 1, -1, false}}
+  rawset(G, 'GetMerchantNumItems', function() return #goods end)
+  local real_item_info = rawget(G.C_MerchantFrame, 'GetItemInfo')
+  rawset(G.C_MerchantFrame, 'GetItemInfo', function(i)
+    local g = goods[i]
+    return {name = 'x', texture = 1, price = g[2], stackCount = g[3], numAvailable = g[4], isPurchasable = true, isUsable = true, hasExtendedCost = g[5]}
+  end)
+  rawset(G, 'GetMerchantItemLink', function(i) return '|cffffffff|Hitem:' .. goods[i][1] .. '::::::0:0|h[x]|h|r' end)
+  a.account_data.merchant_buy[991714] = '0#0'
+  check('N-06: a stored price of 0 is no vendor price', info.merchant_buy_info(991714) == nil)
+  check('N-06: the whole vendor was read', info.merchant_buy_scan() == true)
+  check('N-06: a price in gold is kept', info.merchant_buy_info(991711) == 100)
+  check('N-06: an item sold for tokens has no vendor price', a.account_data.merchant_buy[991712] == nil and a.account_data.merchant_buy[991713] == nil)
+  check('N-06: a real price takes the place of a stored 0', info.merchant_buy_info(991714) == 80)
+  local cost, missing = search.recipe_costs({reagents = {{item_id = 991712, count = 5}}}, {})
+  check('N-06: a material sold for tokens has no price instead of being free', cost == 0 and missing ~= nil and missing[1] == 991712)
+  for _, g in ipairs(goods) do a.account_data.merchant_buy[g[1]] = nil end
+  rawset(G.C_MerchantFrame, 'GetItemInfo', real_item_info)
+  for k in pairs{GetMerchantNumItems = 1, GetMerchantItemLink = 1} do rawset(G, k, saved[k]) end
 end)
 
 -- what players do while the auction house is still answering: a slow auction house that answers

@@ -106,7 +106,7 @@ footer.end { margin-top: 34px; }
 
 <header class="top">
   <div class="wrap">
-    <div class="brand"><b>aux</b>Forever test run<small>0.10.2 build 2: Ledger fix, Posting Rules, new settings</small></div>
+    <div class="brand"><b>aux</b>Forever test run<small>0.10.2 build 3: safer buying, Ledger fixes, Posting Rules</small></div>
     <div class="progress" aria-label="Progress">
       <div class="bar" aria-hidden="true"><span class="p" id="barP"></span><span class="f" id="barF"></span><span class="s" id="barS"></span></div>
       <div class="counts" id="counts"><strong>0</strong> of 0 done</div>
@@ -116,8 +116,8 @@ footer.end { margin-top: 34px; }
 
 <main class="wrap">
   <div class="intro">
-    <p>Install <strong>auxForever-0.10.2-build2.zip</strong> (replace the auxForever folder in your AddOns folder). <strong>Close WoW completely and start it again</strong>; <code>/reload</code> is not enough this time. Use the New theme.</p>
-    <p>21 steps. The first two buy something cheap, so its mail can arrive while you do the rest.</p>
+    <p>Install <strong>auxForever-0.10.2-build3.zip</strong> (replace the auxForever folder in your AddOns folder). <strong>Close WoW completely and start it again</strong>; <code>/reload</code> is not enough this time. Use the New theme.</p>
+    <p>26 steps. The first two buy something cheap, so its mail can arrive while you do the rest.</p>
     <p>If BugSack shows an error, paste its text into the note of the step you were on.</p>
     <p>Go top to bottom in game. Press <strong>Pass</strong>, <strong>Fail</strong> or <strong>Skip</strong>; a note or a screenshot alone is enough. Add a screenshot with the button or paste one (Ctrl+V) while the note box is selected.</p>
     <p>Everything saves by itself as you go. Claude reads it from here, so you only need to say "done" in the chat.</p>
@@ -142,7 +142,7 @@ footer.end { margin-top: 34px; }
 <script>
 // The steps: what to do (how) and what you should see (expect). Ids are the keys the answers are
 // stored under, so Claude can read each one.
-var BUILD = "0-10-2-build-2";
+var BUILD = "0-10-2-build-3";
 var AREAS = [
   {
     "name": "Start: two purchases",
@@ -156,10 +156,45 @@ var AREAS = [
       },
       {
         "id": "buy-aux",
-        "title": "Buy several stacks in aux",
+        "title": "Buy the same item in aux, another quantity",
         "ask": true,
-        "how": "Go back to aux. On the Search tab, search a different cheap trade good, type a quantity of more than one full stack in the buy bar, and buy it in one purchase. Example: 40 Rough Stone.",
-        "expect": "Write the item, how many and the total price in the note."
+        "how": "Go back to aux. On the Search tab, search the same trade good again, type a different quantity of more than one full stack in the buy bar, and buy it in one purchase. Example: 40 Linen Cloth after the 60 from step 1.",
+        "expect": "Write how many and the total price in the note, for example \"40 Linen Cloth, 41s\"."
+      }
+    ]
+  },
+  {
+    "name": "New in build 3",
+    "steps": [
+      {
+        "id": "last-at-price",
+        "title": "Buying the last one at a price",
+        "how": "On Search, search for \"bracers\" so that several different items are listed. Click a cheap piece where the buy bar at the bottom says \"The last one at this price\", then click Buy.",
+        "expect": "Afterwards no row is highlighted and the Buy button is gone. The bottom bar still says what you bought. Before this build, Buy lit up for the next item in the list."
+      },
+      {
+        "id": "next-price",
+        "title": "Buying out a cheap price of a trade good",
+        "how": "Search a cheap trade good with only a few units at its lowest price. Click that lowest price, type exactly the number in its \"For sale\" column in the buy bar, then click Buy.",
+        "expect": "That row disappears, and the next price of the same item is highlighted, ready to buy."
+      },
+      {
+        "id": "auction-stays",
+        "title": "Your selected auction stays selected",
+        "how": "Click the Auctions tab, click one of your auctions, then wait 15 seconds without clicking.",
+        "expect": "The same auction is still highlighted."
+      },
+      {
+        "id": "builder-back",
+        "title": "The Filter Builder follows the search bar",
+        "how": "On Search, click Filter Builder and type linen in the Name box. In the search bar at the top, replace the text with wool. Then replace it with linen again.",
+        "expect": "The Name box in the Filter Builder changes along: first wool, then linen."
+      },
+      {
+        "id": "recipe-cost",
+        "title": "Both recipe costs agree",
+        "how": "Open a profession window and Alt-click a recipe that needs several of one material. When the search is done, compare the \"materials\" price in aux's bottom bar with the \"Full 1 craft\" price on the Shopping List tab.",
+        "expect": "Both show the same price. Add a screenshot if they differ."
       }
     ]
   },
@@ -260,7 +295,7 @@ var AREAS = [
         "title": "A picture of the mail before you touch it",
         "ask": true,
         "how": "Open the mail of the purchase you made in Blizzard's window. Don't take anything out yet.",
-        "expect": "Add a screenshot of the open mail. It shows how the game counts a purchase of several stacks, which I have only read in Blizzard's code."
+        "expect": "Add a screenshot of the open mail. Also write how many mails that one purchase came in: one, or several."
       },
       {
         "id": "ledger-reopen",
@@ -271,9 +306,9 @@ var AREAS = [
       },
       {
         "id": "ledger-aux",
-        "title": "The aux purchase is one row too",
+        "title": "Both purchases are there, once each",
         "how": "Take the stacks of your aux purchase out of its mail one by one, then look at the Ledger again.",
-        "expect": "One row for that purchase, with the full quantity and the total from step 2."
+        "expect": "The Ledger has two rows for that item: one with the quantity and total from step 1, one with those from step 2. Neither is missing or there twice."
       }
     ]
   },

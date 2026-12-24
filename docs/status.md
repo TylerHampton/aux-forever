@@ -1,6 +1,6 @@
 # Status
 
-Last updated 2026-12-22, Tyler's time (Claude Code is the primary engineer again, `H-014` closed; active branch `claude/exciting-carson-wuiuaf`, which contains `gemini/0.10.2`; **`0.10.2 build 2`** and **Companion `v1.0.4`** not yet tested in game).
+Last updated 2026-12-23, Tyler's time (Claude Code is the primary engineer; active branch `claude/exciting-carson-wuiuaf`, which contains `gemini/0.10.2`; **`0.10.2 build 3`** and **Companion `v1.0.4`** not yet tested in game).
 
 Keep this file short: where things stand, the next step, open questions. When a version is
 released, move its notes to `docs/status-history.md` (everything before 2026-11-20 and 0.9's
@@ -8,21 +8,21 @@ build-by-build log are there).
 
 ## Start here (next session)
 
-**Current build: `0.10.2 build 2` (Claude Code, 2026-12-21), waiting for Tyler's test (21 steps on the test
-page, build id `0-10-2-build-2`, same steps in `TESTING.md`; full game restart):**
-- Everything in build 1 (below), which was never tested in game and is replaced by this build.
-- **FB-098 fixed (`core/ledger.lua`):** a mail is one purchase however many stacks it holds, also across
-  visits to the mailbox; look-alike mails (three sales at one price) no longer count as one. How:
-  `docs/feedback.md`, FB-098.
-- **Posting Rules:** the Rules panel no longer replaces a price the player typed; a clicked FLOOR, NORMAL
-  or CEILING row stays highlighted and a second click returns to the rule.
-- **Live countdown** ends at "0s" again at the 1s and 2s intervals.
-- 1,906 checks in both looks, 0 errors, lint clean; the 17 new checks that cover these fail on build 1.
-
-**Full code review (2026-12-22): `docs/reviews/2026-12-22-full-code-review.md`.** 15 findings, no code
-changed. Two can cost gold (N-01: after a purchase on Search the buy bar selects a different item;
-N-02: on Bids and Auctions an ended auction hands its selection to the next one). Open question for
-Tyler: fix N-01 to N-06 and the test gap N-15 as build 3 before he tests, or test build 2 first.
+**Current build: `0.10.2 build 3` (Claude Code, 2026-12-23), waiting for Tyler's test (26 steps on the test
+page, build id `0-10-2-build-3`, same steps in `TESTING.md`; full game restart):**
+- Everything in builds 1 and 2, which were never tested in game.
+- **From the full code review (`docs/reviews/2026-12-22-full-code-review.md`), N-01 to N-06 and N-15 fixed:**
+  a selection never moves to something the player did not pick (Search, Bids, Auctions); the Ledger
+  matches a mail by units, price and character; the Filter Builder follows the search bar; the recipe
+  line and the Shopping List count materials the same way; items sold for tokens have no vendor price.
+  N-07 to N-14 (small) wait for a later build.
+- **Unknown to settle with this build's Mailbox steps:** whether Forever sends one purchase in several
+  mails. If it does, the Ledger would count such a purchase twice (review, N-03).
+- From build 2: **FB-098** (a mail is one purchase however many stacks it holds), the Rules panel keeps a
+  typed price, a clicked FLOOR, NORMAL or CEILING row stays highlighted, the Live countdown ends at "0s".
+- 1,938 checks in both looks, 0 errors, lint clean; the new checks fail on build 2. 36 long random-player
+  sessions (250 steps, 12 of them in Classic) without a fault in the addon; one test that depended on the
+  clock's second (R-08) was made steady.
 
 **New open items since 2026-12-12 (check first):**
 - **GitHub Issue #46 (`NuCl34R`, 2026-11-23):** Open proposal for an embedded Post tab price history chart (`0.10.1` already shipped the floating History pop-out; ask Tyler how to reply/close or adopt).

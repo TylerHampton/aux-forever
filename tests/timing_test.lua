@@ -2010,4 +2010,104 @@ return function(env)
     aux_mod.account_data.buy_confirm = prev_confirm
     server:restore()
   end)
+
+  -- N-01 (review 2026-12-22): the stubs' tables have no rows on screen, which hid that a selection
+  -- moved on to the row that took the old one's place. show_rows gives a table rows for a test.
+  local function show_rows(listing)
+    rawset(listing, 'GetHeight', function() return 400 end)
+    listing.__scripts.OnSizeChanged(listing)
+    for _, row in ipairs(listing.rows) do rawset(row, 'IsVisible', function(r) return r.__shown end) end
+    listing:SetDatabase()
+    return function()
+      for _, row in ipairs(listing.rows) do rawset(row, 'IsVisible', nil); row:Hide() end
+      rawset(listing, 'GetHeight', nil)
+      listing.rows = {}
+    end
+  end
+
+  -- a finished full search on Search with its table on screen
+  local function searched(server, text)
+    local search = module 'aux.tabs.search'
+    server.money = 100000000
+    server:install()
+    aux.set_tab(1)
+    search.frame:Show()
+    search.update_mode(search.NORMAL_MODE)
+    search.set_full_search(true)
+    search.search_box:SetText(text)
+    search.execute(nil, false)
+    server:wait(function() local s = search.current_search() return s.complete and #s.records > 0 end, 200)
+    local s = search.current_search()
+    local hide_rows = show_rows(s.table)
+    return s, function()
+      hide_rows()
+      search.set_full_search(false)
+      search.frame:Hide()
+      module('aux.gui.buy_bar').clear()
+      server:restore()
+    end
+  end
+
+  try('N-01: a second click after the last auction at a price buys nothing else', function()
+    local server, bar = new_server(env), module 'aux.gui.buy_bar'
+    server.items[7001] = {name = 'Sword', commodity = false, quality = 2}
+    server.items[7002] = {name = 'Sword of Kings', commodity = false, quality = 2}
+    server.listings[7001] = {{price = 20000, quantity = 1}}
+    server.listings[7002] = {{price = 9000000, quantity = 1}}
+    local s, done = searched(server, 'sword')
+    local sword
+    for _, r in ipairs(s.records) do if r.item_id == 7001 then sword = r end end
+    check('N-01: both swords are on screen', #s.records == 2 and s.table.rows[2] and s.table.rows[2].__shown and sword ~= nil)
+    s.table:SetSelectedRecord(sword)
+    server:ticks(1)
+    bar.primary_click()
+    server:wait(function() return #server.purchases == 1 end, 100)
+    server:ticks(10)
+    check('N-01: with the sword bought nothing is selected', s.table:GetSelection() == nil and #s.records == 1)
+    local line1
+    for i = 1, 60 do
+      local name, value = debug.getupvalue(bar.show_note, i)
+      if name == 'line1' then line1 = value end
+    end
+    check('N-01: the bar still says what was bought', (line1:GetText() or ''):find('Bought 1 × Sword', 1, true) ~= nil)
+    bar.primary_click()
+    server:ticks(60)
+    check('N-01: the second click bought nothing', #server.purchases == 1 and server.purchases[1].total == 20000)
+    done()
+  end)
+
+  try('N-01: a price row and a trade good stay selected while there is more to buy', function()
+    local server, bar = new_server(env), module 'aux.gui.buy_bar'
+    server.items[7001] = {name = 'Sword', commodity = false, quality = 2}
+    server.listings[7001] = {{price = 20000, quantity = 1, owner = 'A'}, {price = 20000, quantity = 1, owner = 'B'}, {price = 30000, quantity = 1, owner = 'C'}}
+    local s, done = searched(server, 'sword')
+    for _, r in ipairs(s.records) do if r.buyout_price == 20000 then s.table:SetSelectedRecord(r) end end
+    server:ticks(1)
+    bar.primary_click()
+    server:wait(function() return #server.purchases == 1 end, 100)
+    server:ticks(10)
+    local now = s.table:GetSelection()
+    check('N-01: the next auction at the same price is selected', now ~= nil and now.record.buyout_price == 20000)
+    done()
+
+    server = new_server(env)
+    server.items[2835] = {name = 'Rough Stone', commodity = true, vendor = 1}
+    server.items[2836] = {name = 'Rough Stone Dust', commodity = true, vendor = 1}
+    server.listings[2835] = {{price = 7, quantity = 4}, {price = 9, quantity = 25}, {price = 12, quantity = 5}}
+    server.listings[2836] = {{price = 8, quantity = 50}}
+    s, done = searched(server, 'rough stone')
+    for _, r in ipairs(s.records) do if r.item_id == 2835 and r.commodity_unit_price == 7 then s.table:SetSelectedRecord(r) end end
+    for i = #s.records, 1, -1 do
+      if s.records[i] == s.table.selected then table.remove(s.records, i) end
+    end
+    s.table:SetDatabase()
+    now = s.table:GetSelection()
+    check('N-01: with a price sold out, the next price of the same trade good is selected', now ~= nil and now.record.item_id == 2835 and now.record.commodity_unit_price == 9)
+    for i = #s.records, 1, -1 do
+      if s.records[i].item_id == 2835 then table.remove(s.records, i) end
+    end
+    s.table:SetDatabase()
+    check('N-01: with the trade good sold out nothing is selected', s.table:GetSelection() == nil)
+    done()
+  end)
 end

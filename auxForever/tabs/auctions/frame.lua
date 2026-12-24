@@ -167,6 +167,7 @@ listing = auction_listing.new(frame.listing, 22, columns)
 -- prices of an item under one row hid them, and on Forever several posted items are several
 -- identical auctions, which the Qty column showed as one.
 listing.one_row_each = true
+listing.select_by_auction = true
 listing:SetSort(3, 9)
 listing:Reset()
 listing.alt_hint = 'Alt-click: cancel'

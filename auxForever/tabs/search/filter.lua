@@ -427,6 +427,10 @@ function M.load_builder()
 	end
     builder_root = tree_from_post(filter.post)
     loading = false
+    -- 0.10.2 build 3 (review 2026-12-22, N-04): the builder holds this text now, not what it wrote
+    -- before. Without this, going back to that older search left the builder on this one, and the
+    -- next edit put this one's filters over the search bar.
+    last_written = nil
     do (update_builder or pass)() end
     return true
 end

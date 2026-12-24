@@ -4,7 +4,9 @@
   code for gaps or oversights").
 - Read: branch `claude/exciting-carson-wuiuaf`, commit `326775f` (0.10.2 build 2). Every Lua file of
   the addon.
-- No addon code was changed. Fixes wait for Tyler.
+- No addon code was changed by the review. N-01 to N-06 and N-15 were fixed in 0.10.2 build 3
+  (2026-12-23, Tyler: "Make build 3"), each with tests that fail on build 2; answers under each finding.
+  N-07 to N-14 are not built yet.
 - Severity: P1 can cost the player gold. P2 shows or records something wrong. P3 is small.
 - "Proven" means it was replayed in the test harness and went wrong. "Read in the code" means it was
   not replayed. Nothing here was seen in the game.
@@ -43,6 +45,10 @@ twice"); that is a guess.
 Fix: keep a selection after a purchase only while the same item at the same price is left. Otherwise
 select nothing. The Sniper already works this way (H-010, finding 3).
 
+Answer (build 3): fixed. `SetDatabase` no longer selects by row position. Kept: the same auction, the
+next auction at the same price, and for a trade good the next price of the same item. The line that
+says what was bought stays on the bar.
+
 ### N-02: when the selected auction ends, another one is selected
 The same line, on the Bids and Auctions tabs. Both read their lists again at least every 10 seconds,
 as new records.
@@ -56,6 +62,9 @@ H-010 kept this on purpose, because these tabs have no other way to keep a selec
 They do: every record has its auction ID.
 
 Fix: find the selected auction again by its auction ID. When it is gone, select nothing.
+
+Answer (build 3): fixed (`select_by_auction` on both tables). Found on the way: two bids that look alike
+were one row, and which of the two it stood for could change at each refresh; they are two rows now.
 
 ## P2
 
@@ -71,6 +80,10 @@ no character name, so an alt's mail can use up the main character's (read in the
 Fix: match only when quantity and total agree, and for the same character. One Unknown first: whether
 Forever ever sends one purchase in several mails. If it does, their parts must be added up.
 
+Answer (build 3): fixed. The match needs the same units, total and character (a purchase waiting since
+before build 3 has no character and matches on the other two). Still Unknown: one purchase in several
+mails. If Forever does that, it would now be recorded twice; steps 21 to 23 of the build's test show it.
+
 ### N-04: the Filter Builder can show an older search
 `tabs/search/filter.lua:409`. The builder skips reading the search bar when it holds the text the
 builder wrote last. That note is not cleared when another search is loaded in between.
@@ -81,6 +94,8 @@ max-level/20 over the bar.
 
 Fix: forget the last written text whenever the builder loads another one.
 
+Answer (build 3): fixed.
+
 ### N-05: the recipe line prices materials as if the cheapest auction had enough
 `tabs/search/recipe.lua:128` (`recipe_costs`), the line under a recipe search and in quick searches.
 
@@ -90,6 +105,10 @@ List walks the listings and says 96s for the same search, so the two screens dis
 
 Fix: use the Shopping List's way of adding up. The count of folded gear has to be added too.
 
+Answer (build 3): fixed; the line and the Shopping List use one function (`material_ah_cost`). Not
+added: the count of folded gear. It matters only for a craft that needs more than 20 of a piece of gear
+at one price; both screens then estimate at the lowest price.
+
 ### N-06: items a vendor sells for tokens count as free
 `core/cache.lua:111`. Blizzard's vendor list gives such an item a gold price of 0 and
 `hasExtendedCost` (Code: `MerchantFrameDocumentation.lua`, branch forever). aux ignores the second and
@@ -98,6 +117,8 @@ stores "a vendor sells this for 0". Recipe cost, crates and the Shopping List th
 Unknown: which vendors on Forever sell crafting materials this way.
 
 Fix: skip items with an extended cost or a price of 0, and drop stored prices of 0.
+
+Answer (build 3): fixed. An item that costs gold and tokens has no vendor price either.
 
 ## P3
 
@@ -126,6 +147,10 @@ Fix: skip items with an extended cost or a price of 0, and drop stored prices of
 The stub tables have no height, so they show no rows, and "select the row in the same place" never
 runs. The random player has the same blind spot. Give the tables rows in both, and let the random
 player check that a selection never moves to another auction by itself.
+
+Answer (build 3): done. The random player's tables have rows, and it fails when a refresh moves a
+selection to another item, price or auction. On build 2's code it finds N-01 and N-02 by itself, within
+its 6 short sessions.
 
 ## A decision, not a fault
 Est. Profit in the Ledger: buy 1, gather 19, sell 20, and all 20 get the cost of the one bought. The

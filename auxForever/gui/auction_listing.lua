@@ -687,6 +687,11 @@ local methods = {
         -- price shown; when it is gone the next one moves up. Trade goods come grouped by price
         -- already; the Auctions tab keeps each of your auctions apart (one_row_each).
         local function row_group(record)
+            if self.select_by_auction and record.auction_id then
+                -- 0.10.2 build 3: two bids that look alike were one row, and which of the two it stood
+                -- for could change at every refresh
+                return record.search_signature .. ':' .. record.auction_id
+            end
             return self.one_row_each and record.search_signature or price_group(record)
         end
         for _, record in ipairs(records) do
@@ -954,7 +959,7 @@ local methods = {
         if rowIndex <= 0 or rowIndex > #self.rows then return end
         local row = self.rows[rowIndex]
         row:Show()
-        if self.selected and record.search_signature == self.selected.search_signature then
+        if self:IsSelected(record) then
             row.highlight:Show()
         else
             row.highlight:Hide()
@@ -970,13 +975,20 @@ local methods = {
         end
     end,
 
+    -- whether a record's row has the selected look
+    IsSelected = function(self, record)
+        if not (self.selected and record) then return false end
+        if self.select_by_auction then return record == self.selected end
+        return record.search_signature == self.selected.search_signature
+    end,
+
     SetSelectedRecord = function(self, record, silent)
         self.selected = record
         local selectedData = self:GetSelection()
         self.selected = selectedData and self.selected or nil
 
         for _, row in pairs(self.rows) do
-            if self.selected and row.record and row.record.search_signature == self.selected.search_signature then
+            if self:IsSelected(row.record) then
                 row.highlight:Show()
             else
                 row.highlight:Hide()
@@ -1014,60 +1026,71 @@ local methods = {
             self.folded = folded
         end
 
-        local prevSelectedIndex
         local prev_selected = self.selected
-        if self.selected then
-            for i, row in pairs(self.rows) do
-                if row:IsVisible() and row.record == self.selected then
-                    prevSelectedIndex = i
-                end
-            end
-        end
-
         self:UpdateRowInfo()
         self:UpdateRows()
 
-        -- auxForever: the same record stays selected while it is still listed. aux reselected by row
-        -- position, so new rows above it moved the selection onto another record (Tyler, 0.4.1,
-        -- Sniper: "the item I am selecting changes every time a new item is added")
+        -- 0.10.2 build 3 (review 2026-12-22, N-01 and N-02): the selection never moves on to something
+        -- the player did not pick. aux used to select whatever row stood in the old one's place, so
+        -- after the last Sword at 2g was bought, Buy was lit for another item at 900g, and when a bid's
+        -- auction ended Buyout bought the next one. What is kept: the same auction; the next auction
+        -- of the same price row; for trade goods the next price of the same item. Otherwise nothing.
         if not self.selected and prev_selected then
-            for _, record in ipairs(self.records or empty) do
-                if record == prev_selected then
-                    self:SetSelectedRecord(record)
-                    break
+            local record = self:FindSelectionAgain(prev_selected)
+            if record then
+                self:SetSelectedRecord(record)
+            end
+        end
+    end,
+
+    -- the record to select in place of one selected before the table changed, or nil
+    FindSelectionAgain = function(self, previous)
+        local records = self.records or empty
+        -- the same record (Tyler, 0.4.1, Sniper: "the item I am selecting changes every time a new
+        -- item is added")
+        for _, record in ipairs(records) do
+            if record == previous then
+                return record
+            end
+        end
+        -- select_by_auction (Auctions, Bids): the lists are read anew, as new records, and every row
+        -- is one auction, known by its ID
+        if self.select_by_auction then
+            for _, record in ipairs(records) do
+                if record.auction_id and record.auction_id == previous.auction_id then
+                    return record
                 end
             end
+            return
         end
         -- 0.8: the auction bought was the one a price row kept; the row stays selected with its next
         -- auction, even when a sort moved the row (review H-006, finding 5)
-        if not self.selected and prev_selected and prev_selected.price_group then
+        if previous.price_group then
             for _, info_row in ipairs(self.rowInfo) do
                 for _, child in ipairs(info_row.children) do
-                    if child.record.price_group == prev_selected.price_group then
-                        self:SetSelectedRecord(child.record)
-                        break
+                    if child.record.price_group == previous.price_group then
+                        return child.record
                     end
                 end
-                if self.selected then break end
             end
         end
-        -- keep_selection_only (the Sniper): every row is another item, so a deal that left the table
-        -- (ignored, replaced) leaves nothing selected; the next row was selected and offered to buy
-        -- (H-010, finding 3). The Auctions and Bids tabs read their lists anew, as new records, and
-        -- keep the selection by row position.
-        if not self.selected and prevSelectedIndex and not self.keep_selection_only then
-            -- try to select the same row
-            local row = self.rows[prevSelectedIndex]
-            if row and row:IsVisible() and row.record then
-                self:SetSelectedRecord(row.record)
-            end
-            if not self.selected then
-                -- select the first row
-                row = self.rows[1]
-                if row and row:IsVisible() and row.record then
-                    self:SetSelectedRecord(row.record)
+        -- a trade good is bought by quantity, whichever of its rows is selected: with a price sold
+        -- out, the next price of the same item (the next higher one, or else the highest left).
+        -- keep_selection_only (the Sniper): every row is another deal, so nothing (H-010, finding 3)
+        if previous.commodity and not self.keep_selection_only then
+            local wanted = previous.commodity_unit_price or 0
+            local above, below
+            for _, record in ipairs(records) do
+                if record.commodity and record.item_id == previous.item_id then
+                    local price = record.commodity_unit_price or 0
+                    if price >= wanted then
+                        if not above or price < above.commodity_unit_price then above = record end
+                    elseif not below or price > below.commodity_unit_price then
+                        below = record
+                    end
                 end
             end
+            return above or below
         end
     end,
 
@@ -1106,6 +1129,14 @@ local methods = {
 
     GetSelection = function(self)
         if not self.selected then return end
+        -- two bids that look alike are two rows: the one picked
+        for _, v in ipairs(self.select_by_auction and self.rowInfo or empty) do
+            for _, childInfo in pairs(v.children) do
+                if childInfo.record == self.selected then
+                    return childInfo
+                end
+            end
+        end
         local selectedData
         for _, v in ipairs(self.rowInfo) do
             for _, childInfo in pairs(v.children) do

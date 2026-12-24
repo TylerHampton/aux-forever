@@ -389,6 +389,10 @@ aux runs inside the game; every frame it spends time in costs the player frame r
   and give the table the counts with the records: `search.table:SetDatabase(search.records,
   search.folded)`. Anything that adds up units at a price from `search.records` must add
   `search.folded` too (`folded_units`, `crate_live_costs`). Trade goods are never folded.
+- A result table never selects something the player did not pick (0.10.2 build 3, N-01 and N-02):
+  `FindSelectionAgain` in `gui/auction_listing.lua` finds the same auction, the next one at the same
+  price, or the next price of the same trade good, else nothing. Never select by row position. A table
+  whose records are read anew at each refresh (Auctions, Bids) sets `select_by_auction`.
 - Tables sort by column number (`listing:SetSort(2, 8)`; the last number is the main sort). Adding
   a column shifts the numbers after it: update every `SetSort` of that table (0.7, a test checks
   the main sort of each tab).
