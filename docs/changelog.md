@@ -85,6 +85,13 @@ A change that comes from a player's feedback credits them by in-game name at the
 - **Items a vendor sells for tokens or other items** counted as free in recipe costs, crates and the
   Shopping List. They now have no vendor price. Wrong prices of 0 that were saved before are ignored.
 
+### Post tab fix
+
+- **All your items show up after a Full scan:** opening Post soon after a Full scan could leave items
+  out of the list until you went to another tab and back. aux skipped items the game was still loading
+  and did not look again. They now appear by themselves as soon as the game has their data. (reported
+  and contributed by emresaglam on GitHub)
+
 ## 0.10.1 (2026-12-09)
 
 **Full game restart required** when updating to `0.10.1` (two new files added: `core/ledger.lua`
