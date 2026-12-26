@@ -25,6 +25,9 @@ local listings_stopped = {}
 local settings_schema = {'tuple', '#', {duration='number'}, {start_price='number'}, {buyout_price='number'}, {hidden='boolean'}}
 
 local inventory_records, bid_records, buyout_records = {}, {}, {}
+-- items in the bags whose data the game is still loading (many after a Full scan): until it is in,
+-- they have no name or the auction house does not accept them, so they are missing from the list
+local loading_items, next_loading_check = {}, 0
 
 -- Forever: duration options 1-3 of the auction house (see info.duration_hours for their lengths)
 M.DURATION_2, M.DURATION_8, M.DURATION_24 = 1, 2, 3
@@ -117,7 +120,7 @@ function aux.event.AUX_LOADED()
             end
         end
     end
-    local function sync_inventory()
+    function sync_inventory()
         update_inventory_records(false, true)
         if selected_item then
             local found
@@ -1166,7 +1169,13 @@ end
 
 function update_inventory_records(reset, add_new)
     local auctionable_map = {}
+    loading_items = {}
     for slot in info.inventory() do
+        local item_id = C_Container.GetContainerItemID(unpack(slot))
+        if item_id and not loading_items[item_id] and not C_Item.IsItemDataCachedByID(item_id) then
+            loading_items[item_id] = true
+            info.request_item(item_id)
+        end
 	    local item_info = info.container_item(unpack(slot))
         if item_info and item_info.auctionable then
             -- 0.8: one row per price key, so a staff of the Wolf and one of the Bandit are two items
@@ -1205,7 +1214,7 @@ function update_inventory_records(reset, add_new)
                 for k in pairs(new_record) do
                     inventory_records[i][k] = new_record[k]
                 end
-            else
+            elseif not loading_items[inventory_records[i].item_id] then
                 tremove(inventory_records, i)
             end
         end
@@ -1538,9 +1547,25 @@ function M.record_auction(auction)
     end
 end
 
+-- lists the items that were still loading as soon as the game has their data; twice a second, and
+-- only while something in the bags is loading
+local function check_loading_items()
+    if not next(loading_items) or post_state or GetTime() < next_loading_check then
+        return
+    end
+    next_loading_check = GetTime() + .5
+    for item_id in pairs(loading_items) do
+        if C_Item.IsItemDataCachedByID(item_id) then
+            sync_inventory()
+            return
+        end
+    end
+end
+
 -- auxForever: the Post button is checked (price boxes read, deposit asked from the game) five times
 -- a second and after every change, not every frame as before
 function on_update()
+    check_loading_items()
     auto_pick_price()
     local changed = refresh
     if refresh then

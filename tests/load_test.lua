@@ -10937,6 +10937,9 @@ dofile(test_env.dir .. 'timing_test.lua')(test_env)
 
 -- a player doing random things against the slow auction house (tests/fuzz_test.lua)
 dofile(test_env.dir .. 'fuzz_test.lua')(test_env)
+
+-- the Post tab's list while the game is still loading item data (tests/post_inventory_test.lua)
+dofile(test_env.dir .. 'post_inventory_test.lua')(test_env)
 end
 
 -- how many checks ran, so a block that silently stops running shows as a lower number
