@@ -38,10 +38,12 @@ function aux.event.AUX_LOADED()
         if auction_id and cancelling[auction_id] then
             local cancel_key = cancelling_keys[auction_id]
             cancelling[auction_id] = nil
+            local cancel_count = cancelling_counts[auction_id]
             cancelling_keys[auction_id] = nil
+            cancelling_counts[auction_id] = nil
             cancelled[auction_id] = true
             if cancel_key then
-                require('aux.core.ledger').record_ah_cancel(cancel_key)
+                require('aux.core.ledger').record_ah_cancel(cancel_key, cancel_count)
             end
         end
         if aux.frame:IsShown() then
@@ -87,6 +89,7 @@ function M.scan_auctions()
         if not present[id] then
             cancelling[id] = nil
             cancelling_keys[id] = nil
+            cancelling_counts[id] = nil
         end
     end
     listing:SetDatabase(auctions)
@@ -107,6 +110,7 @@ cancelled = {} -- auction IDs the auction house confirmed cancelled, until the l
 -- as soon as it was sent; a cancel the server refused or never answered still read cancelled.
 cancelling = {} -- auction ID -> GetTime() when the cancel was sent
 cancelling_keys = {} -- auction ID -> item price_key for Ledger cancellation tracking
+cancelling_counts = {} -- auction ID -> how many units, for the same
 CANCEL_TIMEOUT = 10 -- seconds without an answer before the row goes back to its status
 
 local function key_text(item_key)
@@ -293,6 +297,7 @@ do
         locked[record.auction_id] = now
         cancelling[record.auction_id] = now
         cancelling_keys[record.auction_id] = check_key(record)
+        cancelling_counts[record.auction_id] = record.count
         C_AuctionHouse.CancelAuction(record.auction_id)
         listing:UpdateRows()
         return true
@@ -305,6 +310,7 @@ function M.check_cancels()
         if GetTime() - sent >= CANCEL_TIMEOUT then
             cancelling[id] = nil
             cancelling_keys[id] = nil
+            cancelling_counts[id] = nil
             local name = 'an auction'
             for _, record in ipairs(listing.records or empty) do
                 if record.auction_id == id then

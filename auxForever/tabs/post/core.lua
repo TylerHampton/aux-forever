@@ -671,6 +671,8 @@ function post_auction()
     local bags_before = bag_count(item_key)
     local wanted = post_quantity()
     local name = selected_item.name or '?'
+    -- read before posting: afterwards the item has left the bag and the game cannot price it
+    local deposit_before = deposit_amount()
     local post, mode
     if selected_item.commodity then
         post = {
@@ -723,7 +725,11 @@ function post_auction()
         end
         local posted = max(0, bags_before - bag_count(item_key))
         if posted > 0 then
-            require('aux.core.ledger').add_sale_hint(name, item_key, current_post.unit_buyout or 0)
+            local ledger = require 'aux.core.ledger'
+            ledger.add_sale_hint(name, item_key, current_post.unit_buyout or 0)
+            -- a partly finished post only paid for what went up
+            local share = wanted > 0 and min(1, posted / wanted) or 1
+            ledger.record_ah_post(item_key, posted, floor(deposit_before * share + .5))
         end
         show_post_message(post_result_text(outcome, wanted, posted, name, error_text))
         update_inventory_records()

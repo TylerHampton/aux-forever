@@ -10933,6 +10933,7 @@ if os.getenv('AUX_BENCH') then
   -- the Sniper benchmark instead of the timing tests and the random player (tests/tools/sniper_bench.lua)
   dofile(test_env.dir .. 'tools/sniper_bench.lua')(test_env)
 else
+dofile(test_env.dir .. 'stats_test.lua')(test_env)
 dofile(test_env.dir .. 'timing_test.lua')(test_env)
 
 -- a player doing random things against the slow auction house (tests/fuzz_test.lua)

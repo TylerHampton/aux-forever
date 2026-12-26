@@ -23,6 +23,7 @@ util\info.lua
 core\history.lua
 core\inventory.lua
 core\ledger.lua
+core\stats.lua
 core\api.lua
 core\disenchant.lua
 util\filter.lua
@@ -35,6 +36,7 @@ core\shortcut.lua
 
 gui\listing.lua
 gui\history_frame.lua
+gui\stats_frame.lua
 gui\auction_listing.lua
 gui\item_listing.lua
 gui\buy_bar.lua

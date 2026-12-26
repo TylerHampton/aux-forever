@@ -8,8 +8,8 @@ A change that comes from a player's feedback credits them by in-game name at the
 
 ## 0.10.2 (2026-12-12, unreleased)
 
-**Full game restart required** when updating to `0.10.2` (one new file added: `tabs/post/rules.lua`;
-`/reload` alone will not load it).
+**Full game restart required** when updating to `0.10.2` (new files added: `tabs/post/rules.lua`,
+`core/stats.lua` and `gui/stats_frame.lua`; `/reload` alone will not load them).
 
 ### Posting Rules, Buying & Search Ergonomics, Compatibility Bridge, and Auctions Polish
 
@@ -47,6 +47,19 @@ A change that comes from a player's feedback credits them by in-game name at the
   seller by a wide margin (`>= 20%` and at least `1s` total gain before the next cheapest seller, kept
   separate from **Cancel undercut**), and shows a confirmation dialog before cancelling an auction
   that already has a bidder.
+
+### Stats tab in the History window
+
+- **Stats:** a third tab next to Ledger and Price History, also opened with `/aux stats` anywhere in the
+  world. It shows what you earned and spent, a weekly or daily income chart with an optional running
+  total, and your items ranked by gold earned, gold earned per unit, or units sold. A Characters view
+  compares your characters, and every number can be limited to one character and to 7, 30 or 90 days.
+  Click an item to open its Price History. Earned is after the auction house cut. (contributed by
+  emresaglam on GitHub)
+- **Posts, expired and cancelled auctions are now saved with their date** (up to 10,000, for 180 days),
+  so later statistics can use them. Nothing shows them yet.
+- **Est. Profit in the Ledger counts only units with a known cost:** selling 20 of an item after buying 1
+  used to give all 20 the price of that one. Now the profit is for the 1 unit whose cost is known.
 
 ### Ledger fixes
 
