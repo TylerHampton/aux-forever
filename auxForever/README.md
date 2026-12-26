@@ -47,6 +47,8 @@ Former Vanilla (1.12) addon - now also available for Classic!
 **/aux ignore owner** (Disables waiting for owner names when scanning. Recommended)<br/>
 **/aux post bid** (Adds a bid price listing to the post tab. Requires **/run ReloadUI()** to take effect)<br/>
 **/aux crafting cost** (Toggles the crafting price information)<br/>
+**/aux history _item_** (Opens the History window: your trades, or the price history of _item_)<br/>
+**/aux stats** (Opens the History window on Stats: income, spending, best sellers, per character. Works anywhere)<br/>
 **/aux post duration _hours_** (Sets the default auction duration to _2_/_8_/_24_ hours)<br/>
 ### Tooltip
 **/aux tooltip value**<br/>

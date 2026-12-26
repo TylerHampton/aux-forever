@@ -9,6 +9,7 @@ local inventory = require 'aux.core.inventory'
 
 M.TRIM_DAYS = 180
 M.MAX_TX = 10000
+M.MAX_EVENTS = 10000
 M.HINT_DAYS = 33
 M.PENDING_DAYS = 31
 
@@ -39,6 +40,8 @@ local function store()
     l.pending_buys = type(l.pending_buys) == 'table' and l.pending_buys or {}
     l.pending_cancels = type(l.pending_cancels) == 'table' and l.pending_cancels or {}
     l.started_mails = type(l.started_mails) == 'table' and l.started_mails or {}
+    -- dated posts, expiries and cancels (l.counts only keeps undated totals)
+    l.events = type(l.events) == 'table' and l.events or {}
     return l
 end
 
@@ -259,6 +262,32 @@ local function resolve_key_from_name(item_name, unit_hint)
     return 'name:' .. clean
 end
 
+-- A dated listing event: 'P' posted (with its deposit), 'E' expired, 'C' cancelled. The quantity is
+-- left empty when the game did not say how many, so later statistics never guess.
+local function append_event(kind, item_key, qty, deposit)
+    local l = store()
+    if not l or type(item_key) ~= 'string' or item_key == '' then
+        return false
+    end
+    qty = tonumber(qty)
+    tinsert(l.events, format('%.0f|%s|%s|%s|%.0f|%s',
+        time(),
+        kind,
+        sanitize(item_key),
+        qty and qty > 0 and format('%.0f', qty) or '',
+        max(0, tonumber(deposit) or 0),
+        player_name()
+    ))
+    while #l.events > MAX_EVENTS do
+        tremove(l.events, 1)
+    end
+    return true
+end
+
+function M.record_ah_post(item_key, qty, deposit)
+    return append_event('P', item_key, qty, deposit)
+end
+
 local function append_tx(kind, item_key, qty, total, other, ts)
     local l = store()
     if not l or type(item_key) ~= 'string' or item_key == '' then
@@ -268,6 +297,8 @@ local function append_tx(kind, item_key, qty, total, other, ts)
     qty = max(1, floor(tonumber(qty) or 1))
     total = max(0, floor(tonumber(total) or 0))
     local unit = floor(total / qty + .5)
+    -- a ledger from before this was saved starts at its oldest trade, not at this one
+    l.since = l.since or tracking_since() or now
     tinsert(l.tx, pack_tx(now, kind, item_key, qty, unit, total, player_name(), other or ''))
     if kind == 'S' then
         local exp, canc, last_sale = unpack_counts(l.counts[item_key])
@@ -303,7 +334,7 @@ function M.record_ah_buy(item_key, qty, total, other)
     return true
 end
 
-function M.record_ah_cancel(item_key)
+function M.record_ah_cancel(item_key, qty)
     local l = store()
     if not l or type(item_key) ~= 'string' or item_key == '' then
         return false
@@ -315,28 +346,31 @@ function M.record_ah_cancel(item_key)
         item_id = item_id_of(item_key) or 0,
         item_key = item_key,
     })
+    append_event('C', item_key, qty)
     bump_revision()
     return true
 end
 
-local function record_expired(item_key)
+local function record_expired(item_key, qty)
     local l = store()
     if not l or type(item_key) ~= 'string' or item_key == '' then
         return false
     end
     local exp, canc, last_sale = unpack_counts(l.counts[item_key])
     l.counts[item_key] = pack_counts(exp + 1, canc, last_sale)
+    append_event('E', item_key, qty)
     bump_revision()
     return true
 end
 
-local function record_mail_cancel(item_key)
+local function record_mail_cancel(item_key, qty)
     local l = store()
     if not l or type(item_key) ~= 'string' or item_key == '' then
         return false
     end
     local exp, canc, last_sale = unpack_counts(l.counts[item_key])
     l.counts[item_key] = pack_counts(exp, canc + 1, last_sale)
+    append_event('C', item_key, qty)
     bump_revision()
     return true
 end
@@ -403,12 +437,19 @@ local function ensure_cache()
     for _, line in ipairs(l.tx) do
         local row = unpack_tx(line)
         if row then
+            row.seq = #rows
             tinsert(rows, row)
         end
     end
-    sort(rows, function(a, b) return a.ts < b.ts end)
+    -- trades in the same second keep the order they were recorded in (sort alone does not promise it)
+    sort(rows, function(a, b)
+        if a.ts ~= b.ts then return a.ts < b.ts end
+        return a.seq < b.seq
+    end)
 
     -- Chronological weighted inventory cost basis per item_key for honest Est. Profit on sales.
+    -- Only the units covered by recorded buys count: selling 20 after buying 1 is profit on 1, the
+    -- other 19 have no known cost.
     local stock_qty, stock_cost = {}, {}
     for _, row in ipairs(rows) do
         local k = row.item_key
@@ -421,8 +462,7 @@ local function ensure_cache()
             if sq > 0 and sc > 0 then
                 local avg = sc / sq
                 local matched = min(row.qty, sq)
-                local basis = floor(avg * row.qty + .5)
-                row.profit = row.total - basis
+                row.profit = floor(row.total * matched / row.qty + .5) - floor(avg * matched + .5)
                 stock_qty[k] = max(0, sq - matched)
                 stock_cost[k] = max(0, sc - avg * matched)
             end
@@ -433,6 +473,22 @@ local function ensure_cache()
     cached_rev = revision
     cached_rev_data = l.tx
     return cached_tx
+end
+
+-- Every trade, oldest first, for core/stats.lua. Shared with the cache: read only.
+function M.rows()
+    return ensure_cache()
+end
+
+-- When this ledger started recording (kept after old trades are trimmed); nil when it is empty.
+function M.tracking_since()
+    local l = store()
+    if not l then return nil end
+    if not l.since then
+        local first = ensure_cache()[1]
+        l.since = first and first.ts or nil
+    end
+    return l.since
 end
 
 function M.transactions(opts)
@@ -625,6 +681,12 @@ function M.trim(now)
         tremove(l.tx, 1)
         removed = removed + 1
     end
+    for i = #l.events, 1, -1 do
+        local ts = tonumber(strmatch(l.events[i], '^([^|]*)'))
+        if not ts or ts < tx_cutoff then
+            tremove(l.events, i)
+        end
+    end
     local hint_cutoff = now - HINT_DAYS * 86400
     for lname, bucket in pairs(l.hints) do
         if type(bucket) ~= 'table' then
@@ -667,6 +729,8 @@ function M.clear()
     aux.wipe(l.hints)
     aux.wipe(l.pending_buys)
     aux.wipe(l.pending_cancels)
+    aux.wipe(l.events)
+    l.since = nil
     -- started_mails stays: the rest of a half-emptied mail is not a new purchase
     bump_revision()
 end
@@ -840,6 +904,7 @@ local function snapshot_mail(index, mode)
             slots = slots,
             kind = kind,
             item_key = item_key,
+            qty = units,
             index = index,
             num_mail = num_mail,
         }
@@ -870,12 +935,12 @@ local function commit_pending_take()
         end
         return append_tx('B', snap.item_key, snap.qty, snap.total, snap.other)
     elseif snap.kind == 'E' then
-        return record_expired(snap.item_key)
+        return record_expired(snap.item_key, snap.qty)
     elseif snap.kind == 'C' then
         if consume_pending_cancel(snap.item_key) then
             return false
         end
-        return record_mail_cancel(snap.item_key)
+        return record_mail_cancel(snap.item_key, snap.qty)
     end
     return false
 end

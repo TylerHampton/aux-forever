@@ -92,6 +92,9 @@ function SlashCmdList.AUX(command)
                 hf.open('ledger')
             end
         end
+    elseif arguments[1] == 'stats' then
+        -- open the History pop-out on its Stats tab, anywhere
+        require('aux.gui.history_frame').open('stats')
     elseif arguments[1] == 'scale' and tonumber(arguments[2]) then
 	    aux.change_window_scale(tonumber(arguments[2]))
 	    aux.print('scale ' .. aux.color.blue(floor(aux.account_data.scale * 100 + .5) .. '%') .. ' (70% to 150%)')
@@ -442,6 +445,7 @@ function SlashCmdList.AUX(command)
 		aux.print('Usage:')
         aux.print('- settings (open Options > AddOns > auxForever; aliases: config, options)')
         aux.print('- history [item] (open History pop-out: Ledger and 30-day Price History)')
+        aux.print('- stats (open History pop-out on Stats: income, spending, best sellers)')
         aux.print('- scale [' .. aux.color.blue(aux.account_data.scale) .. ']')
 		aux.print('- ignore owner [' .. status(aux.account_data.ignore_owner) .. ']')
         aux.print('- action shortcuts [' .. status(aux.account_data.action_shortcuts) .. ']')

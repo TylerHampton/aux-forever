@@ -424,7 +424,7 @@ do
         hbtn:SetScript('OnEnter', function(self)
             GameTooltip:SetOwner(self, 'ANCHOR_BOTTOM')
             GameTooltip:AddLine('History')
-            GameTooltip:AddLine('Opens the Ledger and 30-day Price History pop-out window. Opens anywhere with /aux history.', 1, 1, 1, true)
+            GameTooltip:AddLine('Opens the Ledger, 30-day Price History and Stats pop-out window. Opens anywhere with /aux history or /aux stats.', 1, 1, 1, true)
             GameTooltip:Show()
         end)
         hbtn:SetScript('OnLeave', function() GameTooltip:Hide() end)

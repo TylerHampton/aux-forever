@@ -7,6 +7,7 @@ local ROW_HEIGHT = 15
 local ROW_TEXT_SIZE = 14
 local HEAD_HEIGHT = 27
 local HEAD_SPACE = 2
+local THUMB_HEIGHT = 150
 local DEFAULT_COL_INFO = {{width=1}}
 
 local handlers = {
@@ -98,6 +99,8 @@ local methods = {
 	    local height = self:GetHeight() or 0
 	    if height > 0 then
 		    self.numRows = max(floor((height - HEAD_HEIGHT - HEAD_SPACE) / (self.rowHeight or ROW_HEIGHT)), 0)
+		    -- a short table needs a shorter scroll thumb, or it hangs out below the table
+		    self.thumb:SetHeight(max(16, min(THUMB_HEIGHT, floor((height - HEAD_HEIGHT - 4) * .6))))
 	    end
 	    if not self.contentFrame:GetRight() or not self.contentFrame:GetLeft() then
 		    return
@@ -351,7 +354,8 @@ function M.new(parent, row_height)
     local thumbTex = scroll_bar:GetThumbTexture()
     thumbTex:SetPoint('CENTER', 0, 0)
     gui.texture_color(thumbTex, aux.color.scrollbar)
-    thumbTex:SetHeight(150)
+    thumbTex:SetHeight(THUMB_HEIGHT)
+    st.thumb = thumbTex
     thumbTex:SetWidth(6)
     _G[scroll_bar:GetName() .. 'ScrollUpButton']:Hide()
     _G[scroll_bar:GetName() .. 'ScrollDownButton']:Hide()

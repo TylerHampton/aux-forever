@@ -31,7 +31,7 @@ local ledger_view = 'tx'
 local ledger_kind = 'all'
 local ledger_range = 30
 local ledger_query = ''
-local from_ledger = false
+local from_ledger = false -- Price History was opened from a list: 'ledger' or 'stats', where Back goes
 
 local refresh
 
@@ -184,7 +184,7 @@ do
 end
 
 -- Top header bar
-local realm_label, close_btn, tab_ledger_btn, tab_price_btn
+local realm_label, close_btn, tab_ledger_btn, tab_price_btn, tab_stats_btn
 do
     local title = gui.label(win, gui.font_size.medium)
     title:SetFont(gui.font_bold, gui.font_size.medium)
@@ -216,7 +216,7 @@ do
         b.indicator = line
         b:SetScript('OnClick', function()
             active_tab = tab_id
-            if tab_id == 'ledger' then
+            if tab_id ~= 'price' then
                 from_ledger = false
             end
             refresh()
@@ -226,7 +226,9 @@ do
 
     tab_ledger_btn = make_subtab('Ledger', sep, 10, 'ledger')
     tab_price_btn = make_subtab('Price History', tab_ledger_btn, 10, 'price')
+    tab_stats_btn = make_subtab('Stats', tab_price_btn, 10, 'stats')
     M.tab_ledger = tab_ledger_btn
+    M.tab_stats = tab_stats_btn
     M.tab_price = tab_price_btn
 
     close_btn = gui.button(win, 22)
@@ -279,6 +281,12 @@ local body = CreateFrame('Frame', nil, win)
 body:SetPoint('TOPLEFT', PAD, -(TOP_H + 10))
 body:SetPoint('BOTTOMRIGHT', -PAD, BOT_H + 8)
 
+-- shared with the Stats tab (gui/stats_frame.lua, loaded after this file)
+M.body = body
+M.BODY_W, M.BODY_H = BODY_W, WIN_H - TOP_H - BOT_H - 18
+M.set_shown, M.create_pill, M.quality_text = set_shown, create_pill, quality_text
+M.fmt_money, M.fmt_short, M.fmt_count = fmt_money, fmt_short, fmt_count
+
 -- Helper to create KPI cards
 local function make_kpi(parent, w, h)
     local card = gui.panel(parent)
@@ -295,6 +303,7 @@ local function make_kpi(parent, w, h)
     card.value = val
     return card
 end
+M.make_kpi = make_kpi
 
 ----------------------------------------------------------------------
 -- 1. LEDGER SUB-TAB (FB-069)
@@ -564,7 +573,7 @@ gui.set_size(back_btn, 108, 24)
 back_btn:SetPoint('TOPLEFT', 0, 0)
 back_btn:SetText('< Back to Ledger')
 back_btn:SetScript('OnClick', function()
-    active_tab = 'ledger'
+    active_tab = from_ledger or 'ledger'
     from_ledger = false
     refresh()
 end)
@@ -1035,6 +1044,7 @@ local function refresh_price()
 
     -- Top row positioning
     set_shown(back_btn, from_ledger)
+    back_btn:SetText(from_ledger == 'stats' and '< Back to Stats' or '< Back to Ledger')
     search_input:ClearAllPoints()
     if from_ledger then
         search_input:SetPoint('LEFT', back_btn, 'RIGHT', 6, 0)
@@ -1343,18 +1353,15 @@ function refresh()
 
     local on_ledger = active_tab == 'ledger'
     set_shown(ledger_panel, on_ledger)
-    set_shown(price_panel, not on_ledger)
+    local on_stats = active_tab == 'stats'
+    local stats_frame = require 'aux.gui.stats_frame'
+    set_shown(price_panel, not on_ledger and not on_stats)
+    set_shown(stats_frame.panel, on_stats)
 
-    if on_ledger then
-        tab_ledger_btn.label:SetTextColor(aux.color.accent.background())
-        tab_ledger_btn.indicator:Show()
-        tab_price_btn.label:SetTextColor(aux.color.label.enabled())
-        tab_price_btn.indicator:Hide()
-    else
-        tab_price_btn.label:SetTextColor(aux.color.accent.background())
-        tab_price_btn.indicator:Show()
-        tab_ledger_btn.label:SetTextColor(aux.color.label.enabled())
-        tab_ledger_btn.indicator:Hide()
+    for id, b in pairs{ledger = tab_ledger_btn, price = tab_price_btn, stats = tab_stats_btn} do
+        local color = active_tab == id and aux.color.accent.background or aux.color.label.enabled
+        b.label:SetTextColor(color())
+        set_shown(b.indicator, active_tab == id)
     end
 
     set_shown(clear_btn, on_ledger)
@@ -1365,6 +1372,13 @@ function refresh()
         footer_right:SetPoint('RIGHT', clear_btn, 'LEFT', -10, 0)
         footer_right:SetText('Auto-trims after 180 days')
         refresh_ledger()
+    elseif on_stats then
+        set_shown(back_btn, false)
+        stats_frame.refresh()
+        local left, right = stats_frame.footer()
+        footer_left:SetText(left)
+        footer_right:SetPoint('RIGHT', win, 'BOTTOMRIGHT', -PAD, BOT_H / 2)
+        footer_right:SetText(right)
     else
         footer_left:SetText('Hover the chart for daily Market, Low, and Supply. Toggle Follow selection to lock.')
         footer_right:SetPoint('RIGHT', win, 'BOTTOMRIGHT', -PAD, BOT_H / 2)
@@ -1393,13 +1407,13 @@ end)
 function M.open(tab_name)
     if not win:IsShown() then
         -- Opening History from closed always starts on Ledger unless caller passes another tab.
-        active_tab = tab_name == 'price' and 'price' or 'ledger'
+        active_tab = (tab_name == 'price' or tab_name == 'stats') and tab_name or 'ledger'
         from_ledger = false
         win:Show()
     else
-        if tab_name == 'price' or tab_name == 'ledger' then
+        if tab_name == 'price' or tab_name == 'ledger' or tab_name == 'stats' then
             active_tab = tab_name
-            if active_tab == 'ledger' then
+            if active_tab ~= 'price' then
                 from_ledger = false
             end
         end
@@ -1407,12 +1421,13 @@ function M.open(tab_name)
     end
 end
 
-function M.open_item(item_key, came_from_ledger)
+-- came_from: true or 'ledger' for the Ledger, 'stats' for Stats; shows a Back button
+function M.open_item(item_key, came_from)
     if type(item_key) == 'string' and item_key ~= '' then
         active_item_key = item_key
     end
     active_tab = 'price'
-    from_ledger = came_from_ledger and true or false
+    from_ledger = came_from == true and 'ledger' or came_from or false
     if not win:IsShown() then
         win:Show()
     else
