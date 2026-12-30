@@ -19,6 +19,10 @@ once it passes:**
 - **Pull request #56 (FB-100, Stats tab) is not in this build:** a new feature, and it changes Est. Profit.
   Tyler, 2026-12-29: "Leave Stats out". Whether it joins a later version is open; two of its files are not
   reviewed yet. The pull request stays open.
+- **Fresh-eyes review written (2026-12-29, `docs/reviews/2026-12-29-fresh-eyes-review.md`), nothing built:** ten
+  findings, seven of them proven. The main one: aux trusts a single listing too easily when it prices
+  something. Open question for Tyler: a small build 5 first (F-02, F-04 texts, F-05, F-06, old in-addon README),
+  or test build 4 as it is. F-01 changes a default and needs a mockup.
 - CurseForge comments after 2026-12-09 were not read (the site is blocked in the cloud session).
 
 **In build 3 (2026-12-23) and kept in build 4:**
