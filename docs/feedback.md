@@ -206,7 +206,7 @@ For whoever fixes or builds from it:
 | [FB-097](#fb-097-share-updated-scan-results-between-players-over-addon-channel) | 2026-12-09 | sk0g6 | request | Other (price data) | n/a | Share updated scan results between players over addon communication channel | new (Companion App already covers fresh prices without scanning) |
 | [FB-098](#fb-098-ledger-records-multi-stack-ah-mail-once-per-stack-at-full-price) | 2026-12-15 | katimi | bug | Ledger | S1 | Ledger records a multi-stack AH purchase mail once per stack removed, each time at the full purchase price (GitHub #55) | fixed 0.10.2 build 2 (2026-12-21, awaiting in-game test) |
 | [FB-099](#fb-099-post-tab-misses-items-after-a-full-scan) | 2026-12-26 | emresaglam | bug | Post | S2 | Post shows only some of the items in the bags after a Full scan, until you switch tabs (GitHub PR #57, fix included) | fixed 0.10.2 build 4 (2026-12-29, awaiting in-game test) |
-| [FB-100](#fb-100-a-stats-tab-in-the-history-window) | 2026-12-26 | emresaglam | request | Ledger | n/a | A Stats tab: gold earned and spent, best sellers, per character (GitHub PR #56, code included) | new (Tyler decides; not in 0.10.2) |
+| [FB-100](#fb-100-a-stats-tab-in-the-history-window) | 2026-12-26 | emresaglam | request | Ledger | n/a | A Stats tab: gold earned and spent, best sellers, per character (GitHub PR #56, code included) | new (left out of 0.10.2, Tyler 2026-12-29) |
 
 ## Players
 
@@ -4530,15 +4530,15 @@ Unknowns: whether the game drops item data after a Full scan on every computer; 
 - Type: request
 - Area: Ledger
 - Severity: n/a
-- Status: new (Tyler decides; not in 0.10.2)
-- Proposed: 0.11
+- Status: new (left out of 0.10.2, Tyler 2026-12-29)
+- Proposed: a later version (0.11 suggested; not decided)
 
 Said:
 > I wanted to see what I actually earn and which items bring it in, so I built this with Claude Code. If it isn't a fit, or you'd rather bring it into your own branch or change it, that's fine. I know you like a mockup before visual changes, so please treat the screenshot as one.
 
 Steps / setup: a third tab in the History window and `/aux stats`.
 
-Tyler's notes: none yet.
+Tyler's notes: "Leave Stats out" (2026-12-29, of 0.10.2).
 
 Recorder's notes:
 - 1,252 new lines, two new files, a screenshot in the pull request. Read in part on 2026-12-29 (the
@@ -4549,7 +4549,7 @@ Recorder's notes:
 
 Unknowns: none.
 
-Ask Tyler: does he want it, and with the Est. Profit change?
+Ask Tyler, after 0.10.2: does he want it in a later version, and with the Est. Profit change?
 
 ## Before this log
 

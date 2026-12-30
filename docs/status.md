@@ -17,7 +17,8 @@ once it passes:**
 - Pull request #57 is still open on GitHub; close it with a thank-you when 0.10.2 is released (Tyler's word
   first). Issue #55 (FB-098) can be closed then too.
 - **Pull request #56 (FB-100, Stats tab) is not in this build:** a new feature, and it changes Est. Profit.
-  Tyler decides; two of its files are not reviewed yet.
+  Tyler, 2026-12-29: "Leave Stats out". Whether it joins a later version is open; two of its files are not
+  reviewed yet. The pull request stays open.
 - CurseForge comments after 2026-12-09 were not read (the site is blocked in the cloud session).
 
 **In build 3 (2026-12-23) and kept in build 4:**
