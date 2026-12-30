@@ -205,6 +205,8 @@ For whoever fixes or builds from it:
 | [FB-096](#fb-096-configurable-default-search-sort-option-and-clicked-tier-quantity-prefill) | 2026-12-09 | sk0g6 | request | Search | n/a | Configurable default Search sort option (plus prefill buy amount to clicked row tier, see FB-075) | fixed 0.10.2 build 1 (2026-12-12, awaiting in-game test) |
 | [FB-097](#fb-097-share-updated-scan-results-between-players-over-addon-channel) | 2026-12-09 | sk0g6 | request | Other (price data) | n/a | Share updated scan results between players over addon communication channel | new (Companion App already covers fresh prices without scanning) |
 | [FB-098](#fb-098-ledger-records-multi-stack-ah-mail-once-per-stack-at-full-price) | 2026-12-15 | katimi | bug | Ledger | S1 | Ledger records a multi-stack AH purchase mail once per stack removed, each time at the full purchase price (GitHub #55) | fixed 0.10.2 build 2 (2026-12-21, awaiting in-game test) |
+| [FB-099](#fb-099-post-tab-misses-items-after-a-full-scan) | 2026-12-26 | emresaglam | bug | Post | S2 | Post shows only some of the items in the bags after a Full scan, until you switch tabs (GitHub PR #57, fix included) | fixed 0.10.2 build 4 (2026-12-29, awaiting in-game test) |
+| [FB-100](#fb-100-a-stats-tab-in-the-history-window) | 2026-12-26 | emresaglam | request | Ledger | n/a | A Stats tab: gold earned and spent, best sellers, per character (GitHub PR #56, code included) | new (Tyler decides; not in 0.10.2) |
 
 ## Players
 
@@ -336,6 +338,8 @@ Who gives feedback, so a reader can weigh it. Add a player the first time they a
   alongside auxForever; seconded FB-074, FB-075, and FB-078, and asked for FB-094 through FB-097.
 - **katimi**: GitHub issue reporter (GitHub username; in-game name unknown). Reported FB-098
   (GitHub #55).
+- **emresaglam**: GitHub contributor (GitHub username; in-game name unknown). Reported and fixed
+  FB-099 (PR #57), built FB-100 (PR #56).
 - **Garsterson**: Tyler's brother. Found the gear posting error fixed in 0.1.1 (earlier docs call
   him "Tyler's brother"). His feedback so far reaches the log as Tyler's retelling, not his own
   words.
@@ -4485,6 +4489,67 @@ Recorder's notes:
   already recorded wrongly are not repaired: they cannot be told from real purchases with certainty.
 
 Unknowns: the two marked above; confirm in game with a 2-stack or 3-stack AH mail after fixing.
+
+### FB-099: Post tab misses items after a Full scan
+
+- Received: 2026-12-26
+- From: emresaglam (1 report)
+- Where: GitHub pull request #57 (`https://github.com/TylerHampton/aux-forever/pull/57`)
+- Source: [source](feedback/sources/2026-12-26-emresaglam-github-pr-56-57.md)
+- Version: forever-0.10.1
+- Type: bug
+- Area: Post
+- Severity: S2
+- Status: fixed 0.10.2 build 4 (2026-12-29, the player's own fix; awaiting in-game test)
+
+Said:
+> After a Full scan, Post could show only some of the items in my bags until I switched tabs and came back. It skipped items the game was still loading and never checked again.
+
+Steps / setup: run a Full scan, then open the Post tab soon after.
+
+Tyler's notes: none yet; asked on 2026-12-29 that the build has the latest feedback in it.
+
+Recorder's notes:
+- Checked 2026-12-29 (Claude Code): `update_inventory_records` in `tabs/post/core.lua` skipped an item
+  without loaded data and nothing looked again. The pull request asks the game for the data, looks
+  twice a second only while something is loading, and keeps a listed item whose data drops out.
+- Posting stays safe: a click finds the bag slot again by item (`find_item_location`), so an older
+  slot in the list cannot post another item.
+- Taken over as it is, with the player as the commit's author. Its test fails without the fix. 60 long
+  random-player sessions with item data dropping in and out: no fault.
+
+Unknowns: whether the game drops item data after a Full scan on every computer; the player saw it.
+
+### FB-100: A Stats tab in the History window
+
+- Received: 2026-12-26
+- From: emresaglam (1 request)
+- Where: GitHub pull request #56 (`https://github.com/TylerHampton/aux-forever/pull/56`)
+- Source: [source](feedback/sources/2026-12-26-emresaglam-github-pr-56-57.md)
+- Version: forever-0.10.1
+- Type: request
+- Area: Ledger
+- Severity: n/a
+- Status: new (Tyler decides; not in 0.10.2)
+- Proposed: 0.11
+
+Said:
+> I wanted to see what I actually earn and which items bring it in, so I built this with Claude Code. If it isn't a fit, or you'd rather bring it into your own branch or change it, that's fine. I know you like a mockup before visual changes, so please treat the screenshot as one.
+
+Steps / setup: a third tab in the History window and `/aux stats`.
+
+Tyler's notes: none yet.
+
+Recorder's notes:
+- 1,252 new lines, two new files, a screenshot in the pull request. Read in part on 2026-12-29 (the
+  changes to existing files); `core/stats.lua` and `gui/stats_frame.lua` are not reviewed yet.
+- It also changes Est. Profit in the Ledger: only units with a recorded purchase count. The full code
+  review of 2026-12-22 listed the same point as "a decision, not a fault".
+- It saves posts, expiries and cancels with their date, up to 10,000 more saved lines.
+
+Unknowns: none.
+
+Ask Tyler: does he want it, and with the Est. Profit change?
 
 ## Before this log
 

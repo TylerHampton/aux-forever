@@ -106,7 +106,7 @@ footer.end { margin-top: 34px; }
 
 <header class="top">
   <div class="wrap">
-    <div class="brand"><b>aux</b>Forever test run<small>0.10.2 build 3: safer buying, Ledger fixes, Posting Rules</small></div>
+    <div class="brand"><b>aux</b>Forever test run<small>0.10.2 build 4: safer buying, Ledger fixes, Posting Rules</small></div>
     <div class="progress" aria-label="Progress">
       <div class="bar" aria-hidden="true"><span class="p" id="barP"></span><span class="f" id="barF"></span><span class="s" id="barS"></span></div>
       <div class="counts" id="counts"><strong>0</strong> of 0 done</div>
@@ -116,8 +116,9 @@ footer.end { margin-top: 34px; }
 
 <main class="wrap">
   <div class="intro">
-    <p>Install <strong>auxForever-0.10.2-build3.zip</strong> (replace the auxForever folder in your AddOns folder). <strong>Close WoW completely and start it again</strong>; <code>/reload</code> is not enough this time. Use the New theme.</p>
-    <p>26 steps. The first two buy something cheap, so its mail can arrive while you do the rest.</p>
+    <p>Install <strong>auxForever-0.10.2-build4.zip</strong> (replace the auxForever folder in your AddOns folder). <strong>Close WoW completely and start it again</strong>; <code>/reload</code> is not enough this time. Use the New theme.</p>
+    <p>27 steps. The first two buy something cheap, so its mail can arrive while you do the rest.</p>
+    <p><strong>Short on time?</strong> These 14 matter most before a release: 1 to 6, 9 to 11, 15, 18 and 22 to 24.</p>
     <p>If BugSack shows an error, paste its text into the note of the step you were on.</p>
     <p>Go top to bottom in game. Press <strong>Pass</strong>, <strong>Fail</strong> or <strong>Skip</strong>; a note or a screenshot alone is enough. Add a screenshot with the button or paste one (Ctrl+V) while the note box is selected.</p>
     <p>Everything saves by itself as you go. Claude reads it from here, so you only need to say "done" in the chat.</p>
@@ -142,7 +143,7 @@ footer.end { margin-top: 34px; }
 <script>
 // The steps: what to do (how) and what you should see (expect). Ids are the keys the answers are
 // stored under, so Claude can read each one.
-var BUILD = "0-10-2-build-3";
+var BUILD = "0-10-2-build-4";
 var AREAS = [
   {
     "name": "Start: two purchases",
@@ -160,6 +161,17 @@ var AREAS = [
         "ask": true,
         "how": "Go back to aux. On the Search tab, search the same trade good again, type a different quantity of more than one full stack in the buy bar, and buy it in one purchase. Example: 40 Linen Cloth after the 60 from step 1.",
         "expect": "Write how many and the total price in the note, for example \"40 Linen Cloth, 41s\"."
+      }
+    ]
+  },
+  {
+    "name": "New in build 4",
+    "steps": [
+      {
+        "id": "post-after-scan",
+        "title": "Every item shows on Post after a Full scan",
+        "how": "Click Full scan at the top of aux and wait until it is finished. Then click the Post tab straight away and keep it open for about 10 seconds, without clicking another tab. Compare the list on the left with your bags.",
+        "expect": "Everything in your bags that can be sold is in the list. An item may be missing for a few seconds and then appear by itself. If one never appears, write its name in the note."
       }
     ]
   },

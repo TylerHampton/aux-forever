@@ -1,6 +1,6 @@
 # Status
 
-Last updated 2026-12-23, Tyler's time (Claude Code is the primary engineer; active branch `claude/exciting-carson-wuiuaf`, which contains `gemini/0.10.2`; **`0.10.2 build 3`** and **Companion `v1.0.4`** not yet tested in game).
+Last updated 2026-12-29, Tyler's time (Claude Code is the primary engineer; active branch `claude/sharp-carson-esxduv`, which contains `claude/exciting-carson-wuiuaf` and `gemini/0.10.2`; **`0.10.2 build 4`** and **Companion `v1.0.4`** not yet tested in game).
 
 Keep this file short: where things stand, the next step, open questions. When a version is
 released, move its notes to `docs/status-history.md` (everything before 2026-11-20 and 0.9's
@@ -8,8 +8,19 @@ build-by-build log are there).
 
 ## Start here (next session)
 
-**Current build: `0.10.2 build 3` (Claude Code, 2026-12-23), waiting for Tyler's test (26 steps on the test
-page, build id `0-10-2-build-3`, same steps in `TESTING.md`; full game restart):**
+**Current build: `0.10.2 build 4` (Claude Code, 2026-12-29), waiting for Tyler's test (27 steps on the test
+page, build id `0-10-2-build-4`, same steps in `TESTING.md`; full game restart). He plans to release it
+once it passes:**
+- Build 3 plus **FB-099** (emresaglam's pull request #57, taken over as a commit of theirs): Post lists every
+  item after a Full scan. 1,945 checks in both looks, 0 errors, lint clean; 100 long random-player sessions,
+  60 of them with item data dropping in and out.
+- Pull request #57 is still open on GitHub; close it with a thank-you when 0.10.2 is released (Tyler's word
+  first). Issue #55 (FB-098) can be closed then too.
+- **Pull request #56 (FB-100, Stats tab) is not in this build:** a new feature, and it changes Est. Profit.
+  Tyler decides; two of its files are not reviewed yet.
+- CurseForge comments after 2026-12-09 were not read (the site is blocked in the cloud session).
+
+**In build 3 (2026-12-23) and kept in build 4:**
 - Everything in builds 1 and 2, which were never tested in game.
 - **From the full code review (`docs/reviews/2026-12-22-full-code-review.md`), N-01 to N-06 and N-15 fixed:**
   a selection never moves to something the player did not pick (Search, Bids, Auctions); the Ledger
@@ -94,7 +105,7 @@ Companion `v1.0.1` and SignPath wording (Tyler can paste whenever convenient).
 tag `v0.9`, CurseForge Beta `9747981`).
 
 **Next step (2026-12-21):**
-- Tyler tests `0.10.2 build 2`; then release when he asks.
+- Tyler tests `0.10.2 build 4`; then release when he asks.
 - After that: Companion `v1.0.4` (test and release), GitHub Issue #46 (`NuCl34R`, Post tab chart proposal), Companion Dependabot PRs #5 to #8 (`sha_pinning_required = true`).
 - Deferred items remain `FB-093` (Sniper vendor item example awaited), `FB-059`/`FB-042`/`FB-020` (Waylaid Crate Favor/Writs awaiting in-game turn-in screenshots), and Sniper `E10`/`E11a`/`E11b` speedups.
 - **Parked for `0.11` (final beta before `1.0`):** Recipe profit list (`FB-079`, `FB-094`), Neutral AH (pending E2), Full scan / Sniper speed pass, 1.0 readiness (`docs/roadmap.md`).
