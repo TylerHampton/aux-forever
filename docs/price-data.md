@@ -7,6 +7,11 @@ Note (0.5): the sections up to "Plan for 0.5" describe the 0.4 data as it was wh
 written. 0.5 changed what is recorded and how the usual price is worked out; what was built is
 at the start of "Plan for 0.5".
 
+Since 0.10.2 build 5 the player's own auctions are not recorded as prices (review 2026-12-29, F-02): not
+in searches, and not in a Full scan when the game names the seller (experiment E14 in
+`docs/forever-auction-house.md`). With 40 or fewer units listed, the day's market price is the lowest
+listing (F-04, open).
+
 ## In one paragraph
 
 aux keeps one short line of text per item: the lowest price it saw for that item today, plus the

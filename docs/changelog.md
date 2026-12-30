@@ -61,6 +61,9 @@ A change that comes from a player's feedback credits them by in-game name at the
   own window, or from another character, could use up an aux purchase of the same item that was still
   waiting for its mail. One purchase was then missing and the other was in the Ledger twice. A mail now
   has to match the quantity, the price and the character.
+- **Est. Profit counts only what you bought:** if you bought 5, gathered 15 and sold all 20, the Ledger
+  charged all 20 at the price you paid for the 5, which could show a loss that was not there. Profit is
+  now for the 5, and pointing at the row says how many units have no known buying price.
 - Entries that 0.10.1 already recorded wrongly stay in the Ledger. `/aux clear ledger` empties the
   whole Ledger if you want to start clean.
 
@@ -84,6 +87,16 @@ A change that comes from a player's feedback credits them by in-game name at the
   same cost and profit.
 - **Items a vendor sells for tokens or other items** counted as free in recipe costs, crates and the
   Shopping List. They now have no vendor price. Wrong prices of 0 that were saved before are ignored.
+
+### Price fixes
+
+- **Your own auctions no longer count as the market price:** if you were the only seller, aux read your
+  asking price back as what the item is worth. Value, the usual price and recipe profits followed it, and
+  Posting Rules would have raised your price again each time you relisted. Searches now leave your
+  auctions out, and so does a Full scan when the game names the seller. If nobody else sells the item,
+  the last price seen from others stays.
+- **Undercut says by how many units:** the Auctions tab shows "Undercut by 1c (1 unit)", so you can see
+  whether one unit or hundreds are cheaper before you cancel.
 
 ### Post tab fix
 

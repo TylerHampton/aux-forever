@@ -449,7 +449,13 @@ local function today_min_table()
 	return today_min
 end
 
+-- The player's own auctions are not prices (0.10.2 build 5, review 2026-12-29, F-02): aux read its own
+-- price back as the item's worth, and Posting Rules added 20% to it each time it was relisted. With
+-- nothing else listed, nothing is recorded and the last price seen from others stays.
 function M.process_auction(auction_record)
+	if auction_record.own then
+		return
+	end
 	process_price(auction_record.price_key or auction_record.item_key, auction_record.buyout_price, auction_record.count)
 end
 
@@ -542,7 +548,7 @@ function M.record_view_of(records, views, hold)
 	for _, record in ipairs(records or empty) do
 		local units = record_units(record)
 		local record_key = record.price_key or record.item_key
-		if (record.buyout_price or 0) > 0 and record_key and units > 0 then
+		if not record.own and (record.buyout_price or 0) > 0 and record_key and units > 0 then
 			key = key or record_key
 			if record_key == key then
 				tinsert(flat, ceil(record.buyout_price / max(1, record.count or 1)))
@@ -838,7 +844,7 @@ end
 
 function M.collect(collector, record)
 	local key = record.price_key or record.item_key
-	if (record.buyout_price or 0) <= 0 or not key then
+	if record.own or (record.buyout_price or 0) <= 0 or not key then
 		return
 	end
 	collect_price(collector, key, ceil(record.buyout_price / max(1, record.count or 1)), record_units(record))

@@ -475,6 +475,11 @@ page once carried them as build id `ah-facts-1`.
   `LibBonusId/DataForever.lua` decodes Forever data with them (`[Outside]`). Confirm at runtime
   (0 gold):
   `/run local e=C_EncodingUtil local s=e and e.EncodeBase64(e.CompressString(e.SerializeCBOR({ok=true,n=42}))) local t=s and e.DeserializeCBOR(e.DecompressString(e.DecodeBase64(s))) print('E13:', type(e), s and #s, t and t.ok, t and t.n)`
+- **E14 Seller names in a Full scan (2026-12-29, [Unknown]).** `GetReplicateItemInfo` returns `owner` and
+  `ownerFullName`, and Blizzard's documentation says either can be missing (`Nilable = true`) **[Code]**.
+  With an auction of yours up, run a Full scan: since 0.10.2 build 5 its chat line ends with "Your own
+  auctions, not counted as prices: N." when the game names you as the seller. If that part is missing,
+  Forever leaves the names out, and aux needs another way to leave your auctions out of the prices.
 - **Note on Blizzard's invisible `AuctionHouseFrame:OnShow` ([Code], 2026-11-21):** when a player
   has Blizzard AH favorites, opening the AH triggers `C_AuctionHouse.SearchForFavorites(sorts)`
   (`Blizzard_AuctionHouseFrame.lua:398-400`), using a throttle slot and firing

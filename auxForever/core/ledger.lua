@@ -419,10 +419,13 @@ local function ensure_cache()
             local sq = stock_qty[k] or 0
             local sc = stock_cost[k] or 0
             if sq > 0 and sc > 0 then
+                -- 0.10.2 build 5 (review 2026-12-29, F-06): profit is only for the units with a known
+                -- cost. The rest (gathered, crafted, bought before the Ledger) used to be charged at the
+                -- same price, which made a loss of them. uncosted: how many, for the row's hover.
                 local avg = sc / sq
                 local matched = min(row.qty, sq)
-                local basis = floor(avg * row.qty + .5)
-                row.profit = row.total - basis
+                row.profit = floor(row.total * matched / row.qty + .5) - floor(avg * matched + .5)
+                row.uncosted = row.qty - matched
                 stock_qty[k] = max(0, sq - matched)
                 stock_cost[k] = max(0, sc - avg * matched)
             end
@@ -482,6 +485,7 @@ function M.transactions(opts)
                     char = src.char,
                     other = src.other,
                     profit = src.profit,
+                    uncosted = src.uncosted,
                 })
             end
         end
@@ -532,6 +536,7 @@ function M.by_item(opts)
             if tx.profit ~= nil then
                 entry.profit = (entry.profit or 0) + tx.profit
             end
+            entry.uncosted = (entry.uncosted or 0) + (tx.profit ~= nil and tx.uncosted or tx.qty)
         end
     end
     for _, entry in ipairs(list) do

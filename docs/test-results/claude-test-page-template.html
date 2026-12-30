@@ -106,7 +106,7 @@ footer.end { margin-top: 34px; }
 
 <header class="top">
   <div class="wrap">
-    <div class="brand"><b>aux</b>Forever test run<small>0.10.2 build 4: safer buying, Ledger fixes, Posting Rules</small></div>
+    <div class="brand"><b>aux</b>Forever test run<small>0.10.2 build 5: safer buying, Ledger fixes, Posting Rules</small></div>
     <div class="progress" aria-label="Progress">
       <div class="bar" aria-hidden="true"><span class="p" id="barP"></span><span class="f" id="barF"></span><span class="s" id="barS"></span></div>
       <div class="counts" id="counts"><strong>0</strong> of 0 done</div>
@@ -116,9 +116,9 @@ footer.end { margin-top: 34px; }
 
 <main class="wrap">
   <div class="intro">
-    <p>Install <strong>auxForever-0.10.2-build4.zip</strong> (replace the auxForever folder in your AddOns folder). <strong>Close WoW completely and start it again</strong>; <code>/reload</code> is not enough this time. Use the New theme.</p>
-    <p>27 steps. The first two buy something cheap, so its mail can arrive while you do the rest.</p>
-    <p><strong>Short on time?</strong> These 14 matter most before a release: 1 to 6, 9 to 11, 15, 18 and 22 to 24.</p>
+    <p>Install <strong>auxForever-0.10.2-build5.zip</strong> (replace the auxForever folder in your AddOns folder). <strong>Close WoW completely and start it again</strong>; <code>/reload</code> is not enough this time. Use the New theme.</p>
+    <p>30 steps. The first two buy something cheap, so its mail can arrive while you do the rest.</p>
+    <p><strong>Short on time?</strong> These 15 matter most before a release: 1 to 7, 10 to 12, 16, 19 and 23 to 25.</p>
     <p>If BugSack shows an error, paste its text into the note of the step you were on.</p>
     <p>Go top to bottom in game. Press <strong>Pass</strong>, <strong>Fail</strong> or <strong>Skip</strong>; a note or a screenshot alone is enough. Add a screenshot with the button or paste one (Ctrl+V) while the note box is selected.</p>
     <p>Everything saves by itself as you go. Claude reads it from here, so you only need to say "done" in the chat.</p>
@@ -143,7 +143,7 @@ footer.end { margin-top: 34px; }
 <script>
 // The steps: what to do (how) and what you should see (expect). Ids are the keys the answers are
 // stored under, so Claude can read each one.
-var BUILD = "0-10-2-build-4";
+var BUILD = "0-10-2-build-5";
 var AREAS = [
   {
     "name": "Start: two purchases",
@@ -165,13 +165,20 @@ var AREAS = [
     ]
   },
   {
-    "name": "New in build 4",
+    "name": "New in builds 4 and 5",
     "steps": [
       {
         "id": "post-after-scan",
         "title": "Every item shows on Post after a Full scan",
-        "how": "Click Full scan at the top of aux and wait until it is finished. Then click the Post tab straight away and keep it open for about 10 seconds, without clicking another tab. Compare the list on the left with your bags.",
+        "how": "First make sure you have at least one auction of your own up, with a buyout; step 4 needs it. Click Full scan at the top of aux and wait until it is finished. Then click the Post tab straight away and keep it open for about 10 seconds, without clicking another tab. Compare the list on the left with your bags.",
         "expect": "Everything in your bags that can be sold is in the list. An item may be missing for a few seconds and then appear by itself. If one never appears, write its name in the note."
+      },
+      {
+        "id": "own-in-scan",
+        "title": "The Full scan leaves out your own auctions",
+        "ask": true,
+        "how": "Look at the chat line that the Full scan of step 3 printed. It starts with \"Full scan complete\".",
+        "expect": "The line ends with \"Your own auctions, not counted as prices:\" and a number. If that part is missing, press Fail. That is useful too: it tells us the game does not name the sellers. Either way, add a screenshot of the line."
       }
     ]
   },
@@ -344,6 +351,19 @@ var AREAS = [
         "title": "Cancelling an auction that has a bid",
         "how": "Only if one of your auctions has a bid on it: select it on the Auctions tab and click Cancel.",
         "expect": "A window asks you to confirm first. You can say no there."
+      },
+      {
+        "id": "undercut-units",
+        "title": "Undercut says how many are cheaper",
+        "how": "On the Auctions tab, click \"Check prices\". This needs an auction of yours that someone has undercut. Skip if you have none. Then click that auction.",
+        "expect": "Its status says how many units are cheaper, for example \"Undercut by 1c (1 unit)\", and the text fits in its column. The line at the bottom says the same in words, for example \"1 unit is cheaper than yours\". A screenshot helps."
+      },
+      {
+        "id": "ledger-uncosted",
+        "title": "Profit on something you partly gathered",
+        "how": "Only if you bought some of an item in the auction house and sold more of it than you bought. Type the command below, click \"By Item\", and point the mouse at that item without clicking.",
+        "cmd": "/aux history",
+        "expect": "The box that appears says how many units the profit is for, for example \"Profit is for 5 of the 20 sold\"."
       }
     ]
   }

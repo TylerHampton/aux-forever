@@ -401,9 +401,19 @@ function M.set_commodity_count(record, count)
     signatures(record)
 end
 
+-- Whether a Full scan listing is the player's (0.10.2 build 5, review 2026-12-29, F-02). Blizzard's
+-- documentation has both names and says either can be missing [Code]; whether Forever fills them in
+-- is Unknown. The full name decides when it is there: first names are shared on Forever.
+local function own_listing(owner, owner_full)
+    if type(owner_full) == 'string' and owner_full ~= '' then
+        return is_player(owner_full)
+    end
+    return type(owner) == 'string' and owner ~= '' and is_player(owner)
+end
+
 -- One listing from a full scan (C_AuctionHouse.GetReplicateItemInfo, 0-based index)
 function M.replicate_record(index)
-    local name, texture, count, quality, usable, level, _, min_bid, min_increment, buyout_price, bid_amount, high_bidder, _, owner, _, sale_status, item_id, has_all_info = C_AuctionHouse.GetReplicateItemInfo(index)
+    local name, texture, count, quality, usable, level, _, min_bid, min_increment, buyout_price, bid_amount, high_bidder, _, owner, owner_full, sale_status, item_id, has_all_info = C_AuctionHouse.GetReplicateItemInfo(index)
     if not has_all_info or not item_id then
         return nil, item_id
     end
@@ -417,6 +427,7 @@ function M.replicate_record(index)
     local full_name, first_name = aux.player_name()
     record.high_bidder = (high_bidder == true or high_bidder == full_name or high_bidder == first_name) or nil
     record.owner = owner
+    record.own = own_listing(owner, owner_full) or nil
     record.duration = duration_from_band(C_AuctionHouse.GetReplicateItemTimeLeft(index))
     record.sale_status = sale_status
     signatures(record)
@@ -427,12 +438,13 @@ end
 -- price key, its buyout, how many it is for and its item ID. The scan built a whole auction record
 -- for each of 200,000 listings (a parsed link, about 25 fields, two signature texts) only to read
 -- these and drop it. The reader keeps each item's price keys while one scan lasts, so an ending
--- is worked out once per item and name, not once per listing. Returns nil and the item ID while the
+-- is worked out once per item and name, not once per listing. A fifth value says whether the listing is
+-- the player's own (build 5: those are not prices). Returns nil and the item ID while the
 -- game has not loaded the listing or its item yet (the item's own name tells the ending).
 function M.replicate_reader()
     local keys = {} -- item ID -> {[full name, or 0 without a link] = price key}
     return function(index)
-        local _, _, count, _, _, _, _, _, _, buyout_price, _, _, _, _, _, _, item_id, has_all_info = C_AuctionHouse.GetReplicateItemInfo(index)
+        local _, _, count, _, _, _, _, _, _, buyout_price, _, _, _, owner, owner_full, _, item_id, has_all_info = C_AuctionHouse.GetReplicateItemInfo(index)
         if not has_all_info or not item_id then
             return nil, item_id
         end
@@ -452,7 +464,7 @@ function M.replicate_reader()
             key = price_key(item_id, name ~= 0 and name or nil)
             of_item[name] = key
         end
-        return key, buyout_price or 0, max(1, count or 1), item_id
+        return key, buyout_price or 0, max(1, count or 1), item_id, own_listing(owner, owner_full)
     end
 end
 

@@ -8,17 +8,18 @@ is exported in `docs/test-results/test-page-results.md`.
 
 If BugSack shows an error at any point, copy its full text into that step's note.
 
-## Current build: 0.10.2 build 4 (2026-12-29)
+## Current build: 0.10.2 build 5 (2026-12-29)
 
-Build 3 plus one fix that came in on GitHub on 2026-12-26 (FB-099, emresaglam): the Post tab lists
-every item after a Full scan. Builds 1 to 3 were never tested in game, so their steps are all here.
+Build 4 plus the small fixes from the fresh-eyes review (`docs/reviews/2026-12-29-fresh-eyes-review.md`):
+your own auctions are not prices, Undercut says by how many units, Est. Profit counts only what was
+bought. Builds 1 to 4 were never tested in game, so their steps are all here.
 
-Zip: `auxForever-0.10.2-build4.zip`. **Full game restart required** (close WoW completely, replace the
+Zip: `auxForever-0.10.2-build5.zip`. **Full game restart required** (close WoW completely, replace the
 `auxForever` folder, start WoW).
 
-Test page (private to Tyler, build id `0-10-2-build-4`): https://claude.ai/artifact/LUCZVgJV27irizAyKHTjhJ.
-The same steps, with the same numbers. The 14 that matter most before a release: 1 to 6, 9 to 11, 15,
-18 and 22 to 24.
+Test page (private to Tyler, build id `0-10-2-build-5`): https://claude.ai/artifact/LUCZVgJV27irizAyKHTjhJ.
+The same steps, with the same numbers. The 15 that matter most before a release: 1 to 7, 10 to 12, 16,
+19 and 23 to 25.
 
 Start: two purchases:
 
@@ -32,115 +33,135 @@ Start: two purchases:
       bar, and buy it in one purchase. Example: 40 Linen Cloth after the 60 from step 1. Expect:
       Write how many and the total price in the note, for example "40 Linen Cloth, 41s".
 
-New in build 4:
+New in builds 4 and 5:
 
-- [ ] 3. **Every item shows on Post after a Full scan.** Click Full scan at the top of aux and
+- [ ] 3. **Every item shows on Post after a Full scan.** First make sure you have at least one
+      auction of your own up, with a buyout; step 4 needs it. Click Full scan at the top of aux and
       wait until it is finished. Then click the Post tab straight away and keep it open for about 10
       seconds, without clicking another tab. Compare the list on the left with your bags. Expect:
       Everything in your bags that can be sold is in the list. An item may be missing for a few
       seconds and then appear by itself. If one never appears, write its name in the note.
+- [ ] 4. **The Full scan leaves out your own auctions.** Look at the chat line that the Full scan of
+      step 3 printed. It starts with "Full scan complete". Expect: The line ends with "Your own
+      auctions, not counted as prices:" and a number. If that part is missing, press Fail. That is
+      useful too: it tells us the game does not name the sellers. Either way, add a screenshot of
+      the line.
 
 New in build 3:
 
-- [ ] 4. **Buying the last one at a price.** On Search, search for "bracers" so that several
+- [ ] 5. **Buying the last one at a price.** On Search, search for "bracers" so that several
       different items are listed. Click a cheap piece where the buy bar at the bottom says "The last
       one at this price", then click Buy. Expect: Afterwards no row is highlighted and the Buy
       button is gone. The bottom bar still says what you bought. Before this build, Buy lit up for
       the next item in the list.
-- [ ] 5. **Buying out a cheap price of a trade good.** Search a cheap trade good with only a few
+- [ ] 6. **Buying out a cheap price of a trade good.** Search a cheap trade good with only a few
       units at its lowest price. Click that lowest price, type exactly the number in its "For sale"
       column in the buy bar, then click Buy. Expect: That row disappears, and the next price of the
       same item is highlighted, ready to buy.
-- [ ] 6. **Your selected auction stays selected.** Click the Auctions tab, click one of your
+- [ ] 7. **Your selected auction stays selected.** Click the Auctions tab, click one of your
       auctions, then wait 15 seconds without clicking. Expect: The same auction is still
       highlighted.
-- [ ] 7. **The Filter Builder follows the search bar.** On Search, click Filter Builder and type
+- [ ] 8. **The Filter Builder follows the search bar.** On Search, click Filter Builder and type
       linen in the Name box. In the search bar at the top, replace the text with wool. Then replace
       it with linen again. Expect: The Name box in the Filter Builder changes along: first wool,
       then linen.
-- [ ] 8. **Both recipe costs agree.** Open a profession window and Alt-click a recipe that needs
+- [ ] 9. **Both recipe costs agree.** Open a profession window and Alt-click a recipe that needs
       several of one material. When the search is done, compare the "materials" price in aux's
       bottom bar with the "Full 1 craft" price on the Shopping List tab. Expect: Both show the same
       price. Add a screenshot if they differ.
 
 Posting Rules (Post tab, nothing needs to be posted):
 
-- [ ] 9. **Rules start switched off.** Click the Post tab, then click an item in the list on the
+- [ ] 10. **Rules start switched off.** Click the Post tab, then click an item in the list on the
       left that you have posted or scanned before. Expect: The button at the bottom of the middle
       column says "Rules: Off". The price table has no FLOOR, NORMAL or CEILING rows.
-- [ ] 10. **Your typed price stays.** Type your own price for that item. Click "Rules: Off", click
+- [ ] 11. **Your typed price stays.** Type your own price for that item. Click "Rules: Off", click
       into the Floor box, change nothing, then click Done. Expect: The price you typed is still
       there.
-- [ ] 11. **The price ladder appears.** Click "Rules: Off" again, turn on "Use posting rules", then
+- [ ] 12. **The price ladder appears.** Click "Rules: Off" again, turn on "Use posting rules", then
       click Done. Click an item whose "% of usual" column shows percentages. Expect: The price table
       now has FLOOR, NORMAL and CEILING rows, and one row says YOUR POST. A screenshot of the whole
       Post tab helps here, since this screen has never been seen in game.
-- [ ] 12. **Click NORMAL, then click it again.** Click the NORMAL row in the price table, look at
+- [ ] 13. **Click NORMAL, then click it again.** Click the NORMAL row in the price table, look at
       the price, then click the same row a second time. Expect: First click: the row stays
       highlighted and the price changes to it. Second click: the price goes back to what it was
       before.
-- [ ] 13. **The below-floor warning and Skip.** Click the Rules button. Click "If lower: Floor"
+- [ ] 14. **The below-floor warning and Skip.** Click the Rules button. Click "If lower: Floor"
       until it says "If lower: Warn & Skip". Type 900 in the Floor box, press Enter and click Done.
       When you have seen the warning, click its Skip button. Expect: An orange "Below 900% floor"
       line with a Skip button appears, and the Post button still works. Skip moves to another item.
       If a red vendor warning shows instead, try another item.
-- [ ] 14. **Reset and switch off.** Click the Rules button, click Reset, turn off "Use posting
+- [ ] 15. **Reset and switch off.** Click the Rules button, click Reset, turn off "Use posting
       rules", then click Done. Expect: The button says "Rules: Off" and the FLOOR, NORMAL and
       CEILING rows are gone.
 
 Settings (the gear button):
 
-- [ ] 15. **Everything fits in the Settings window.** Click the gear button. Look over the left
+- [ ] 16. **Everything fits in the Settings window.** Click the gear button. Look over the left
       column from top to bottom, and add a screenshot. Expect: No text or buttons overlap or run out
       of the window. The last row on the left is "Auctionator API bridge".
-- [ ] 16. **Post starts at one stack.** Under POSTING, set Default quantity to Stack. On the Post
+- [ ] 17. **Post starts at one stack.** Under POSTING, set Default quantity to Stack. On the Post
       tab, click an item you have more than one stack of. Set it back to All afterwards if you
       prefer that. Expect: The quantity starts at one full stack instead of everything you have.
-- [ ] 17. **Row fills in the quantity.** Under BUYING, set Default quantity to Row. On Search,
+- [ ] 18. **Row fills in the quantity.** Under BUYING, set Default quantity to Row. On Search,
       search the item below and click the second cheapest price. Don't buy. Set it back to 1
       afterwards if you prefer that. `linen cloth/exact` Expect: The quantity in the buy bar is the
       "For sale" numbers of the two cheapest prices added together.
-- [ ] 18. **The "buy all" key waits for Confirm.** Turn on "Confirm before buying" in Settings. In
+- [ ] 19. **The "buy all" key waits for Confirm.** Turn on "Confirm before buying" in Settings. In
       the game's Options, Keybindings, auxForever, give "Buy all in selected price tier" a key. On
       Search, click the cheapest price of a trade good you can afford all of, then press the key.
       Click Cancel afterwards. Expect: The button changes to Confirm with a price, and nothing is
       bought.
-- [ ] 19. **New searches open sorted by buyout.** Under SEARCH in Settings, click the Default sort
+- [ ] 20. **New searches open sorted by buyout.** Under SEARCH in Settings, click the Default sort
       button until it says Buyout. Then run a new search for "linen". Expect: The cheapest buyout is
       on top.
-- [ ] 20. **Live at 1 second.** Under SEARCH in Settings, set Live interval to 1s. Search one item,
+- [ ] 21. **Live at 1 second.** Under SEARCH in Settings, set Live interval to 1s. Search one item,
       click Live, watch the button for a few rounds, then click Live again to stop. Expect: The
       button goes back and forth between "Live 1s" and "Updating". It never shows "0.0s".
-- [ ] 21. **A quick look at Classic.** In Settings set Theme to Classic and click "Reload now". Open
+- [ ] 22. **A quick look at Classic.** In Settings set Theme to Classic and click "Reload now". Open
       each tab once, and open the Rules panel on the Post tab. Then switch back to New the same way.
       Expect: All text is readable and nothing is in the wrong colors.
 
 Mailbox (once both purchases have arrived):
 
-- [ ] 22. **A picture of the mail before you touch it.** Open the mail of the purchase you made in
+- [ ] 23. **A picture of the mail before you touch it.** Open the mail of the purchase you made in
       Blizzard's window. Don't take anything out yet. Expect: Add a screenshot of the open mail.
       Also write how many mails that one purchase came in: one, or several.
-- [ ] 23. **One purchase, one row.** Take one stack out of that mail and close the mailbox. Open the
+- [ ] 24. **One purchase, one row.** Take one stack out of that mail and close the mailbox. Open the
       mailbox again and take the other stacks out one by one. Then type the command below. `/aux
       history` Expect: The Ledger has one new row for that purchase, with the full quantity and the
       total from step 1. Not one row per stack.
-- [ ] 24. **Both purchases are there, once each.** Take the stacks of your aux purchase out of its
+- [ ] 25. **Both purchases are there, once each.** Take the stacks of your aux purchase out of its
       mail one by one, then look at the Ledger again. Expect: The Ledger has two rows for that item:
       one with the quantity and total from step 1, one with those from step 2. Neither is missing or
       there twice.
 
 If you have it (Skip is fine):
 
-- [ ] 25. **Auctions priced far below the next seller.** On the Auctions tab, click "Check prices".
+- [ ] 26. **Auctions priced far below the next seller.** On the Auctions tab, click "Check prices".
       This needs an auction of yours that is the cheapest, where the next seller asks at least 20%
       more than you. Skip if you have none. Expect: Such an auction says "Lowest (+... to next)" in
       its status.
-- [ ] 26. **Addons that ask for Auctionator.** Only if you use one, such as BagPad Forever, without
+- [ ] 27. **Addons that ask for Auctionator.** Only if you use one, such as BagPad Forever, without
       Auctionator itself: turn on "Auctionator API bridge" in Settings and type /reload. Expect:
       That addon shows prices.
-- [ ] 27. **Cancelling an auction that has a bid.** Only if one of your auctions has a bid on it:
+- [ ] 28. **Cancelling an auction that has a bid.** Only if one of your auctions has a bid on it:
       select it on the Auctions tab and click Cancel. Expect: A window asks you to confirm first.
       You can say no there.
+- [ ] 29. **Undercut says how many are cheaper.** On the Auctions tab, click "Check prices". This
+      needs an auction of yours that someone has undercut. Skip if you have none. Then click that
+      auction. Expect: Its status says how many units are cheaper, for example "Undercut by 1c (1
+      unit)", and the text fits in its column. The line at the bottom says the same in words, for
+      example "1 unit is cheaper than yours". A screenshot helps.
+- [ ] 30. **Profit on something you partly gathered.** Only if you bought some of an item in the
+      auction house and sold more of it than you bought. Type the command below, click "By Item",
+      and point the mouse at that item without clicking. `/aux history` Expect: The box that appears
+      says how many units the profit is for, for example "Profit is for 5 of the 20 sold".
+
+## 0.10.2 build 4 (2026-12-29, replaced by build 5 before it was tested)
+
+Build 3 plus FB-099 (every item on Post after a Full scan). Its 27 steps were not answered; they are part
+of build 5's.
 
 ## 0.10.2 build 3 (2026-12-23, replaced by build 4 before it was tested)
 

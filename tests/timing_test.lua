@@ -2110,4 +2110,138 @@ return function(env)
     check('N-01: with the trade good sold out nothing is selected', s.table:GetSelection() == nil)
     done()
   end)
+
+  -- Fresh-eyes review, 2026-12-29 (docs/reviews/2026-12-29-fresh-eyes-review.md), 0.10.2 build 5
+  local history = loadstring("select(2, ...) 'aux.test.timing'; return require 'aux.core.history'")('auxForever', addon)
+  local function plain(t)
+    return ((t or ''):gsub('|c%x%x%x%x%x%x%x%x', ''):gsub('|r', ''):gsub('FONT_COLOR_CODE_CLOSE', ''))
+  end
+
+  try('F-02: a search does not record the player\'s own auctions as prices', function()
+    local server = new_server(env)
+    server.items[7101] = {name = 'Quiet Sword', commodity = false, quality = 2}
+    server.items[7102] = {name = 'Quiet Dust', commodity = true, quality = 1}
+    history.record_view('7101:0', {100000, 1})
+    history.record_view('7102:0', {50, 20})
+    server.listings[7101] = {{price = 500000, quantity = 1, own = true}}
+    server.listings[7102] = {{price = 900, quantity = 5, own = true}}
+    local _, done = searched(server, 'quiet')
+    check('F-02: gear only the player sells keeps the price others asked', history.latest('7101:0') == 100000)
+    check('F-02: so does a trade good', history.latest('7102:0') == 50)
+    done()
+
+    -- cheaper than everyone: not today's lowest price either
+    server = new_server(env)
+    server.items[7103] = {name = 'Quiet Axe', commodity = false, quality = 2}
+    server.listings[7103] = {{price = 10000, quantity = 1, own = true}, {price = 80000, quantity = 1, owner = 'B'}}
+    _, done = searched(server, 'quiet axe')
+    check('F-02: with other sellers, their price is recorded', history.latest('7103:0') == 80000 and history.today_market('7103:0') == 80000)
+    check('F-02: the player\'s lower price is not today\'s lowest', history.market_value('7103:0') == 80000)
+    done()
+  end)
+
+  try('F-02: a Full scan leaves out the player\'s own auctions when the game names them', function()
+    local info = loadstring("select(2, ...) 'aux.test.timing'; return require 'aux.util.info'")('auxForever', addon)
+    local C = G.C_AuctionHouse
+    local full_name, first_name = aux.player_name()
+    local rows
+    rawset(C, 'GetReplicateItemInfo', function(i)
+      local r = rows[i + 1]
+      return 'Loud Herb', 1, 2, 1, true, 1, nil, 0, 0, r.buyout, 0, nil, nil, r.owner, r.full, 0, 7104, true
+    end)
+    rawset(C, 'GetReplicateItemLink', function() return '|cffffffff|Hitem:7104::::::0:0|h[Loud Herb]|h|r' end)
+    rawset(G, 'GetItemInfo', function() return 'Loud Herb', '|cffffffff|Hitem:7104::::::0:0|h[Loud Herb]|h|r', 1, 1, 1, 'Trade Goods', 'Herb', 20, '', 1, 1 end)
+    rows = {
+      {buyout = 200, owner = first_name, full = full_name},
+      {buyout = 200, owner = first_name},
+      {buyout = 200, owner = first_name, full = first_name .. ' Someoneelse'},
+      {buyout = 200, owner = 'Seller'},
+      {buyout = 200},
+      {buyout = 200, owner = '', full = ''},
+    }
+    local read, seen = info.replicate_reader(), {}
+    for i = 0, #rows - 1 do
+      local key, _, _, _, own = read(i)
+      table.insert(seen, key == '7104:0' and tostring(own or false) or 'no key')
+      check('F-02: the record says the same as the fast reader, listing ' .. i, (info.replicate_record(i).own or false) == (own or false))
+    end
+    check('F-02: own by full name or by the only name given; a shared first name or no name is not own',
+      table.concat(seen, ' ') == 'true true false false false false')
+
+    -- the whole scan: one own auction at 10g each, two others at 1s each
+    local scan = loadstring("select(2, ...) 'aux.test.timing'; return require 'aux.core.scan'")('auxForever', addon)
+    rows = {{buyout = 200000, owner = first_name, full = full_name}, {buyout = 200, owner = 'A'}, {buyout = 240, owner = 'B'}}
+    rawset(C, 'GetNumReplicateItems', function() return #rows end)
+    rawset(C, 'ReplicateItems', function() env.fire('REPLICATE_ITEM_LIST_UPDATE') end)
+    local function full_scan()
+      local result
+      aux.account_data.replicate_time = 0
+      scan.start{type = 'list', queries = {{blizzard_query = {}}}, get_all = true, on_complete = function(r) result = r end}
+      for _ = 1, 200 do if result then break end; env.tick() end
+      return result
+    end
+    local result = full_scan()
+    local _, units = history.today_market('7104:0')
+    check('F-02: the Full scan counts only the units of others', result ~= nil and units == 4 and history.latest('7104:0') == 100)
+    local line = result and scan.full_scan_summary(result, 3) or ''
+    check('F-02: its chat line says how many were yours', line:find('2 auctions recorded', 1, true) ~= nil and line:find('Your own auctions, not counted as prices: 1.', 1, true) ~= nil)
+    rows = {{buyout = 200000, owner = first_name, full = full_name}}
+    full_scan()
+    check('F-02: a Full scan that finds only yours leaves the price alone', history.latest('7104:0') == 100)
+    for _, k in ipairs{'GetReplicateItemInfo', 'GetReplicateItemLink', 'GetNumReplicateItems', 'ReplicateItems'} do rawset(C, k, nil) end
+    rawset(G, 'GetItemInfo', nil)
+    aux.account_data.replicate_time = 0
+  end)
+
+  try('F-05: Undercut says how many units are cheaper', function()
+    local auctions = module 'aux.tabs.auctions'
+    for _, case in ipairs{
+      {name = 'one unit', theirs = {{price = 9999, quantity = 1}}, table_text = 'Undercut by 1c (1 unit)', line = '1 unit is cheaper than yours, from 99s 99c'},
+      {name = 'several prices', theirs = {{price = 9000, quantity = 80}, {price = 9999, quantity = 400}, {price = 10000, quantity = 7}, {price = 12000, quantity = 90}},
+        table_text = 'Undercut by 10s (480 units)', line = '480 units are cheaper than yours, from 90s'},
+      {name = 'very many', theirs = {{price = 9000, quantity = 1000}}, table_text = 'Undercut by 10s (1,000+ units)', line = '1,000+ units are cheaper than yours, from 90s'},
+    } do
+      local server = new_server(env)
+      server.items[2835] = {name = 'Rough Stone', commodity = true, vendor = 1}
+      server.listings[2835] = {{price = 10000, quantity = 200, own = true}}
+      for _, l in ipairs(case.theirs) do table.insert(server.listings[2835], l) end
+      server:install()
+      aux.set_tab(4)
+      server:ticks(40)
+      auctions.check_prices()
+      server:wait(function() return not auctions.checking end, 150)
+      server:ticks(5)
+      local record = auctions.listing.records[1]
+      local shown, line = plain(auctions.status_text(record)), plain(auctions.selection_text(record))
+      check('F-05: ' .. case.name .. ', the Status column (' .. shown .. ')', shown == case.table_text)
+      check('F-05: ' .. case.name .. ', the line under the table (' .. line .. ')', line:find(case.line, 1, true) == 1)
+      aux.set_tab(1)
+      server:restore()
+    end
+  end)
+
+  try('F-06: Est. Profit counts only the units with a known cost', function()
+    local ledger = loadstring("select(2, ...) 'aux.test.timing'; return require 'aux.core.ledger'")('auxForever', addon)
+    local window = module 'aux.gui.history_frame'
+    local saved = aux.faction_data.ledger.tx
+    local now = os.time()
+    local function with(...)
+      aux.faction_data.ledger.tx = {}
+      for i, t in ipairs{...} do
+        aux.faction_data.ledger.tx[i] = string.format('%d|%s|2835:0|%d|%d|%d|Me|', now - 500 + i, t[1], t[2], t[3] / t[2], t[3])
+      end
+      return ledger.transactions{}, ledger.by_item{}[1]
+    end
+    -- bought 5 at 1g, gathered 15, sold all 20 at 80s: 20s lost on each of the 5, nothing known of the 15
+    local rows, item = with({'B', 5, 50000}, {'S', 20, 160000})
+    check('F-06: bought 5, sold 20: 1g lost on the 5, not 4g on all', rows[1].profit == -10000 and rows[1].uncosted == 15)
+    check('F-06: By item says the same', item.profit == -10000 and item.uncosted == 15)
+    -- the same 20 sold in two sales gives the same profit
+    rows, item = with({'B', 5, 50000}, {'S', 5, 40000}, {'S', 15, 120000})
+    check('F-06: sold in two parts, the profit is the same', item.profit == -10000 and item.uncosted == 15 and rows[1].profit == nil)
+    rows, item = with({'B', 20, 100000}, {'S', 20, 160000})
+    check('F-06: with everything bought nothing changes', rows[1].profit == 60000 and rows[1].uncosted == 0 and item.uncosted == 0)
+    check('F-06: the hover says which units the profit is for', window.uncosted_text(20, 15):find('Profit is for 5 of the 20 sold. aux has no buying price for the other 15', 1, true) == 1)
+    aux.faction_data.ledger.tx = saved
+  end)
 end

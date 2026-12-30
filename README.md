@@ -37,7 +37,7 @@ index). Forever runs on the modern client and uses the modern auction house (`C_
 
 The tabs, the search filter language and saved searches work as in aux. The window has a new look,
 and the price history was improved in 0.5 (a market price per day that one cheap auction cannot
-set, and the age of each price in tooltips; see `docs/price-data.md`).
+set when many are listed, and the age of each price in tooltips; see `docs/price-data.md`).
 
 ## Install
 

@@ -1,6 +1,6 @@
 # Status
 
-Last updated 2026-12-29, Tyler's time (Claude Code is the primary engineer; active branch `claude/sharp-carson-esxduv`, which contains `claude/exciting-carson-wuiuaf` and `gemini/0.10.2`; **`0.10.2 build 4`** and **Companion `v1.0.4`** not yet tested in game).
+Last updated 2026-12-29, Tyler's time (Claude Code is the primary engineer; active branch `claude/sharp-carson-esxduv`, which contains `claude/exciting-carson-wuiuaf` and `gemini/0.10.2`; **`0.10.2 build 5`** and **Companion `v1.0.4`** not yet tested in game).
 
 Keep this file short: where things stand, the next step, open questions. When a version is
 released, move its notes to `docs/status-history.md` (everything before 2026-11-20 and 0.9's
@@ -8,24 +8,30 @@ build-by-build log are there).
 
 ## Start here (next session)
 
-**Current build: `0.10.2 build 4` (Claude Code, 2026-12-29), waiting for Tyler's test (27 steps on the test
-page, build id `0-10-2-build-4`, same steps in `TESTING.md`; full game restart). He plans to release it
+**Current build: `0.10.2 build 5` (Claude Code, 2026-12-29), waiting for Tyler's test (30 steps on the test
+page, build id `0-10-2-build-5`, same steps in `TESTING.md`; full game restart). He plans to release it
 once it passes:**
-- Build 3 plus **FB-099** (emresaglam's pull request #57, taken over as a commit of theirs): Post lists every
+- **New in build 5** (fresh-eyes review, `docs/reviews/2026-12-29-fresh-eyes-review.md`): the player's own
+  auctions are not recorded as prices (F-02), Undercut says how many units are cheaper (F-05), Est. Profit
+  counts only the units bought (F-06), the README and CurseForge texts no longer promise too much (F-04), a new
+  in-addon README. 1,970 checks in both looks, 0 errors, lint clean; the new checks fail on build 4; 60 long
+  random-player sessions clean.
+- **To learn from step 4 (E14):** whether Forever names the sellers in a Full scan. If not, own auctions still
+  count there and need another way out.
+- **Next version, proposed theme "prices you can trust":** F-01 (Post follows one cheap unit; needs a mockup,
+  since it changes a default), F-03 and the small-number rule of F-04. Tyler has not decided.
+- At the release Tyler pastes the changed CurseForge text ("Prices" section) by hand.
+- From build 4: **FB-099** (emresaglam's pull request #57, taken over as a commit of theirs): Post lists every
   item after a Full scan. 1,945 checks in both looks, 0 errors, lint clean; 100 long random-player sessions,
   60 of them with item data dropping in and out.
 - Pull request #57 is still open on GitHub; close it with a thank-you when 0.10.2 is released (Tyler's word
   first). Issue #55 (FB-098) can be closed then too.
-- **Pull request #56 (FB-100, Stats tab) is not in this build:** a new feature, and it changes Est. Profit.
+- **Pull request #56 (FB-100, Stats tab) is not in this build:** a new feature, and it also changes Est. Profit.
   Tyler, 2026-12-29: "Leave Stats out". Whether it joins a later version is open; two of its files are not
   reviewed yet. The pull request stays open.
-- **Fresh-eyes review written (2026-12-29, `docs/reviews/2026-12-29-fresh-eyes-review.md`), nothing built:** ten
-  findings, seven of them proven. The main one: aux trusts a single listing too easily when it prices
-  something. Open question for Tyler: a small build 5 first (F-02, F-04 texts, F-05, F-06, old in-addon README),
-  or test build 4 as it is. F-01 changes a default and needs a mockup.
 - CurseForge comments after 2026-12-09 were not read (the site is blocked in the cloud session).
 
-**In build 3 (2026-12-23) and kept in build 4:**
+**In build 3 (2026-12-23) and kept since:**
 - Everything in builds 1 and 2, which were never tested in game.
 - **From the full code review (`docs/reviews/2026-12-22-full-code-review.md`), N-01 to N-06 and N-15 fixed:**
   a selection never moves to something the player did not pick (Search, Bids, Auctions); the Ledger

@@ -4,6 +4,7 @@ local aux = require 'aux'
 local scan = require 'aux.core.scan'
 local scan_util = require 'aux.util.scan'
 local money = require 'aux.util.money'
+local history = require 'aux.core.history'
 
 local tab = aux.tab 'Auctions'
 
@@ -99,7 +100,7 @@ end
 -- (aux matches the lowest price by default; who sells first at one price is E6, Unknown).
 CHECK_AGAIN = 120 -- seconds before opening the tab checks again by itself
 
-checks = {} -- item key text -> {lowest = cheapest other seller per item, at_price = {[price] = other sellers}}
+checks = {} -- item key text -> {lowest = cheapest other seller per item, at_price = {[price] = other sellers}, units_at = {[price] = their units}}
 checking = nil -- {done, total} while a check runs
 checked_at = nil
 cancelled = {} -- auction IDs the auction house confirmed cancelled, until the list no longer has them
@@ -170,11 +171,12 @@ function M.check_prices()
             if not wanted[k] then return end
             local price = ceil(record.unit_buyout_price)
             if price <= 0 then return end
-            local entry = found[k] or {at_price = {}}
+            local entry = found[k] or {at_price = {}, units_at = {}}
             found[k] = entry
             if not entry.lowest or price < entry.lowest then
                 entry.lowest = price
             end
+            entry.units_at[price] = (entry.units_at[price] or 0) + history.record_units(record)
             local mine = record.contains_own or (record.own_count or 0) > 0
             entry.at_price[price] = (entry.at_price[price] or 0) + max(1, (record.seller_count or 1) - (mine and 1 or 0))
         end,
@@ -205,7 +207,8 @@ end
 
 -- 'sold', 'cancelled', 'cancelling', 'bid', 'no buyout', 'unchecked', 'undercut' (and by how much),
 -- 'tied' (and how many other sellers), 'underpriced' (significantly below next cheapest) or 'lowest';
--- the cheapest other price as the third value
+-- the cheapest other price as the third value; for 'undercut' how many units are cheaper as the fourth
+-- (0.10.2 build 5, review 2026-12-29, F-05: one unit 1c below 200 read the same as 500 of them)
 UNDERPRICED_MIN_RATIO = 1.2
 UNDERPRICED_MIN_TOTAL = 100
 
@@ -227,7 +230,13 @@ function M.auction_status(record)
     end
     local price = ceil(record.unit_buyout_price)
     if check.lowest and check.lowest < price then
-        return 'undercut', price - check.lowest, check.lowest
+        local cheaper = 0
+        for other_price, units in pairs(check.units_at or empty) do
+            if other_price < price then
+                cheaper = cheaper + units
+            end
+        end
+        return 'undercut', price - check.lowest, check.lowest, cheaper
     elseif check.at_price[price] then
         return 'tied', check.at_price[price], check.lowest
     elseif check.lowest and check.lowest > price and price > 0

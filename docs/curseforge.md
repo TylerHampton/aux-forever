@@ -317,8 +317,8 @@ Simon's [aux page](https://www.curseforge.com/wow/addons/aux) describes every fi
 ## Prices
 
 - **Value** in tooltips is the market price from your latest look at an item (a Full scan or a
-  search): the middle price of the cheapest twentieth of what was listed, so one odd cheap auction
-  does not set it. It shows the full stack price by default (hold Shift for 1 item) with a compact
+  search): the middle price of the cheapest twentieth of what was listed. When many are listed, one
+  odd cheap auction does not set it; with 40 or fewer, it is the lowest price. It shows the full stack price by default (hold Shift for 1 item) with a compact
   scan age (`today`, `3d`, dimmed when older).
 - **The usual price** is a median of up to 14 days, recent days counting more. The Sniper and the
   % columns compare against it, and tooltips show it as a percent after Value ("Value: 2s (67%)"),

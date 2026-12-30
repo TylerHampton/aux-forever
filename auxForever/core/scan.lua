@@ -90,9 +90,12 @@ function M.full_scan_summary(result, recorded)
         return
     end
     local total = (full.server or 0) + (full.arriving or 0) + (full.reading or 0) + (full.items or 0)
+    -- 0.10.2 build 5: the player's own auctions are read but are not prices (info.replicate_reader)
+    local own = full.own or 0
     return format('Full scan complete: %d auctions recorded in %s (the auction house took %s to answer, %s to send the list; reading took %s).',
-        recorded or full.auctions or 0, format_seconds(total), format_seconds(full.server or 0), format_seconds(full.arriving or 0),
+        (recorded or full.auctions or 0) - own, format_seconds(total), format_seconds(full.server or 0), format_seconds(full.arriving or 0),
         format_seconds((full.reading or 0) + (full.items or 0)))
+        .. (own > 0 and format(' Your own auctions, not counted as prices: %d.', own) or '')
 end
 
 function M.new_timing()
@@ -930,10 +933,12 @@ function replicate()
                 return true
             end
         else
-            local key, buyout, units
-            key, buyout, units, item_id = read(index)
+            local key, buyout, units, own
+            key, buyout, units, item_id, own = read(index)
             if key then
-                if buyout > 0 then
+                if own then
+                    result.full.own = (result.full.own or 0) + 1
+                elseif buyout > 0 then
                     history.process_price(key, buyout, units)
                     history.collect_price(collector, key, ceil(buyout / units), units)
                 end

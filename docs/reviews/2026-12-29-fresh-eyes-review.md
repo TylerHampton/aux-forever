@@ -3,7 +3,9 @@
 - Date: 2026-12-29. By: Claude Code, asked by Tyler to look at the whole addon as if for the first
   time and say where we are doing things poorly.
 - Read: branch `claude/sharp-carson-esxduv`, commit `b9ebb92` (0.10.2 build 4).
-- No addon code was changed. Nothing below is built; each fix waits for Tyler.
+- The review changed no addon code. F-02, F-05, F-06 and the texts of F-04 were fixed in 0.10.2 build 5
+  (2026-12-29, Tyler: "Make build 5"), with tests that fail on build 4; answers under each finding. The
+  rest is not built.
 - Severity: P1 can cost a player gold. P2 shows or records something wrong. P3 is small.
 - "Proven" means it was replayed against the fake auction house (`tests/slow_server.lua`) and went
   wrong. "Read in the code" means it was not replayed. Nothing here was seen in the game.
@@ -57,6 +59,11 @@ or the player's own.
   nothing. Search results say which auctions are the player's. Whether Forever's Full scan names the
   owner is **[Unknown]** and has to be checked first.
 
+**Fixed in build 5 for searches.** Own auctions are not recorded; if nobody else sells the item, the last
+price stays. In a Full scan it works only if Forever names the seller, which is **[Unknown]** until step 4
+of the build 5 test (experiment E14). A row of gear at one price shared by the player and others still
+counts all its units, at a price others ask too. Old recorded prices are not changed.
+
 ### F-03: one overpriced listing becomes the usual price (P1, proven)
 - **Where:** `compute_value` in `core/history.lua`; `judge` and `rest_market` in `tabs/sniper/core.lua`.
 - **What:** the usual price is what sellers ask. Nothing shows how many listings are behind it, although the
@@ -80,6 +87,9 @@ or the player's own.
 - **Suggested:** a rule for small numbers (for example, skip a lowest price far below the next ones), and
   correct the two texts whatever is decided.
 
+**Texts corrected in build 5** (README and both CurseForge texts; Tyler pastes the page text by hand at the
+release). The rule itself is open.
+
 ### F-05: "Undercut" by one unit (P2, proven)
 - **Where:** `check_prices` and `auction_status` in `tabs/auctions/core.lua`.
 - **Replayed:** the player has 200 up at 1g, someone lists 1 at 99s 99c. The status is "Undercut" and Cancel
@@ -87,12 +97,20 @@ or the player's own.
 - **Why it matters:** cancelling loses the deposit (Code), over one unit that will probably sell first.
 - **Suggested:** show the amount: "Undercut by 1c (1 unit)". The player decides.
 
+**Fixed in build 5:** "Undercut by 1c (1 unit)", and the line under the table says how many are cheaper.
+What Cancel undercut picks is unchanged.
+
 ### F-06: the Ledger shows a loss on gathered goods (P2, proven)
 - **Where:** the profit of a sale in `core/ledger.lua` (`basis = floor(avg * row.qty + .5)`).
 - **Replayed:** bought 5 for 5g, sold 20 for 16g. aux shows Est. Profit -4g. It charges all 20 at the price
   paid for 5, though it already knows only 5 were bought (`matched`).
 - **Suggested:** charge only the units bought, and say how many had no known cost. Pull request #56 also
   changes Est. Profit, so settle both together.
+
+**Fixed in build 5, a little differently than suggested.** Profit is only for the units bought (here -1g for
+the 5), and the row's hover says how many had no buying price. Charging 5 against the sale of all 20
+(+11g) would give another answer when the same 20 are sold in two parts, since a sale without a known
+cost shows no profit.
 
 ### F-07: a purchase loses its message (P3, proven)
 - **Where:** `gui/buy_bar.lua`, choosing another row during `BUYING`.
@@ -114,6 +132,8 @@ or the player's own.
 - Posting Rules defaults are written in three places, so they can drift apart.
 - `auxForever/README.md` is still the Classic one ("Former Vanilla (1.12) addon") and ships to players, with
   a texture nothing uses (`WORLDSTATEFINALSCORE-HIGHLIGHT.BLP`).
+
+**In build 5:** the in-addon README was replaced and the unused texture removed. The rest is open.
 
 ### F-10: how we work (process)
 - **Too much per build.** 0.10.2 is on its fourth build and has 27 test steps; none of the four has been

@@ -443,6 +443,11 @@ local BY_ITEM_COLS = {
     {name = 'Profit', width = .14, align = 'RIGHT', headAlign = 'RIGHT'},
 }
 
+function M.uncosted_text(sold, uncosted)
+    return format('Profit is for %s of the %s sold. aux has no buying price for the other %s (gathered, crafted or bought before the Ledger).',
+        fmt_count(sold - uncosted), fmt_count(sold), fmt_count(uncosted))
+end
+
 ledger_listing:SetHandler('OnClick', function(_, rowData)
     if rowData and rowData.item_key then
         open_item(rowData.item_key, true)
@@ -462,6 +467,11 @@ ledger_listing:SetHandler('OnEnter', function(_, rowData, rowFrame)
         if rowData.other and rowData.other ~= '' then
             GameTooltip:AddDoubleLine(rowData.kind == 'S' and 'Buyer' or 'Seller', rowData.other, .75, .75, .75, 1, 1, 1)
         end
+    end
+    -- 0.10.2 build 5: Est. Profit leaves out units aux has no buying price for; say so
+    if rowData.has_profit and (rowData.uncosted or 0) > 0 then
+        GameTooltip:AddLine(' ')
+        GameTooltip:AddLine(uncosted_text(rowData.sold_qty, rowData.uncosted), 1, 1, 1, true)
     end
     gui.add_click_hint(GameTooltip, 'Click: open Price History')
     GameTooltip:Show()
@@ -515,6 +525,9 @@ local function refresh_ledger()
                 kind = tx.kind,
                 char = tx.char,
                 other = tx.other,
+                sold_qty = tx.qty,
+                uncosted = tx.uncosted,
+                has_profit = tx.profit ~= nil,
                 cols = {
                     {value = aux.color.label.enabled(fmt_tx_time(tx.ts))},
                     {value = type_str},
@@ -533,6 +546,9 @@ local function refresh_ledger()
                 item_key = it.item_key,
                 item_id = it.item_id,
                 name = it.name,
+                sold_qty = it.sold_qty,
+                uncosted = it.uncosted,
+                has_profit = it.profit ~= nil,
                 cols = {
                     {value = quality_text(it.name, it.quality)},
                     {value = fmt_count(it.bought_qty)},
